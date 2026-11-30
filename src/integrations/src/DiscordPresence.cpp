@@ -87,6 +87,19 @@ namespace jfd::integrations {
     publish();
   }
 
+  void DiscordPresence::setLinks(const QStringList& choices) {
+    if (choices == m_style.links) return;
+    m_style.links = choices;
+    publish();
+  }
+
+  void DiscordPresence::setJoinButton(bool enabled, const QString& serverId) {
+    if (enabled == m_style.joinButton && serverId == m_style.serverId) return;
+    m_style.joinButton = enabled;
+    m_style.serverId = serverId;
+    publish();
+  }
+
   void DiscordPresence::clear() {
     m_endedGrace.stop();
     m_detailsGrace.stop();
@@ -159,7 +172,9 @@ namespace jfd::integrations {
       m_ipc.setActivity({});
       return;
     }
-    m_ipc.setActivity(buildActivity(now, m_start, PresenceStyle{m_privacy.showTitle}));
+    PresenceStyle style = m_style;
+    style.showTitle = m_privacy.showTitle;
+    m_ipc.setActivity(buildActivity(now, m_start, style));
   }
 
 } // namespace jfd::integrations

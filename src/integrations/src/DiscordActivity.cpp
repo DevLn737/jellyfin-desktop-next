@@ -1,6 +1,7 @@
 #include <jfd/integrations/DiscordActivity.h>
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QHostAddress>
 #include <QJsonArray>
 #include <QRegularExpression>
@@ -67,6 +68,41 @@ namespace jfd::integrations {
       return presenceText(head, room) + Separator + end;
     }
 
+    // Up to `count` links: each choice in turn ("auto", "none" or a
+    // provider); a provider that does not fit these links' kind is "auto".
+    QList<PresenceLink> chosenLinks(const QList<PresenceLink>& links, const QStringList& choices, int count) {
+      QList<PresenceLink> chosen;
+      QStringList fitting;
+      for (const PresenceLink& link : links) fitting << link.provider;
+      const bool music = fitting.contains(QStringLiteral("lastfm")) || fitting.contains(QStringLiteral("musicbrainz"));
+      auto fits = [music](const QString& provider) {
+        const bool musical = provider == QLatin1String("lastfm") || provider == QLatin1String("musicbrainz");
+        return musical == music;
+      };
+      auto usable = [](const PresenceLink& link) {
+        return usableUrl(link.url, MaxLinkUrl) && !link.label.trimmed().isEmpty();
+      };
+      for (const QString& choice : choices) {
+        if (chosen.size() >= count) break;
+        if (choice == QLatin1String("none")) continue;
+        if (choice != QLatin1String("auto") && fits(choice) && !links.isEmpty()) {
+          // Chosen, but without an id for this item: no button.
+          for (const PresenceLink& link : links)
+            if (link.provider == choice && usable(link) && !chosen.contains(link)) {
+              chosen.append(link);
+              break;
+            }
+          continue;
+        }
+        for (const PresenceLink& link : links)
+          if (usable(link) && !chosen.contains(link) && !choices.contains(link.provider)) {
+            chosen.append(link);
+            break;
+          }
+      }
+      return chosen;
+    }
+
     QString encodedUrl(const QUrl& url) {
       return url.toString(QUrl::FullyEncoded);
     }
@@ -118,21 +154,22 @@ namespace jfd::integrations {
       return QString();
     };
     QList<PresenceLink> links;
-    auto add = [&links](const QString& label, const QString& url) {
+    auto add = [&links](const char* provider, const QString& label, const QString& url) {
       const QUrl parsed(url);
-      if (links.size() < 2 && usableUrl(parsed, MaxLinkUrl)) links.append({label, parsed});
+      if (usableUrl(parsed, MaxLinkUrl)) links.append({label, parsed, QLatin1String(provider)});
     };
     if (kind == PresenceInfo::Kind::Music) {
       if (const QString album = id("MusicBrainzAlbum"); identifier.match(album).hasMatch())
-        add(QStringLiteral("MusicBrainz"), QStringLiteral("https://musicbrainz.org/release/") + album);
+        add("musicbrainz", QStringLiteral("MusicBrainz"), QStringLiteral("https://musicbrainz.org/release/") + album);
       else if (const QString group = id("MusicBrainzReleaseGroup"); identifier.match(group).hasMatch())
-        add(QStringLiteral("MusicBrainz"), QStringLiteral("https://musicbrainz.org/release-group/") + group);
+        add("musicbrainz", QStringLiteral("MusicBrainz"),
+            QStringLiteral("https://musicbrainz.org/release-group/") + group);
       if (!artist.trimmed().isEmpty() && !track.trimmed().isEmpty()) {
         // Last.fm writes spaces as "+" and escapes the rest.
         auto part = [](const QString& text) {
           return QString::fromLatin1(QUrl::toPercentEncoding(text.simplified(), " ")).replace(QLatin1Char(' '), QLatin1Char('+'));
         };
-        add(QStringLiteral("Last.fm"),
+        add("lastfm", QStringLiteral("Last.fm"),
             QStringLiteral("https://www.last.fm/music/%1/_/%2").arg(part(artist), part(track)));
       }
       return links;
@@ -140,15 +177,93 @@ namespace jfd::integrations {
     if (kind == PresenceInfo::Kind::LiveTv || kind == PresenceInfo::Kind::Audiobook ||
         kind == PresenceInfo::Kind::MusicVideo)
       return links;
+    static const QRegularExpression number(QStringLiteral("^[0-9]+$"));
     const bool series = kind == PresenceInfo::Kind::Episode;
+    const QString type = series ? QStringLiteral("show") : QStringLiteral("movie");
+    const QString imdbId = id("Imdb");
+    const bool hasImdb = imdb.match(imdbId).hasMatch();
+    const QString tmdbId = id("Tmdb");
+    const bool hasTmdb = number.match(tmdbId).hasMatch();
     if (const QString shikimori = id("Shikimori"); identifier.match(shikimori).hasMatch())
-      add(QStringLiteral("Shikimori"), QStringLiteral("https://shikimori.one/animes/") + shikimori);
-    if (const QString code = id("Imdb"); imdb.match(code).hasMatch())
-      add(QStringLiteral("IMDb"), QStringLiteral("https://www.imdb.com/title/%1/").arg(code));
-    if (const QString tmdb = id("Tmdb"); identifier.match(tmdb).hasMatch())
-      add(QStringLiteral("TMDB"),
-          QStringLiteral("https://www.themoviedb.org/%1/%2").arg(series ? QStringLiteral("tv") : QStringLiteral("movie"), tmdb));
+      add("shikimori", QStringLiteral("Shikimori"), QStringLiteral("https://shikimori.one/animes/") + shikimori);
+    if (hasImdb) add("imdb", QStringLiteral("IMDb"), QStringLiteral("https://www.imdb.com/title/%1/").arg(imdbId));
+    if (hasTmdb)
+      add("tmdb", QStringLiteral("TMDB"),
+          QStringLiteral("https://www.themoviedb.org/%1/%2").arg(series ? QStringLiteral("tv") : QStringLiteral("movie"), tmdbId));
+    if (const QString anilist = id("AniList"); number.match(anilist).hasMatch())
+      add("anilist", QStringLiteral("AniList"), QStringLiteral("https://anilist.co/anime/") + anilist);
+    if (const QString mal = id("MyAnimeList"); number.match(mal).hasMatch())
+      add("myanimelist", QStringLiteral("MyAnimeList"), QStringLiteral("https://myanimelist.net/anime/") + mal);
+    // Letterboxd has films only, and finds them by their IMDb or TMDB id.
+    if (!series && hasImdb)
+      add("letterboxd", QStringLiteral("Letterboxd"), QStringLiteral("https://letterboxd.com/imdb/%1/").arg(imdbId));
+    else if (!series && hasTmdb)
+      add("letterboxd", QStringLiteral("Letterboxd"), QStringLiteral("https://letterboxd.com/tmdb/%1/").arg(tmdbId));
+    // Trakt's search goes straight to the title for an IMDb or TMDB id.
+    if (hasImdb)
+      add("trakt", QStringLiteral("Trakt"), QStringLiteral("https://trakt.tv/search/imdb/%1?id_type=%2").arg(imdbId, type));
+    else if (hasTmdb)
+      add("trakt", QStringLiteral("Trakt"), QStringLiteral("https://trakt.tv/search/tmdb/%1?id_type=%2").arg(tmdbId, type));
     return links;
+  }
+
+  QStringList linkProviders() {
+    return {QStringLiteral("shikimori"), QStringLiteral("imdb"), QStringLiteral("tmdb"),
+            QStringLiteral("anilist"), QStringLiteral("myanimelist"), QStringLiteral("letterboxd"),
+            QStringLiteral("trakt"), QStringLiteral("musicbrainz"), QStringLiteral("lastfm")};
+  }
+
+  QString joinScheme() {
+    return QStringLiteral("jellyfin-desktop-next");
+  }
+
+  namespace {
+    bool validId(const QString& id) {
+      static const QRegularExpression guid(QStringLiteral("^[0-9A-Fa-f]{8}-?[0-9A-Fa-f]{4}-?[0-9A-Fa-f]{4}-?[0-9A-Fa-f]{4}-?[0-9A-Fa-f]{12}$"));
+      return guid.match(id).hasMatch();
+    }
+  } // namespace
+
+  QUrl joinPageUrl(const QString& serverId, const QString& groupId) {
+    if (!validId(serverId) || !validId(groupId)) return {};
+    // After "#": the page's host never sees the ids.
+    return QUrl(QStringLiteral("https://devln737.github.io/jellyfin-plugins/join.html#server=%1&room=%2")
+                    .arg(serverId.toLower(), groupId.toLower()));
+  }
+
+  std::optional<JoinLink> parseJoinLink(const QString& text) {
+    const QUrl url(text.trimmed());
+    if (url.scheme() != joinScheme() || url.host() != QLatin1String("join")) return std::nullopt;
+    const QUrlQuery query(url);
+    JoinLink link{query.queryItemValue(QStringLiteral("server")), query.queryItemValue(QStringLiteral("room"))};
+    if (!validId(link.serverId) || !validId(link.groupId)) return std::nullopt;
+    return link;
+  }
+
+  QString presencePart(const PresenceInfo& info) {
+    using Kind = PresenceInfo::Kind;
+    if (!info.detailsKnown || !info.playing) return {};
+    const qint64 at = info.positionMs;
+    for (const PresencePart& part : info.segments) {
+      if (part.segment.isEmpty() || at < part.startMs || at >= part.endMs) continue;
+      if (part.segment == QLatin1String("Intro")) return QCoreApplication::translate("DiscordActivity", "Opening");
+      if (part.segment == QLatin1String("Outro")) return QCoreApplication::translate("DiscordActivity", "Credits");
+      if (part.segment == QLatin1String("Recap")) return QCoreApplication::translate("DiscordActivity", "Recap");
+      if (part.segment == QLatin1String("Preview")) return QCoreApplication::translate("DiscordActivity", "Preview");
+    }
+    if (info.kind != Kind::Movie) return {};
+    // Chapters by start; the one that started last before the position.
+    QString name;
+    for (const PresencePart& part : info.chapters) {
+      if (part.startMs > at) break;
+      name = part.name.simplified();
+    }
+    // Names a file gives every chapter say nothing: "Chapter 3", "Глава 3",
+    // "03", "00:12:30.000".
+    static const QRegularExpression generic(
+        QStringLiteral("^(?:(?:chapter|chap\\.?|глава|ch\\.?)\\s*)?[0-9]+$|^[0-9:.]+$"),
+        QRegularExpression::CaseInsensitiveOption);
+    return generic.match(name).hasMatch() ? QString() : name;
   }
 
   qint64 presenceStart(qint64 previousStart, qint64 positionMs, bool playing, qint64 nowMs, double rate) {
@@ -201,6 +316,10 @@ namespace jfd::integrations {
       const QString name = info.title.simplified();
       if (!name.isEmpty() && name != title && !info.seriesName.isEmpty()) line << name;
       head = line.join(Separator);
+      if (info.episode && info.seasonEpisodeCount > 0 && *info.episode <= info.seasonEpisodeCount)
+        largeText += Separator + QCoreApplication::translate("DiscordActivity", "Episode %1 of %2")
+                                     .arg(*info.episode)
+                                     .arg(info.seasonEpisodeCount);
       if (!info.genres.isEmpty()) largeText += Separator + info.genres.mid(0, 2).join(QStringLiteral(", "));
     } else if (music || audiobook || musicVideo) {
       QStringList line;
@@ -219,8 +338,12 @@ namespace jfd::integrations {
       if (!more.isEmpty()) largeText += Separator + more.join(Separator);
     }
     QStringList tail;
-    if (info.groupSize > 1 && !listens)
-      tail << QCoreApplication::translate("DiscordActivity", "Watching together (%1)").arg(info.groupSize);
+    // The opening, the credits, a movie's chapter: changes a few times per item.
+    if (style.showTitle)
+      if (const QString part = presencePart(info); !part.isEmpty()) tail << part;
+    // Discord adds "(3 of 10)" from the party.
+    const bool together = info.groupSize > 1 && !listens;
+    if (together) tail << QCoreApplication::translate("DiscordActivity", "Watching together");
     // Discord's timer cannot stop: when paused there is no timer, and the
     // position is in the text.
     const bool paused = !info.playing && !info.buffering;
@@ -263,21 +386,37 @@ namespace jfd::integrations {
       }
       activity.insert(QStringLiteral("timestamps"), timestamps);
     }
+    if (together) {
+      // The room's id, hashed: Discord only compares it.
+      const QByteArray id =
+          QCryptographicHash::hash("jfd-room:" + info.groupId.toUtf8(), QCryptographicHash::Sha256).toHex().left(32);
+      activity.insert(QStringLiteral("party"),
+                      QJsonObject{{QStringLiteral("id"), QString::fromLatin1(id)},
+                                  {QStringLiteral("size"), QJsonArray{info.groupSize, std::max(info.groupSize, PartyMax)}}});
+    }
+    QJsonArray buttons;
+    if (style.joinButton && info.groupSize >= 1)
+      if (const QUrl join = joinPageUrl(style.serverId, info.groupId); join.isValid())
+        buttons.append(QJsonObject{{QStringLiteral("label"), QCoreApplication::translate("DiscordActivity", "Join the room")},
+                                   {QStringLiteral("url"), encodedUrl(join)}});
     if (style.showTitle) {
       // The member list says "Watching <title>" instead of the app's name.
       activity.insert(QStringLiteral("status_display_type"), 2);
-      QJsonArray buttons;
-      for (const PresenceLink& link : info.links) {
-        if (buttons.size() == 2 || !usableUrl(link.url, MaxLinkUrl) || link.label.trimmed().isEmpty()) continue;
+      for (const PresenceLink& link : chosenLinks(info.links, style.links, 2 - static_cast<int>(buttons.size()))) {
         // Discord's limit for a button's label.
         const QString label = presenceText(link.label, MaxLabel);
         buttons.append(QJsonObject{{QStringLiteral("label"), label}, {QStringLiteral("url"), encodedUrl(link.url)}});
       }
       if (!buttons.isEmpty()) {
-        activity.insert(QStringLiteral("buttons"), buttons);
-        activity.insert(QStringLiteral("details_url"), buttons.first().toObject().value(QStringLiteral("url")));
+        // The title's link: the first link to the title, not "Join".
+        for (const QJsonValue& button : buttons)
+          if (!button.toObject().value(QStringLiteral("url")).toString().startsWith(QStringLiteral("https://devln737.github.io/"))) {
+            activity.insert(QStringLiteral("details_url"), button.toObject().value(QStringLiteral("url")));
+            break;
+          }
       }
     }
+    if (!buttons.isEmpty()) activity.insert(QStringLiteral("buttons"), buttons);
     return activity;
   }
 

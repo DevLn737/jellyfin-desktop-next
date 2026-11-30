@@ -79,6 +79,15 @@
         <util:RemoveFolderEx Id="RemoveLocalProfile" On="uninstall" Property="LOCALPROFILEFOLDER" />
         <util:RemoveFolderEx Id="RemoveRoamingProfile" On="uninstall" Property="ROAMINGPROFILEFOLDER" />
         <RemoveRegistryKey Root="HKCU" Key="$(var.RegistryKey)" Action="removeOnUninstall" />
+        <!-- jellyfin-desktop-next://join?server=...&room=...: the "Join" button of the Discord card. -->
+        <RegistryKey Root="HKCU" Key="Software\Classes\jellyfin-desktop-next">
+          <RegistryValue Type="string" Value="URL:Jellyfin Desktop Next" />
+          <RegistryValue Name="URL Protocol" Type="string" Value="" />
+          <RegistryKey Key="shell\open\command">
+            <RegistryValue Type="string" Value="&quot;[INSTALLFOLDER]$(var.ExeName)&quot; &quot;%1&quot;" />
+          </RegistryKey>
+        </RegistryKey>
+        <RemoveRegistryKey Root="HKCU" Key="Software\Classes\jellyfin-desktop-next" Action="removeOnUninstall" />
       </Component>
     </StandardDirectory>
 

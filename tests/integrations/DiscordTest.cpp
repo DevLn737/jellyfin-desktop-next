@@ -141,7 +141,7 @@ TEST_CASE("Episodes show the series, season, episode and its name, and the group
   CHECK(state(activity) == QStringLiteral("S00 E01–02 · Pilot"));
   info.groupSize = 3;
   activity = buildActivity(info, 1800000000);
-  CHECK(state(activity) == QStringLiteral("S00 E01–02 · Pilot · Watching together (3)"));
+  CHECK(state(activity) == QStringLiteral("S00 E01–02 · Pilot · Watching together"));
   // Alone in a group is not "together".
   info.groupSize = 1;
   info.season.reset();
@@ -371,24 +371,43 @@ TEST_CASE("The poster, which shows the server's address, is on the card only whe
   CHECK(image(next()) == hidden);
 }
 
-TEST_CASE("Links for friends come from the provider ids, at most two, as buttons") {
+TEST_CASE("Links for friends come from the provider ids; two of them are buttons") {
   using Kind = PresenceInfo::Kind;
   QHash<QString, QString> ids{{QStringLiteral("Imdb"), QStringLiteral("tt2543164")},
                               {QStringLiteral("Tmdb"), QStringLiteral("329865")}};
   auto links = presenceLinks(Kind::Movie, ids);
-  REQUIRE(links.size() == 2);
-  CHECK(links[0] == PresenceLink{QStringLiteral("IMDb"), QUrl(QStringLiteral("https://www.imdb.com/title/tt2543164/"))});
+  QStringList providers;
+  for (const PresenceLink& link : links) providers << link.provider;
+  CHECK(providers == QStringList{QStringLiteral("imdb"), QStringLiteral("tmdb"), QStringLiteral("letterboxd"),
+                                 QStringLiteral("trakt")});
+  CHECK(links[0] == PresenceLink{QStringLiteral("IMDb"), QUrl(QStringLiteral("https://www.imdb.com/title/tt2543164/")),
+                                 QStringLiteral("imdb")});
   CHECK(links[1].url == QUrl(QStringLiteral("https://www.themoviedb.org/movie/329865")));
-  // Anime: Shikimori first; a series' TMDB page is under /tv.
+  CHECK(links[2].url == QUrl(QStringLiteral("https://letterboxd.com/imdb/tt2543164/")));
+  CHECK(links[3].url == QUrl(QStringLiteral("https://trakt.tv/search/imdb/tt2543164?id_type=movie")));
+  // Anime: Shikimori first; a series' TMDB page is under /tv; no Letterboxd.
   ids.insert(QStringLiteral("Shikimori"), QStringLiteral("5114"));
+  ids.insert(QStringLiteral("AniList"), QStringLiteral("5114"));
+  ids.insert(QStringLiteral("MyAnimeList"), QStringLiteral("5114"));
   links = presenceLinks(Kind::Episode, ids);
-  REQUIRE(links.size() == 2);
+  providers.clear();
+  for (const PresenceLink& link : links) providers << link.provider;
+  CHECK(providers == QStringList{QStringLiteral("shikimori"), QStringLiteral("imdb"), QStringLiteral("tmdb"),
+                                 QStringLiteral("anilist"), QStringLiteral("myanimelist"), QStringLiteral("trakt")});
   CHECK(links[0].url == QUrl(QStringLiteral("https://shikimori.one/animes/5114")));
-  CHECK(links[1].label == QStringLiteral("IMDb"));
+  CHECK(links[3].url == QUrl(QStringLiteral("https://anilist.co/anime/5114")));
+  CHECK(links[4].url == QUrl(QStringLiteral("https://myanimelist.net/anime/5114")));
+  CHECK(links[5].url == QUrl(QStringLiteral("https://trakt.tv/search/imdb/tt2543164?id_type=show")));
   CHECK(presenceLinks(Kind::Episode, {{QStringLiteral("Tmdb"), QStringLiteral("1399")}})[0].url ==
         QUrl(QStringLiteral("https://www.themoviedb.org/tv/1399")));
+  // Only a TMDB id: Letterboxd and Trakt find the film by it.
+  links = presenceLinks(Kind::Movie, {{QStringLiteral("Tmdb"), QStringLiteral("329865")}});
+  REQUIRE(links.size() == 3);
+  CHECK(links[1].url == QUrl(QStringLiteral("https://letterboxd.com/tmdb/329865/")));
+  CHECK(links[2].url == QUrl(QStringLiteral("https://trakt.tv/search/tmdb/329865?id_type=movie")));
   // Malformed ids give no link.
   CHECK(presenceLinks(Kind::Movie, {{QStringLiteral("Imdb"), QStringLiteral("x/../y")}}).isEmpty());
+  CHECK(presenceLinks(Kind::Movie, {{QStringLiteral("AniList"), QStringLiteral("12a")}}).isEmpty());
   // Music: the release on MusicBrainz and the track on Last.fm.
   links = presenceLinks(Kind::Music, {{QStringLiteral("MusicBrainzAlbum"), QStringLiteral("a1b2c3d4-0000-0000-0000-000000000000")}},
                         QStringLiteral("Daft Punk"), QStringLiteral("One More Time"));
@@ -399,11 +418,163 @@ TEST_CASE("Links for friends come from the provider ids, at most two, as buttons
 
   PresenceInfo info = movie();
   info.links = presenceLinks(Kind::Movie, {{QStringLiteral("Imdb"), QStringLiteral("tt2543164")}});
-  const QJsonObject activity = buildActivity(info, 1);
-  const QJsonArray buttons = activity.value(QStringLiteral("buttons")).toArray();
-  REQUIRE(buttons.size() == 1);
+  QJsonObject activity = buildActivity(info, 1);
+  QJsonArray buttons = activity.value(QStringLiteral("buttons")).toArray();
+  REQUIRE(buttons.size() == 2);
   CHECK(buttons[0].toObject().value(QStringLiteral("label")).toString() == QStringLiteral("IMDb"));
+  CHECK(buttons[1].toObject().value(QStringLiteral("label")).toString() == QStringLiteral("Letterboxd"));
   CHECK(activity.value(QStringLiteral("details_url")).toString() == QStringLiteral("https://www.imdb.com/title/tt2543164/"));
+}
+
+TEST_CASE("The user chooses the two link buttons; a site without an id gives none") {
+  using Kind = PresenceInfo::Kind;
+  auto labels = [](const QJsonObject& activity) {
+    QStringList out;
+    for (const QJsonValue& button : activity.value(QStringLiteral("buttons")).toArray())
+      out << button.toObject().value(QStringLiteral("label")).toString();
+    return out;
+  };
+  PresenceInfo info = movie();
+  info.links = presenceLinks(Kind::Movie, {{QStringLiteral("Imdb"), QStringLiteral("tt2543164")},
+                                          {QStringLiteral("Tmdb"), QStringLiteral("329865")}});
+  PresenceStyle style;
+  style.links = {QStringLiteral("trakt"), QStringLiteral("letterboxd")};
+  CHECK(labels(buildActivity(info, 1, style)) == QStringList{QStringLiteral("Trakt"), QStringLiteral("Letterboxd")});
+  // AniList has no id for this film: that button is left out.
+  style.links = {QStringLiteral("anilist"), QStringLiteral("tmdb")};
+  CHECK(labels(buildActivity(info, 1, style)) == QStringList{QStringLiteral("TMDB")});
+  // "auto" takes the next link the other choice does not want.
+  style.links = {QStringLiteral("auto"), QStringLiteral("imdb")};
+  CHECK(labels(buildActivity(info, 1, style)) == QStringList{QStringLiteral("TMDB"), QStringLiteral("IMDb")});
+  style.links = {QStringLiteral("none"), QStringLiteral("none")};
+  CHECK_FALSE(buildActivity(info, 1, style).contains(QStringLiteral("buttons")));
+  // A video site for music counts as automatic.
+  PresenceInfo track;
+  track.kind = Kind::Music;
+  track.title = QStringLiteral("One More Time");
+  track.playing = true;
+  track.links = presenceLinks(Kind::Music, {}, QStringLiteral("Daft Punk"), QStringLiteral("One More Time"));
+  style.links = {QStringLiteral("imdb"), QStringLiteral("lastfm")};
+  CHECK(labels(buildActivity(track, 1, style)) == QStringList{QStringLiteral("Last.fm")});
+  style.links = {QStringLiteral("imdb"), QStringLiteral("trakt")};
+  CHECK(labels(buildActivity(track, 1, style)) == QStringList{QStringLiteral("Last.fm")});
+}
+
+TEST_CASE("The card names the opening, the credits and a movie's chapter while they play") {
+  PresenceInfo info = movie();
+  info.title = QStringLiteral("Arrival");
+  info.segments = {{0, 90'000, QStringLiteral("Intro"), {}}, {6'000'000, 6'300'000, QStringLiteral("Outro"), {}},
+                   {200'000, 260'000, QStringLiteral("Commercial"), {}}};
+  info.chapters = {{0, 0, {}, QStringLiteral("Chapter 1")}, {100'000, 0, {}, QStringLiteral("The Shell")},
+                   {300'000, 0, {}, QStringLiteral("00:05:00.000")}, {400'000, 0, {}, QStringLiteral("Heptapods")}};
+  info.positionMs = 30'000;
+  CHECK(presencePart(info) == QStringLiteral("Opening"));
+  CHECK(state(buildActivity(info, 1)) == QStringLiteral("Movie · 2016 · Opening"));
+  info.positionMs = 6'100'000;
+  CHECK(presencePart(info) == QStringLiteral("Credits"));
+  info.positionMs = 120'000;
+  CHECK(presencePart(info) == QStringLiteral("The Shell"));
+  // Commercials are not named; the chapter is.
+  info.positionMs = 210'000;
+  CHECK(presencePart(info) == QStringLiteral("The Shell"));
+  // Generic chapter names say nothing.
+  info.positionMs = 350'000;
+  CHECK(presencePart(info).isEmpty());
+  info.positionMs = 95'000;
+  CHECK(presencePart(info).isEmpty());
+  info.positionMs = 450'000;
+  CHECK(presencePart(info) == QStringLiteral("Heptapods"));
+  // Paused: the position is said instead; without the title, nothing.
+  info.playing = false;
+  CHECK(presencePart(info).isEmpty());
+  info.playing = true;
+  CHECK(state(buildActivity(info, 1, PresenceStyle{false})).isEmpty());
+  // Episodes: segments, not chapters.
+  info.kind = PresenceInfo::Kind::Episode;
+  CHECK(presencePart(info).isEmpty());
+  info.positionMs = 10'000;
+  CHECK(presencePart(info) == QStringLiteral("Opening"));
+  info.segments = {{0, 60'000, QStringLiteral("Recap"), {}}};
+  CHECK(presencePart(info) == QStringLiteral("Recap"));
+}
+
+TEST_CASE("The poster's tooltip counts the season's episodes") {
+  PresenceInfo info;
+  info.kind = PresenceInfo::Kind::Episode;
+  info.title = QStringLiteral("Pilot");
+  info.seriesName = QStringLiteral("Show");
+  info.season = 1;
+  info.episode = 5;
+  info.playing = true;
+  info.genres = {QStringLiteral("Drama")};
+  auto largeText = [](const QJsonObject& activity) {
+    return activity.value(QStringLiteral("assets")).toObject().value(QStringLiteral("large_text")).toString();
+  };
+  CHECK(largeText(buildActivity(info, 1)) == QStringLiteral("Show · Drama"));
+  info.seasonEpisodeCount = 12;
+  CHECK(largeText(buildActivity(info, 1)) == QStringLiteral("Show · Episode 5 of 12 · Drama"));
+  // A number past the count (specials, a wrong count): not said.
+  info.episode = 13;
+  CHECK(largeText(buildActivity(info, 1)) == QStringLiteral("Show · Drama"));
+}
+
+TEST_CASE("A room is a Discord party; the Join button is opt-in and carries only ids") {
+  const QString server = QStringLiteral("1b0b7b55a7f04e05a7b6a07e5c3a2b11");
+  const QString room = QStringLiteral("0f8fad5b-d9cb-469f-a165-70867728950e");
+  PresenceInfo info = movie();
+  info.links = presenceLinks(PresenceInfo::Kind::Movie, {{QStringLiteral("Imdb"), QStringLiteral("tt2543164")}});
+  info.groupSize = 3;
+  info.groupId = room;
+  QJsonObject activity = buildActivity(info, 1);
+  CHECK(state(activity) == QStringLiteral("Movie · 2016 · Watching together"));
+  const QJsonObject party = activity.value(QStringLiteral("party")).toObject();
+  CHECK(party.value(QStringLiteral("size")).toArray() == QJsonArray{3, PartyMax});
+  CHECK_FALSE(party.value(QStringLiteral("id")).toString().isEmpty());
+  CHECK_FALSE(QJsonDocument(activity).toJson().contains(room.toUtf8()));
+  info.groupSize = 14;
+  CHECK(buildActivity(info, 1).value(QStringLiteral("party")).toObject().value(QStringLiteral("size")).toArray() ==
+        QJsonArray{14, 14});
+  info.groupSize = 1;
+  CHECK_FALSE(buildActivity(info, 1).contains(QStringLiteral("party")));
+  info.groupSize = 3;
+
+  // Join: off unless chosen; then the first button, the second a link.
+  PresenceStyle style;
+  style.serverId = server;
+  CHECK(buildActivity(info, 1, style).value(QStringLiteral("buttons")).toArray().size() == 2);
+  style.joinButton = true;
+  activity = buildActivity(info, 1, style);
+  const QJsonArray buttons = activity.value(QStringLiteral("buttons")).toArray();
+  REQUIRE(buttons.size() == 2);
+  const QString url = buttons[0].toObject().value(QStringLiteral("url")).toString();
+  CHECK(buttons[0].toObject().value(QStringLiteral("label")).toString() == QStringLiteral("Join the room"));
+  CHECK(url == QStringLiteral("https://devln737.github.io/jellyfin-plugins/join.html#server=") + server +
+                   QStringLiteral("&room=") + room);
+  CHECK(buttons[1].toObject().value(QStringLiteral("label")).toString() == QStringLiteral("IMDb"));
+  CHECK(activity.value(QStringLiteral("details_url")).toString() == QStringLiteral("https://www.imdb.com/title/tt2543164/"));
+  // The server's address never goes into it.
+  CHECK_FALSE(url.contains(QStringLiteral("media.example.org")));
+  // Also when only the kind is shown; never outside a room or without ids.
+  CHECK(buildActivity(info, 1, PresenceStyle{false, {}, true, server}).value(QStringLiteral("buttons")).toArray().size() == 1);
+  info.groupSize = 0;
+  info.groupId.clear();
+  CHECK(buildActivity(info, 1, style).value(QStringLiteral("buttons")).toArray().size() == 2);
+  style.serverId = QStringLiteral("not an id");
+  info.groupSize = 3;
+  info.groupId = room;
+  CHECK(buildActivity(info, 1, style).value(QStringLiteral("buttons")).toArray()[0].toObject().value(QStringLiteral("label")).toString() ==
+        QStringLiteral("IMDb"));
+
+  // The page hands this to the app.
+  const auto link = parseJoinLink(QStringLiteral("jellyfin-desktop-next://join?server=%1&room=%2").arg(server, room));
+  REQUIRE(link);
+  CHECK(link->serverId == server);
+  CHECK(link->groupId == room);
+  CHECK_FALSE(parseJoinLink(QStringLiteral("jellyfin-desktop-next://join?server=x&room=%1").arg(room)));
+  CHECK_FALSE(parseJoinLink(QStringLiteral("https://join?server=%1&room=%2").arg(server, room)));
+  CHECK_FALSE(parseJoinLink(QStringLiteral("jellyfin-desktop-next://open?server=%1&room=%2").arg(server, room)));
+  CHECK_FALSE(parseJoinLink(QStringLiteral("--tv")));
+  CHECK(joinPageUrl(server, QStringLiteral("../../evil")).isEmpty());
 }
 
 TEST_CASE("The provider's poster comes before the server's; the tooltip has genres and rating") {
@@ -426,7 +597,7 @@ TEST_CASE("Without the title the card says only the kind, with no poster or link
   info.groupSize = 2;
   const QJsonObject activity = buildActivity(info, 1, PresenceStyle{false});
   CHECK(activity.value(QStringLiteral("details")).toString() == QStringLiteral("Movie"));
-  CHECK(state(activity) == QStringLiteral("Watching together (2)"));
+  CHECK(state(activity) == QStringLiteral("Watching together"));
   CHECK_FALSE(activity.contains(QStringLiteral("buttons")));
   CHECK_FALSE(activity.contains(QStringLiteral("status_display_type")));
   const QByteArray json = QJsonDocument(activity).toJson();
@@ -553,7 +724,7 @@ TEST_CASE("Text limits: characters, not bytes; at least two; the tail of the sta
   const QString line = state(buildActivity(episode, 1));
   CHECK(line.size() <= 128);
   CHECK(line.startsWith(QStringLiteral("S01 E02 · ")));
-  CHECK(line.endsWith(QStringLiteral(" · Watching together (3) · Paused · 1:05")));
+  CHECK(line.endsWith(QStringLiteral(" · Watching together · Paused · 1:05")));
 }
 
 TEST_CASE("The timer anchor does not move with rounding; a seek or another speed moves it") {

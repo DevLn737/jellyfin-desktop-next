@@ -40,6 +40,22 @@
         <translation>Клип</translation>
     </message>
     <message>
+        <source>Opening</source>
+        <translation>Заставка</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Титры</translation>
+    </message>
+    <message>
+        <source>Recap</source>
+        <translation>Ранее в сериале</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Анонс</translation>
+    </message>
+    <message>
         <source>Listening</source>
         <translation>Слушает</translation>
     </message>
@@ -48,12 +64,20 @@
         <translation>Пауза</translation>
     </message>
     <message>
+        <source>Episode %1 of %2</source>
+        <translation>Серия %1 из %2</translation>
+    </message>
+    <message>
         <source>Live</source>
         <translation>Прямой эфир</translation>
     </message>
     <message>
-        <source>Watching together (%1)</source>
-        <translation>Смотрим вместе (%1)</translation>
+        <source>Watching together</source>
+        <translation>Смотрим вместе</translation>
+    </message>
+    <message>
+        <source>Join the room</source>
+        <translation>Войти в комнату</translation>
     </message>
 </context>
 <context>
@@ -129,6 +153,34 @@
     <message>
         <source>Choose what to show in Discord</source>
         <translation>Выбрать, что показывать в Discord</translation>
+    </message>
+    <message>
+        <source>First link button</source>
+        <translation>Первая кнопка-ссылка</translation>
+    </message>
+    <message>
+        <source>Second link button</source>
+        <translation>Вторая кнопка-ссылка</translation>
+    </message>
+    <message>
+        <source>Friends see it on your status. When the item has no ID for the site, there is no button; a music site is used only for music, a video site only for video.</source>
+        <translation>Друзья видят её в вашем статусе. Если у видео нет ID на этом сайте, кнопки не будет; музыкальный сайт используется только для музыки, сайт о кино — только для видео.</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Автоматически</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Нет</translation>
+    </message>
+    <message>
+        <source>&quot;Join&quot; button in a room</source>
+        <translation>Кнопка «Войти» в комнате</translation>
+    </message>
+    <message>
+        <source>In a watch-together room, friends see a button that opens the room in Jellyfin Desktop Next. The link shows everyone who sees your status your server&apos;s ID and the room&apos;s ID (not the server&apos;s address or your account). Only people with an account on the same server can join.</source>
+        <translation>В комнате совместного просмотра друзья видят кнопку, которая открывает комнату в Jellyfin Desktop Next. Ссылка показывает всем, кто видит ваш статус, ID вашего сервера и ID комнаты (не адрес сервера и не ваш аккаунт). Войти смогут только те, у кого есть аккаунт на этом же сервере.</translation>
     </message>
     <message>
         <source>The poster comes from the open databases your server uses (TMDB, MusicBrainz). When they have none, Discord loads it from your server, and people who see your status can see the server&apos;s address; that works only for servers with a public https address.</source>

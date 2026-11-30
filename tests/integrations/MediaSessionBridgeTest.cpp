@@ -111,6 +111,7 @@ TEST_CASE("A group can always step its queue; movies show their year") {
   auto snapshot = playing();
   snapshot.group.emplace();
   snapshot.group->participants = {"alice", "bob", "me"};
+  snapshot.group->group = jfd::core::GroupId("room-1");
   const auto state = mediaControlsState(snapshot, nullptr);
   CHECK(state.canGoNext);
   CHECK(state.canGoPrevious);
@@ -119,11 +120,18 @@ TEST_CASE("A group can always step its queue; movies show their year") {
   NowPlayingDetails movie;
   movie.item = snapshot.item;
   movie.year = 2016;
+  movie.segments = {{0, 60'000, QStringLiteral("Intro"), {}}};
+  movie.chapters = {{0, 0, {}, QStringLiteral("Prologue")}};
+  movie.seasonEpisodeCount = 12;
   CHECK(mediaControlsState(snapshot, &movie).subtitle == QStringLiteral("2016"));
 
   const auto info = presenceInfo(snapshot, &movie);
   REQUIRE(info);
   CHECK(info->groupSize == 3);
+  CHECK(info->groupId == QStringLiteral("room-1"));
+  CHECK(info->segments == movie.segments);
+  CHECK(info->chapters == movie.chapters);
+  CHECK(info->seasonEpisodeCount == 12);
   CHECK(info->year == 2016);
   CHECK(info->playing);
 }

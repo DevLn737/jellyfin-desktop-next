@@ -329,6 +329,8 @@ int main(int argc, char* argv[]) {
     ui::FocusFollowsMouse focusFollowsMouse(*services.settings);
     desktop::startIntegrations(services, *window, !options.smoke);
     desktop::startRemote(services, *window);
+    // Started from the Discord card's "Join" link.
+    desktop::openJoinLink(services, *window, app.arguments());
     desktop::installInput(services, engine, *window);
     if (instance) {
       QObject::connect(&*instance, &platform::SingleInstance::activated, window,
@@ -337,6 +339,8 @@ int main(int argc, char* argv[]) {
                          if (desktop::runCommand(services, arguments)) {
                            return;
                          }
+                         // The Discord card's "Join": the room opens in this window.
+                         desktop::openJoinLink(services, *window, arguments);
                          if (window->visibility() == QWindow::Minimized) {
                            window->showNormal();
                          }

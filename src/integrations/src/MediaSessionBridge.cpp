@@ -96,7 +96,10 @@ namespace jfd::integrations {
     info.playing = snapshot.phase == PlaybackPhase::Playing;
     info.buffering =
         snapshot.phase == PlaybackPhase::Buffering || snapshot.phase == PlaybackPhase::Loading;
-    if (snapshot.group) info.groupSize = static_cast<int>(snapshot.group->participants.size());
+    if (snapshot.group) {
+      info.groupSize = static_cast<int>(snapshot.group->participants.size());
+      info.groupId = QString::fromStdString(snapshot.group->group.value());
+    }
     if (details) {
       info.kind = details->kind;
       info.seriesName = details->seriesName;
@@ -112,6 +115,9 @@ namespace jfd::integrations {
       info.poster = details->publicPoster;
       info.externalPoster = details->externalPoster;
       info.links = details->links;
+      info.segments = details->segments;
+      info.chapters = details->chapters;
+      info.seasonEpisodeCount = details->seasonEpisodeCount;
       info.libraryIds = details->libraryIds;
       info.librariesKnown = details->librariesKnown;
     }

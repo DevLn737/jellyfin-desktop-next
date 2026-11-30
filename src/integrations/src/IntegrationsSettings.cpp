@@ -2,6 +2,7 @@
 
 #include <QCoreApplication>
 
+#include <tuple>
 #include <utility>
 
 namespace jfd::integrations {
@@ -83,6 +84,46 @@ namespace jfd::integrations {
         "IntegrationsSettings",
         "Movies, series, music, TV, audiobooks and other videos, and libraries that are never shown.");
     section.settings.append(choose);
+
+    for (const auto& [linkKey, label, fallback] :
+         {std::tuple{keys::DiscordLink1, QT_TRANSLATE_NOOP("IntegrationsSettings", "First link button"), "auto"},
+          std::tuple{keys::DiscordLink2, QT_TRANSLATE_NOOP("IntegrationsSettings", "Second link button"), "auto"}}) {
+      settings::SettingDescriptor link;
+      link.key = key(linkKey);
+      link.type = settings::SettingType::Choice;
+      link.defaultValue = QString::fromLatin1(fallback);
+      link.label = label;
+      link.description = QT_TRANSLATE_NOOP(
+          "IntegrationsSettings",
+          "Friends see it on your status. When the item has no ID for the site, there is no button; a "
+          "music site is used only for music, a video site only for video.");
+      link.choices = {
+          {QStringLiteral("auto"), QT_TRANSLATE_NOOP("IntegrationsSettings", "Automatic")},
+          {QStringLiteral("none"), QT_TRANSLATE_NOOP("IntegrationsSettings", "None")},
+          {QStringLiteral("imdb"), nullptr, QStringLiteral("IMDb")},
+          {QStringLiteral("tmdb"), nullptr, QStringLiteral("TMDB")},
+          {QStringLiteral("shikimori"), nullptr, QStringLiteral("Shikimori")},
+          {QStringLiteral("anilist"), nullptr, QStringLiteral("AniList")},
+          {QStringLiteral("myanimelist"), nullptr, QStringLiteral("MyAnimeList")},
+          {QStringLiteral("letterboxd"), nullptr, QStringLiteral("Letterboxd")},
+          {QStringLiteral("trakt"), nullptr, QStringLiteral("Trakt")},
+          {QStringLiteral("musicbrainz"), nullptr, QStringLiteral("MusicBrainz")},
+          {QStringLiteral("lastfm"), nullptr, QStringLiteral("Last.fm")},
+      };
+      section.settings.append(link);
+    }
+
+    settings::SettingDescriptor join;
+    join.key = key(keys::DiscordJoinButton);
+    join.type = settings::SettingType::Bool;
+    join.defaultValue = false;
+    join.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "\"Join\" button in a room");
+    join.description = QT_TRANSLATE_NOOP(
+        "IntegrationsSettings",
+        "In a watch-together room, friends see a button that opens the room in Jellyfin Desktop Next. "
+        "The link shows everyone who sees your status your server's ID and the room's ID (not the "
+        "server's address or your account). Only people with an account on the same server can join.");
+    section.settings.append(join);
 
     settings::SettingDescriptor poster;
     poster.key = key(keys::DiscordPoster);
