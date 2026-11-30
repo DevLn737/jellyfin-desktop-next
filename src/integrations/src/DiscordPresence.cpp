@@ -2,6 +2,9 @@
 
 #include <QCoreApplication>
 
+#include <cmath>
+#include <cstdlib>
+
 namespace jfd::integrations {
 
   namespace {
@@ -9,14 +12,18 @@ namespace jfd::integrations {
     constexpr qint64 SeekThresholdMs = 1500;
 
     bool sameItem(const PresenceInfo& a, const PresenceInfo& b) {
-      return a.kind == b.kind && a.title == b.title && a.seriesName == b.seriesName && a.season == b.season &&
-             a.episode == b.episode;
+      if (!a.itemId.isEmpty() && !b.itemId.isEmpty()) return a.itemId == b.itemId;
+      return a.title == b.title && a.seriesName == b.seriesName && a.season == b.season && a.episode == b.episode;
     }
   } // namespace
 
   bool presenceAllowed(const PresenceInfo& info, const PresencePrivacy& privacy) {
     if (privacy.hidden) return false;
-    switch (info.kind) {
+    if (!info.detailsKnown) {
+      if (!(privacy.movies && privacy.series && privacy.music && privacy.liveTv && privacy.audiobooks &&
+            privacy.videos))
+        return false;
+    } else switch (info.kind) {
     case PresenceInfo::Kind::Movie:
       if (!privacy.movies) return false;
       break;
@@ -28,6 +35,15 @@ namespace jfd::integrations {
       break;
     case PresenceInfo::Kind::LiveTv:
       if (!privacy.liveTv) return false;
+      break;
+    case PresenceInfo::Kind::Audiobook:
+      if (!privacy.audiobooks) return false;
+      break;
+    case PresenceInfo::Kind::MusicVideo:
+      if (!privacy.music) return false;
+      break;
+    case PresenceInfo::Kind::Video:
+      if (!privacy.videos) return false;
       break;
     }
     if (privacy.hiddenLibraries.isEmpty()) return true;
@@ -42,6 +58,10 @@ namespace jfd::integrations {
     // Keeps the paused position and the group size current between changes.
     m_refresh.setInterval(15000);
     connect(&m_refresh, &QTimer::timeout, this, &DiscordPresence::publish);
+    m_endedGrace.setSingleShot(true);
+    connect(&m_endedGrace, &QTimer::timeout, this, &DiscordPresence::clear);
+    m_detailsGrace.setSingleShot(true);
+    connect(&m_detailsGrace, &QTimer::timeout, this, &DiscordPresence::publish);
     if (QCoreApplication::instance())
       connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, &m_ipc, &DiscordIpc::shutdown);
   }
@@ -67,20 +87,46 @@ namespace jfd::integrations {
     publish();
   }
 
-  void DiscordPresence::update(const std::optional<PresenceInfo>& info) {
+  void DiscordPresence::clear() {
+    m_endedGrace.stop();
+    m_detailsGrace.stop();
+    m_info.reset();
+    m_start = 0;
+    m_pausedSince = 0;
+    m_unknownSince = 0;
+    m_positionClock.invalidate();
+    publish();
+  }
+
+  void DiscordPresence::update(const std::optional<PresenceInfo>& info, bool keepBriefly) {
     if (!info) {
-      m_info.reset();
-      m_start = 0;
-      m_pausedSince = 0;
-      m_positionClock.invalidate();
-      publish();
+      if (keepBriefly && m_info) {
+        if (!m_endedGrace.isActive()) m_endedGrace.start(EndedGraceMs);
+        return;
+      }
+      clear();
       return;
     }
+    m_endedGrace.stop();
     if (m_info) {
-      const qint64 expected =
-          m_info->positionMs + (m_info->playing && m_positionClock.isValid() ? m_positionClock.elapsed() : 0);
-      if (!sameItem(*m_info, *info)) m_pausedSince = 0;
-      if (!sameItem(*m_info, *info) || std::abs(info->positionMs - expected) > SeekThresholdMs) m_start = 0;
+      const double rate = m_info->rate > 0 ? m_info->rate : 1.0;
+      const qint64 played = m_info->playing && m_positionClock.isValid()
+                                ? std::llround(static_cast<double>(m_positionClock.elapsed()) * rate)
+                                : 0;
+      const qint64 expected = m_info->positionMs + played;
+      const bool same = sameItem(*m_info, *info);
+      if (!same) {
+        m_pausedSince = 0;
+        m_unknownSince = 0;
+      }
+      if (!same || std::abs(info->positionMs - expected) > SeekThresholdMs || info->rate != m_info->rate) m_start = 0;
+    }
+    if (info->detailsKnown) {
+      m_unknownSince = 0;
+      m_detailsGrace.stop();
+    } else if (m_unknownSince == 0) {
+      m_unknownSince = m_now();
+      m_detailsGrace.start(DetailsGraceMs);
     }
     m_info = info;
     m_positionClock.start();
@@ -93,19 +139,23 @@ namespace jfd::integrations {
       return;
     }
     PresenceInfo now = *m_info;
-    if (now.playing && m_positionClock.isValid()) now.positionMs += m_positionClock.elapsed();
+    const double rate = now.rate > 0 ? now.rate : 1.0;
+    if (now.playing && m_positionClock.isValid())
+      now.positionMs += std::llround(static_cast<double>(m_positionClock.elapsed()) * rate);
     if (!m_showPoster) {
       now.poster = QUrl();
       now.externalPoster = QUrl();
     }
-    const qint64 seconds = m_now();
-    m_start = presenceStart(m_start, now.positionMs, now.playing, seconds);
+    const qint64 nowMs = m_now();
+    m_start = presenceStart(m_start, now.positionMs, now.playing, nowMs, rate);
     const bool paused = !now.playing && !now.buffering;
     if (!paused)
       m_pausedSince = 0;
     else if (m_pausedSince == 0)
-      m_pausedSince = seconds;
-    if (!presenceAllowed(now, m_privacy) || (paused && seconds - m_pausedSince >= PauseHideSeconds)) {
+      m_pausedSince = nowMs;
+    const bool waitingForDetails = !now.detailsKnown && m_unknownSince > 0 && nowMs - m_unknownSince < DetailsGraceMs;
+    if (waitingForDetails || !presenceAllowed(now, m_privacy) ||
+        (paused && nowMs - m_pausedSince >= PauseHideSeconds * 1000)) {
       m_ipc.setActivity({});
       return;
     }

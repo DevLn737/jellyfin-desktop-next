@@ -1,5 +1,7 @@
 #include <jfd/api/Models.h>
 
+#include <jfd/api/LiveTv.h>
+
 #include <QJsonArray>
 #include <QJsonValue>
 
@@ -238,7 +240,9 @@ namespace jfd::api::json {
     for (auto id = providers.begin(); id != providers.end(); ++id)
       if (id.value().isString() && !id.value().toString().trimmed().isEmpty())
         i.providerIds.insert(id.key(), id.value().toString().trimmed());
-    i.currentProgramName = text(o.value(QLatin1String("CurrentProgram")).toObject(), "Name");
+    const QJsonObject program = o.value(QLatin1String("CurrentProgram")).toObject();
+    i.currentProgramName = text(program, "Name");
+    i.currentProgramEnd = json::serverDate(program.value(QLatin1String("EndDate")));
     if (i.id.isEmpty()) return invalid(QStringLiteral("Item has no Id"));
     return i;
   }

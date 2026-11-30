@@ -4,6 +4,7 @@
 #include <jfd/integrations/DiscordPresence.h>
 #include <jfd/integrations/MediaSessionBridge.h>
 #include <jfd/integrations/MsiUpdater.h>
+#include <jfd/integrations/NowPlayingItem.h>
 #include <jfd/integrations/UpdateChecker.h>
 #include <jfd/platform/MediaControls.h>
 #include <jfd/platform/SleepInhibitor.h>
@@ -56,9 +57,9 @@ namespace jfd::desktop {
     // Set by connectIntegrations; the controls' commands go nowhere before.
     integrations::MediaSessionBridge::Post post;
     std::unique_ptr<integrations::MediaSessionBridge> bridge;
-    // The item whose details were asked for last, and what came back.
-    QString detailsItem;
-    std::optional<integrations::NowPlayingDetails> details;
+    // Asks for the details of the item that plays; after the bridge, which
+    // it feeds, so it is released first.
+    std::unique_ptr<integrations::NowPlayingTracker> nowPlaying;
     // Fills in what only the app knows (the music queue's next and previous).
     std::function<void(integrations::NowPlayingDetails&)> completeDetails;
     // Last: released first, before what its handler uses.

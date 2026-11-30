@@ -27,6 +27,9 @@ namespace jfd::integrations {
     bool series = true;
     bool music = true;
     bool liveTv = true;
+    bool audiobooks = true;
+    // Home videos, trailers and recordings.
+    bool videos = true;
     // Library ids; an item in one of them is not shown, nor one whose
     // library is not known yet.
     QSet<QString> hiddenLibraries;
@@ -34,7 +37,8 @@ namespace jfd::integrations {
     bool operator==(const PresencePrivacy&) const = default;
   };
 
-  // Whether the card may show this item at all.
+  // Whether the card may show this item at all. While its details are not
+  // known (detailsKnown false) the kind is a guess: every kind must be shown.
   bool presenceAllowed(const PresenceInfo& info, const PresencePrivacy& privacy);
 
   class DiscordPresence final : public QObject {
@@ -53,27 +57,37 @@ namespace jfd::integrations {
     // (keys::DiscordPoster); off, the card shows the app's icon.
     void setShowPoster(bool show);
     void setPrivacy(const PresencePrivacy& privacy);
-    // nullopt: nothing plays; the card is removed.
-    void update(const std::optional<PresenceInfo>& info);
+    // nullopt: nothing plays; the card is removed. keepBriefly: the item
+    // ended and the next one may follow (a queue): the card stays for
+    // EndedGraceMs, so it does not blink off between tracks.
+    void update(const std::optional<PresenceInfo>& info, bool keepBriefly = false);
 
     // After this long paused the card is removed; it comes back on play.
     static constexpr qint64 PauseHideSeconds = 10 * 60;
+    static constexpr int EndedGraceMs = 3000;
+    // An item whose details have not come yet is shown only after this
+    // long, so a known kind the user hides never flashes on the card.
+    static constexpr int DetailsGraceMs = 5000;
 
-    // Seconds since the epoch; replaced in tests.
-    void setClock(std::function<qint64()> nowSeconds) { m_now = std::move(nowSeconds); }
+    // Milliseconds since the epoch; replaced in tests.
+    void setClock(std::function<qint64()> nowMs) { m_now = std::move(nowMs); }
 
   private:
     void publish();
+    void clear();
 
     DiscordIpc m_ipc;
     QTimer m_refresh;
+    QTimer m_endedGrace;
+    QTimer m_detailsGrace;
     std::optional<PresenceInfo> m_info;
     QElapsedTimer m_positionClock;
     qint64 m_start = 0;
     bool m_showPoster = false;
     PresencePrivacy m_privacy;
-    qint64 m_pausedSince = 0; // Seconds since the epoch; 0 while it plays.
-    std::function<qint64()> m_now = [] { return QDateTime::currentSecsSinceEpoch(); };
+    qint64 m_pausedSince = 0;  // Milliseconds since the epoch; 0 while it plays.
+    qint64 m_unknownSince = 0; // Since when the item plays without details; 0 when known.
+    std::function<qint64()> m_now = [] { return QDateTime::currentMSecsSinceEpoch(); };
   };
 
 } // namespace jfd::integrations

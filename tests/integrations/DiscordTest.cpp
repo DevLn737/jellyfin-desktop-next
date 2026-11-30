@@ -84,7 +84,7 @@ namespace {
 
 TEST_CASE("A movie shows its title, year, poster and an elapsed timer") {
   const PresenceInfo info = movie();
-  const QJsonObject activity = buildActivity(info, presenceStart(0, info.positionMs, true, 1800000000));
+  const QJsonObject activity = buildActivity(info, presenceStart(0, info.positionMs, true, 1800000000'000));
   CHECK(activity.value(QStringLiteral("type")).toInt() == 3);
   CHECK(activity.value(QStringLiteral("details")).toString() == QStringLiteral("Arrival"));
   CHECK(state(activity) == QStringLiteral("Movie · 2016"));
@@ -112,8 +112,8 @@ TEST_CASE("A full runtime gives Discord's time bar an end") {
 TEST_CASE("Paused and loading states show the position; the timer anchor stays") {
   PresenceInfo info = movie();
   info.playing = false;
-  const qint64 anchor = presenceStart(0, info.positionMs, true, 1800000000);
-  CHECK(presenceStart(anchor, info.positionMs, false, 1800000300) == anchor);
+  const qint64 anchor = presenceStart(0, info.positionMs, true, 1800000000'000);
+  CHECK(presenceStart(anchor, info.positionMs, false, 1800000300'000) == anchor);
   QJsonObject activity = buildActivity(info, anchor);
   CHECK(state(activity) == QStringLiteral("Movie · 2016 · Paused · 2:05"));
   // Discord's timer cannot stop: a paused card has none.
@@ -124,7 +124,7 @@ TEST_CASE("Paused and loading states show the position; the timer anchor stays")
   CHECK(state(activity) == QStringLiteral("Movie · 2016 · Loading · 1:00:00"));
   CHECK(start(activity) == double(anchor));
   // Playing again rebases.
-  CHECK(presenceStart(anchor, 3'600'000, true, 1800000400) == 1800000400 - 3600);
+  CHECK(presenceStart(anchor, 3'600'000, true, 1800000400'000) == 1800000400 - 3600);
 }
 
 TEST_CASE("Episodes show the series, season, episode and its name, and the group") {
@@ -184,7 +184,9 @@ TEST_CASE("Nothing is shown without a title; private posters and long titles are
             .endsWith(QStringLiteral("/packaging/icons/jellyfin-desktop-next.png")));
   info.title = QString::fromUtf8("🎬").repeated(100);
   const QString title = buildActivity(info, 1).value(QStringLiteral("details")).toString();
-  CHECK(title.toUtf8().size() <= 128);
+  CHECK(title.size() <= 128);
+  CHECK(title.size() % 2 == 0);
+  CHECK_FALSE(title.back().isHighSurrogate());
   CHECK_FALSE(title.contains(QChar::ReplacementCharacter));
 }
 
@@ -291,7 +293,7 @@ TEST_CASE("Presence keeps the timer through pauses and rebases on seeks and new 
   REQUIRE(server.listen(prefix + QLatin1Char('0')));
   DiscordPresence presence({prefix + QLatin1Char('0')});
   qint64 now = 1800000000;
-  presence.setClock([&] { return now; });
+  presence.setClock([&] { return now * 1000; });
   presence.configure(true, AppId);
   REQUIRE(waitFor([&] { return server.hasPendingConnections(); }));
   std::unique_ptr<QLocalSocket> peer(server.nextPendingConnection());
@@ -475,7 +477,7 @@ TEST_CASE("Presence removes the card after a long pause and when hidden") {
   REQUIRE(server.listen(prefix + QLatin1Char('0')));
   DiscordPresence presence({prefix + QLatin1Char('0')});
   qint64 now = 1800000000;
-  presence.setClock([&] { return now; });
+  presence.setClock([&] { return now * 1000; });
   presence.configure(true, AppId);
   REQUIRE(waitFor([&] { return server.hasPendingConnections(); }));
   std::unique_ptr<QLocalSocket> peer(server.nextPendingConnection());
@@ -508,4 +510,322 @@ TEST_CASE("Presence removes the card after a long pause and when hidden") {
   privacy.showTitle = false;
   presence.setPrivacy(privacy);
   CHECK(next().toObject().value(QStringLiteral("details")).toString() == QStringLiteral("Movie"));
+}
+
+TEST_CASE("Text limits: characters, not bytes; at least two; the tail of the state survives") {
+  // Cyrillic is two bytes a letter; Discord counts letters.
+  PresenceInfo info = movie();
+  info.title = QString::fromUtf8("Ж").repeated(100);
+  CHECK(buildActivity(info, 1).value(QStringLiteral("details")).toString().size() == 100);
+  info.title = QString::fromUtf8("Ж").repeated(200);
+  CHECK(buildActivity(info, 1).value(QStringLiteral("details")).toString().size() == 128);
+  CHECK(presenceText(QString::fromUtf8("a🎬"), 2) == QStringLiteral("a"));
+  CHECK_FALSE(presenceTextFits(QString::fromUtf8("🎬")));
+  CHECK(presenceTextFits(QStringLiteral("Up")));
+
+  // A one-letter title is too short for Discord: the kind is added.
+  info = movie();
+  info.title = QStringLiteral("M");
+  QJsonObject activity = buildActivity(info, 1);
+  CHECK(activity.value(QStringLiteral("details")).toString() == QStringLiteral("M · Movie"));
+  CHECK(activity.value(QStringLiteral("assets")).toObject().value(QStringLiteral("large_text")).toString() ==
+        QStringLiteral("M (2016)"));
+  PresenceInfo track;
+  track.kind = PresenceInfo::Kind::Music;
+  track.title = QStringLiteral("9");
+  track.album = QStringLiteral("1");
+  track.playing = true;
+  activity = buildActivity(track, 1);
+  CHECK(activity.value(QStringLiteral("details")).toString() == QStringLiteral("9 · Music"));
+  // An optional text that is too short is left out.
+  CHECK_FALSE(activity.value(QStringLiteral("assets")).toObject().contains(QStringLiteral("large_text")));
+  CHECK_FALSE(activity.contains(QStringLiteral("state")));
+
+  // A long episode name is clipped so the group and the position still show.
+  PresenceInfo episode;
+  episode.kind = PresenceInfo::Kind::Episode;
+  episode.seriesName = QStringLiteral("Show");
+  episode.title = QString::fromUtf8("Очень длинное название серии ").repeated(8);
+  episode.season = 1;
+  episode.episode = 2;
+  episode.groupSize = 3;
+  episode.positionMs = 65'000;
+  const QString line = state(buildActivity(episode, 1));
+  CHECK(line.size() <= 128);
+  CHECK(line.startsWith(QStringLiteral("S01 E02 · ")));
+  CHECK(line.endsWith(QStringLiteral(" · Watching together (3) · Paused · 1:05")));
+}
+
+TEST_CASE("The timer anchor does not move with rounding; a seek or another speed moves it") {
+  const qint64 base = 1800000000'000;
+  // Half a second off the whole: plain rounding would flip between two.
+  const qint64 anchor = presenceStart(0, 10'000, true, base + 500);
+  CHECK(anchor == 1800000000 - 9);
+  // Every sample over three seconds, the position a little behind or ahead.
+  for (int t = 0; t <= 3000; t += 50) {
+    const int jitter = (t / 50) % 2 == 0 ? 40 : -40;
+    CHECK(presenceStart(anchor, 10'000 + t + jitter, true, base + 500 + t) == anchor);
+  }
+  // A seek: rebased.
+  CHECK(presenceStart(anchor, 60'000, true, base + 1000) == 1800000000 + 1 - 60);
+  // Twice as fast: position 60 s is 30 s of real time.
+  CHECK(presenceStart(0, 60'000, true, base, 2.0) == 1800000000 - 30);
+  PresenceInfo info = movie();
+  info.durationMs = 6'000'000;
+  info.rate = 2.0;
+  const QJsonObject activity = buildActivity(info, 1800000000);
+  CHECK(activity.value(QStringLiteral("timestamps")).toObject().value(QStringLiteral("end")).toDouble() ==
+        1800000000.0 + 3000);
+}
+
+TEST_CASE("Audiobooks are listened to, music videos and other videos are not movies") {
+  PresenceInfo book;
+  book.kind = PresenceInfo::Kind::Audiobook;
+  book.title = QStringLiteral("The Hobbit");
+  book.artist = QStringLiteral("J. R. R. Tolkien");
+  book.playing = true;
+  book.groupSize = 2;
+  QJsonObject activity = buildActivity(book, 1);
+  CHECK(activity.value(QStringLiteral("type")).toInt() == 2);
+  CHECK(state(activity) == QStringLiteral("J. R. R. Tolkien"));
+  CHECK(activity.value(QStringLiteral("assets")).toObject().value(QStringLiteral("small_text")).toString().isEmpty());
+  CHECK(presenceLinks(PresenceInfo::Kind::Audiobook, {{QStringLiteral("Imdb"), QStringLiteral("tt1")}}).isEmpty());
+
+  PresenceInfo video = movie();
+  video.kind = PresenceInfo::Kind::Video;
+  video.year = 2020;
+  activity = buildActivity(video, 1);
+  CHECK(activity.value(QStringLiteral("type")).toInt() == 3);
+  CHECK(state(activity) == QStringLiteral("Video · 2020"));
+
+  PresenceInfo clip;
+  clip.kind = PresenceInfo::Kind::MusicVideo;
+  clip.title = QStringLiteral("Around the World");
+  clip.artist = QStringLiteral("Daft Punk");
+  clip.album = QStringLiteral("Homework");
+  clip.playing = true;
+  activity = buildActivity(clip, 1);
+  CHECK(activity.value(QStringLiteral("type")).toInt() == 3);
+  CHECK(state(activity) == QStringLiteral("Daft Punk"));
+
+  PresencePrivacy privacy;
+  privacy.audiobooks = false;
+  CHECK_FALSE(presenceAllowed(book, privacy));
+  CHECK(presenceAllowed(video, privacy));
+  privacy = {};
+  privacy.videos = false;
+  CHECK_FALSE(presenceAllowed(video, privacy));
+  CHECK(presenceAllowed(clip, privacy));
+  privacy = {};
+  privacy.music = false;
+  CHECK_FALSE(presenceAllowed(clip, privacy));
+}
+
+TEST_CASE("Without details the kind is a guess: every kind must be shown, and none is named") {
+  PresenceInfo info = movie();
+  info.title = QStringLiteral("The Pilot");
+  info.detailsKnown = false;
+  PresencePrivacy privacy;
+  CHECK(presenceAllowed(info, privacy));
+  for (bool PresencePrivacy::*kind : {&PresencePrivacy::movies, &PresencePrivacy::series, &PresencePrivacy::music,
+                                      &PresencePrivacy::liveTv, &PresencePrivacy::audiobooks, &PresencePrivacy::videos}) {
+    privacy = {};
+    privacy.*kind = false;
+    CHECK_FALSE(presenceAllowed(info, privacy));
+  }
+  const QJsonObject activity = buildActivity(info, 1);
+  CHECK(activity.value(QStringLiteral("details")).toString() == QStringLiteral("The Pilot"));
+  CHECK_FALSE(activity.contains(QStringLiteral("state")));
+  CHECK(buildActivity(info, 1, PresenceStyle{false}).value(QStringLiteral("details")).toString() == QStringLiteral("Video"));
+}
+
+TEST_CASE("Links may be as long as Discord allows; the app's icon is not repeated as a badge") {
+  const QString artist = QString::fromUtf8("Исполнитель с очень длинным именем");
+  const QString track = QString::fromUtf8("Песня с очень длинным названием");
+  const auto links = presenceLinks(PresenceInfo::Kind::Music, {}, artist, track);
+  REQUIRE(links.size() == 1);
+  const int length = static_cast<int>(links[0].url.toString(QUrl::FullyEncoded).size());
+  CHECK(length > 256);
+  CHECK(length <= 512);
+  PresenceInfo info = movie();
+  info.links = links;
+  CHECK(buildActivity(info, 1).value(QStringLiteral("buttons")).toArray().size() == 1);
+
+  QJsonObject assets = buildActivity(info, 1).value(QStringLiteral("assets")).toObject();
+  CHECK(assets.value(QStringLiteral("small_image")).toString() == presenceLogoUrl());
+  info.poster = QUrl();
+  assets = buildActivity(info, 1).value(QStringLiteral("assets")).toObject();
+  CHECK(assets.value(QStringLiteral("large_image")).toString() == presenceLogoUrl());
+  CHECK_FALSE(assets.contains(QStringLiteral("small_image")));
+  CHECK_FALSE(assets.contains(QStringLiteral("small_text")));
+}
+
+namespace {
+  // A connected fake Discord for one DiscordPresence or DiscordIpc.
+  struct FakeDiscord {
+    QLocalServer server;
+    std::unique_ptr<QLocalSocket> peer;
+
+    bool accept() {
+      if (!waitFor([&] { return server.hasPendingConnections(); }, 20000)) return false;
+      peer.reset(server.nextPendingConnection());
+      if (readJson(peer.get()).isEmpty()) return false;
+      ready(peer.get());
+      return true;
+    }
+    QJsonObject request() { return readJson(peer.get()); }
+    QJsonValue next() {
+      const QJsonObject request = readJson(peer.get());
+      acknowledge(peer.get(), request);
+      return request.value(QStringLiteral("args")).toObject().value(QStringLiteral("activity"));
+    }
+    void refuse(const QJsonObject& request) {
+      peer->write(jsonFrame({{QStringLiteral("cmd"), QStringLiteral("SET_ACTIVITY")},
+                             {QStringLiteral("evt"), QStringLiteral("ERROR")},
+                             {QStringLiteral("nonce"), request.value(QStringLiteral("nonce"))},
+                             {QStringLiteral("data"), QJsonObject{{QStringLiteral("code"), 4000}}}}));
+      peer->flush();
+    }
+  };
+} // namespace
+
+TEST_CASE("IPC: an activity Discord refuses clears the card and is not sent again until it changes") {
+  const QString prefix = uniquePrefix();
+  FakeDiscord discord;
+  REQUIRE(discord.server.listen(prefix + QLatin1Char('0')));
+  DiscordIpc ipc({prefix + QLatin1Char('0')});
+  ipc.configure(true, AppId);
+  REQUIRE(discord.accept());
+  CHECK(discord.next().isNull());
+
+  PresenceInfo info = movie();
+  const QJsonObject shown = buildActivity(info, 1800000000);
+  ipc.setActivity(shown);
+  CHECK(discord.next().toObject() == shown);
+  info.title = QStringLiteral("Refused");
+  const QJsonObject refused = buildActivity(info, 1800000000);
+  ipc.setActivity(refused);
+  const QJsonObject request = discord.request();
+  CHECK(request.value(QStringLiteral("args")).toObject().value(QStringLiteral("activity")).toObject() == refused);
+  discord.refuse(request);
+  // The connection stays; the card, which showed the previous item, is
+  // cleared instead.
+  CHECK(discord.next().isNull());
+  CHECK(discord.peer->state() == QLocalSocket::ConnectedState);
+  // The same activity again: nothing is sent, also after the coalescing wait.
+  ipc.setActivity(refused);
+  pause(5500);
+  CHECK(discord.peer->bytesAvailable() == 0);
+  // A changed one is sent.
+  info.title = QStringLiteral("Arrival 2");
+  const QJsonObject changed = buildActivity(info, 1800000000);
+  ipc.setActivity(changed);
+  CHECK(discord.next().toObject() == changed);
+  ipc.shutdown();
+}
+
+TEST_CASE("IPC: a Close frame from Discord reconnects and sends the latest activity") {
+  const QString prefix = uniquePrefix();
+  FakeDiscord discord;
+  REQUIRE(discord.server.listen(prefix + QLatin1Char('0')));
+  DiscordIpc ipc({prefix + QLatin1Char('0')});
+  ipc.configure(true, AppId);
+  REQUIRE(discord.accept());
+  CHECK(discord.next().isNull());
+  discord.peer->write(frame(2, QJsonDocument(QJsonObject{{QStringLiteral("code"), 1000}}).toJson(QJsonDocument::Compact)));
+  discord.peer->flush();
+  CHECK(waitFor([&] { return discord.peer->state() == QLocalSocket::UnconnectedState; }));
+  const QJsonObject latest = buildActivity(movie(), 1800000000);
+  ipc.setActivity(latest);
+  REQUIRE(discord.accept());
+  CHECK(discord.next().toObject() == latest);
+  ipc.shutdown();
+}
+
+TEST_CASE("Presence: the card stays briefly when an item ends, so a queue does not blink") {
+  const QString prefix = uniquePrefix();
+  FakeDiscord discord;
+  REQUIRE(discord.server.listen(prefix + QLatin1Char('0')));
+  DiscordPresence presence({prefix + QLatin1Char('0')});
+  presence.configure(true, AppId);
+  REQUIRE(discord.accept());
+  CHECK(discord.next().isNull());
+
+  PresenceInfo first;
+  first.kind = PresenceInfo::Kind::Music;
+  first.itemId = QStringLiteral("track1");
+  first.title = QStringLiteral("One");
+  first.playing = true;
+  presence.update(first);
+  CHECK(discord.next().toObject().value(QStringLiteral("details")).toString() == QStringLiteral("One"));
+  // The track ends and the next one starts: no empty card in between.
+  presence.update(std::nullopt, true);
+  PresenceInfo second = first;
+  second.itemId = QStringLiteral("track2");
+  second.title = QStringLiteral("Two");
+  presence.update(second);
+  CHECK(discord.next().toObject().value(QStringLiteral("details")).toString() == QStringLiteral("Two"));
+  // Nothing follows: the card goes after the grace.
+  QElapsedTimer ended;
+  ended.start();
+  presence.update(std::nullopt, true);
+  CHECK(discord.next().isNull());
+  CHECK(ended.elapsed() >= DiscordPresence::EndedGraceMs - 100);
+  // Stopping clears at once.
+  presence.update(first);
+  CHECK(discord.next().toObject().value(QStringLiteral("details")).toString() == QStringLiteral("One"));
+  ended.restart();
+  presence.update(std::nullopt);
+  CHECK(discord.next().isNull());
+  CHECK(ended.elapsed() < DiscordPresence::EndedGraceMs);
+}
+
+TEST_CASE("Presence: an item without details waits, and a hidden kind never flashes") {
+  const QString prefix = uniquePrefix();
+  FakeDiscord discord;
+  REQUIRE(discord.server.listen(prefix + QLatin1Char('0')));
+  DiscordPresence presence({prefix + QLatin1Char('0')});
+  qint64 now = 1800000000'000;
+  presence.setClock([&] { return now; });
+  PresencePrivacy privacy;
+  privacy.series = false;
+  presence.setPrivacy(privacy);
+  presence.configure(true, AppId);
+  REQUIRE(discord.accept());
+  CHECK(discord.next().isNull());
+
+  // An episode whose details have not come: series are hidden, so the
+  // guess must not show it, neither at once nor after the grace.
+  PresenceInfo unknown;
+  unknown.itemId = QStringLiteral("episode1");
+  unknown.title = QStringLiteral("The Pilot");
+  unknown.playing = true;
+  unknown.detailsKnown = false;
+  presence.update(unknown);
+  now += DiscordPresence::DetailsGraceMs + 1000;
+  presence.update(unknown);
+  // The details say it is an episode: still hidden.
+  PresenceInfo episode = unknown;
+  episode.detailsKnown = true;
+  episode.kind = PresenceInfo::Kind::Episode;
+  episode.seriesName = QStringLiteral("Show");
+  presence.update(episode);
+  // A movie is shown: it is the first card after the empty one.
+  PresenceInfo film = movie();
+  film.itemId = QStringLiteral("movie1");
+  presence.update(film);
+  CHECK(discord.next().toObject().value(QStringLiteral("details")).toString() == QStringLiteral("Arrival"));
+
+  // With every kind shown, an unknown item appears only after the grace.
+  presence.setPrivacy({});
+  PresenceInfo other = unknown;
+  other.itemId = QStringLiteral("video1");
+  other.title = QStringLiteral("Holiday");
+  presence.update(other);
+  CHECK(discord.next().isNull());
+  now += DiscordPresence::DetailsGraceMs;
+  presence.update(other);
+  const QJsonObject shown = discord.next().toObject();
+  CHECK(shown.value(QStringLiteral("details")).toString() == QStringLiteral("Holiday"));
+  CHECK_FALSE(shown.contains(QStringLiteral("state")));
 }

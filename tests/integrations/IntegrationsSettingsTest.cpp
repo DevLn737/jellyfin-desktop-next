@@ -5,6 +5,7 @@
 #include <jfd/integrations/NowPlayingItem.h>
 #include <jfd/settings/Settings.h>
 
+#include <QDateTime>
 #include <QTemporaryDir>
 #include <QUrlQuery>
 
@@ -106,7 +107,8 @@ TEST_CASE("Discord shows everything until the user hides something") {
   jfd::settings::Settings settings(registry, dir.filePath(QStringLiteral("settings.ini")));
   CHECK(settings.value(keys::DiscordHidden) == QVariant(false));
   CHECK(settings.value(keys::DiscordDetail) == QVariant(QStringLiteral("full")));
-  for (const QLatin1String kind : {keys::DiscordMovies, keys::DiscordSeries, keys::DiscordMusic, keys::DiscordLiveTv})
+  for (const QLatin1String kind : {keys::DiscordMovies, keys::DiscordSeries, keys::DiscordMusic, keys::DiscordLiveTv,
+                                   keys::DiscordAudiobooks, keys::DiscordVideos})
     CHECK(settings.value(kind) == QVariant(true));
   CHECK(settings.value(keys::DiscordHiddenLibraries).toString().isEmpty());
   CHECK(settings.setValue(keys::DiscordDetail, QStringLiteral("kind")));
@@ -147,4 +149,30 @@ TEST_CASE("A movie's links come from its ids; a channel shows what is on") {
   details = nowPlayingDetails(channel, client);
   CHECK(details.kind == PresenceInfo::Kind::LiveTv);
   CHECK(details.program == QStringLiteral("News"));
+}
+
+TEST_CASE("Audiobooks, music videos and other videos get their own kind") {
+  jfd::api::JellyfinClient client(jfd::api::ClientIdentity{});
+  client.setServerUrl(QUrl(QStringLiteral("https://media.example.org")));
+  jfd::api::Item item;
+  item.id = QStringLiteral("item1");
+  item.type = QStringLiteral("AudioBook");
+  item.albumArtist = QStringLiteral("Author");
+  item.providerIds = {{QStringLiteral("Imdb"), QStringLiteral("tt0111161")}};
+  auto details = nowPlayingDetails(item, client);
+  CHECK(details.kind == PresenceInfo::Kind::Audiobook);
+  CHECK(details.artist == QStringLiteral("Author"));
+  CHECK(details.links.isEmpty());
+  item.type = QStringLiteral("MusicVideo");
+  item.artists = {QStringLiteral("Band")};
+  details = nowPlayingDetails(item, client);
+  CHECK(details.kind == PresenceInfo::Kind::MusicVideo);
+  CHECK(details.artist == QStringLiteral("Band"));
+  for (const char* type : {"Video", "Trailer", "Recording"}) {
+    item.type = QString::fromLatin1(type);
+    CHECK_MESSAGE(nowPlayingDetails(item, client).kind == PresenceInfo::Kind::Video, type);
+  }
+  item.type = QStringLiteral("TvChannel");
+  item.currentProgramEnd = QDateTime::fromMSecsSinceEpoch(1'800'000'000'000).toUTC();
+  CHECK(nowPlayingDetails(item, client).programEnd == item.currentProgramEnd);
 }

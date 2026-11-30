@@ -9,8 +9,9 @@
 
 // Discord's local RPC: framed JSON over a named pipe (Windows) or a Unix
 // socket (Linux), no Discord SDK. Only SET_ACTIVITY is used; updates are
-// coalesced to one per five seconds, clearing is never delayed, and the latest
-// activity is sent again after a reconnect.
+// coalesced to one per five seconds, clearing is never delayed, the latest
+// activity is sent again after a reconnect, and one Discord refused is not
+// sent again until it changes.
 namespace jfd::integrations {
 
   class DiscordIpc final : public QObject {
@@ -51,10 +52,13 @@ namespace jfd::integrations {
     QJsonObject m_activity;
     QJsonObject m_sent;
     QJsonObject m_acknowledged;
+    // The last activity Discord refused, kept across reconnects.
+    QJsonObject m_rejected;
     qsizetype m_endpointIndex = 0;
     bool m_enabled = false;
     bool m_ready = false;
     bool m_hasAcknowledged = false;
+    bool m_hasRejected = false;
   };
 
 } // namespace jfd::integrations

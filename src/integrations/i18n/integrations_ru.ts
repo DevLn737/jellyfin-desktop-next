@@ -28,6 +28,18 @@
         <translation>Музыка</translation>
     </message>
     <message>
+        <source>Video</source>
+        <translation>Видео</translation>
+    </message>
+    <message>
+        <source>Audiobook</source>
+        <translation>Аудиокнига</translation>
+    </message>
+    <message>
+        <source>Music video</source>
+        <translation>Клип</translation>
+    </message>
+    <message>
         <source>Listening</source>
         <translation>Слушает</translation>
     </message>
@@ -55,6 +67,14 @@
         <translation>Показывать в Discord, что я смотрю</translation>
     </message>
     <message>
+        <source>Nothing is shown until you turn this off.</source>
+        <translation>Ничего не показывается, пока вы это не выключите.</translation>
+    </message>
+    <message>
+        <source>Movies, series, music, TV, audiobooks and other videos, and libraries that are never shown.</source>
+        <translation>Фильмы, сериалы, музыка, ТВ, аудиокниги и другие видео, а также библиотеки, которые никогда не показываются.</translation>
+    </message>
+    <message>
         <source>Show the poster in Discord</source>
         <translation>Показывать постер в Discord</translation>
     </message>
@@ -65,10 +85,6 @@
     <message>
         <source>Hide from Discord for now</source>
         <translation>Пока не показывать в Discord</translation>
-    </message>
-    <message>
-        <source>Nothing is shown until you turn this off. The player&apos;s settings menu has the same switch.</source>
-        <translation>Ничего не показывается, пока вы это не выключите. Такой же переключатель есть в меню настроек плеера.</translation>
     </message>
     <message>
         <source>What Discord shows</source>
@@ -99,16 +115,20 @@
         <translation>Показывать телеканалы в Discord</translation>
     </message>
     <message>
+        <source>Show audiobooks in Discord</source>
+        <translation>Показывать аудиокниги в Discord</translation>
+    </message>
+    <message>
+        <source>Show other videos in Discord</source>
+        <translation>Показывать другие видео в Discord</translation>
+    </message>
+    <message>
         <source>Libraries hidden from Discord</source>
         <translation>Библиотеки, скрытые из Discord</translation>
     </message>
     <message>
         <source>Choose what to show in Discord</source>
         <translation>Выбрать, что показывать в Discord</translation>
-    </message>
-    <message>
-        <source>Movies, series, music and TV, and libraries that are never shown.</source>
-        <translation>Фильмы, сериалы, музыка и ТВ, а также библиотеки, которые никогда не показываются.</translation>
     </message>
     <message>
         <source>The poster comes from the open databases your server uses (TMDB, MusicBrainz). When they have none, Discord loads it from your server, and people who see your status can see the server&apos;s address; that works only for servers with a public https address.</source>

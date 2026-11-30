@@ -5,6 +5,7 @@
 #include <jfd/integrations/DiscordActivity.h>
 #include <jfd/platform/MediaControls.h>
 
+#include <QDateTime>
 #include <QObject>
 #include <QPointer>
 #include <QUrl>
@@ -38,7 +39,8 @@ namespace jfd::integrations {
     int year = 0;
     QStringList genres;
     std::optional<double> rating;
-    QString program; // Live TV: what is on now.
+    QString program; // Live TV: what is on now,
+    QDateTime programEnd; // and when it ends (invalid: not known).
     QUrl artUrl;       // Media controls; must load without credentials.
     QUrl publicPoster; // Discord: publicPosterUrl() or empty.
     // Discord: the poster on a metadata provider's host (TMDB, ...), when
@@ -56,7 +58,7 @@ namespace jfd::integrations {
   // details may be null or for another item; then only the snapshot is used.
   platform::MediaControlsState mediaControlsState(const core::SessionSnapshot& snapshot,
                                                   const NowPlayingDetails* details);
-  // nullopt: nothing to show.
+  // nullopt: nothing to show. Without details, detailsKnown is false.
   std::optional<PresenceInfo> presenceInfo(const core::SessionSnapshot& snapshot,
                                            const NowPlayingDetails* details);
   // Playing or waiting for data to play.
@@ -92,6 +94,7 @@ namespace jfd::integrations {
   private:
     const NowPlayingDetails* currentDetails() const;
     void publish();
+    void publishPresence();
     void command(platform::MediaCommand command);
     void seek(qint64 positionMs);
 

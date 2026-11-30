@@ -7,9 +7,10 @@ import Jfd.Ui.Shell
 import Jfd.Ui.Settings
 import Jfd.Ui.Library
 
-// "What to show in Discord": a switch for movies, series, music and TV, and
-// one for each library; what is switched off never reaches the Discord card.
-// The kinds are integrations/discord{Movies,Series,Music,LiveTv}; the
+// "What to show in Discord": a switch for movies, series, music, TV,
+// audiobooks and other videos, and one for each library; what is switched
+// off never reaches the Discord card. The kinds are
+// integrations/discord{Movies,Series,Music,LiveTv,Audiobooks,Videos}; the
 // libraries switched off are integrations/discordHiddenLibraries (ids
 // separated by commas).
 RoutePage {
@@ -102,6 +103,8 @@ RoutePage {
                     { key: "integrations/discordSeries", label: qsTr("Series") },
                     { key: "integrations/discordMusic", label: qsTr("Music") },
                     { key: "integrations/discordLiveTv", label: qsTr("TV channels") },
+                    { key: "integrations/discordAudiobooks", label: qsTr("Audiobooks") },
+                    { key: "integrations/discordVideos", label: qsTr("Other videos (home videos, trailers, recordings)") },
                 ]
                 SwitchRow {
                     required property var modelData
@@ -127,6 +130,11 @@ RoutePage {
                 SwitchRow {
                     required property var model
                     readonly property string libraryId: model.itemId || ""
+                    // Collections and playlists only point at items in other
+                    // libraries, and live TV has its switch above: hiding
+                    // them here would hide nothing.
+                    readonly property bool filterable: ["boxsets", "playlists", "livetv"].indexOf(model.collectionType || "") < 0
+                    visible: filterable
                     objectName: "discordLibrary_" + libraryId
                     text: model.name || ""
                     checked: page.hiddenLibraries().indexOf(libraryId) < 0
