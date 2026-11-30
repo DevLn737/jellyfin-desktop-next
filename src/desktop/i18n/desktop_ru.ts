@@ -584,6 +584,26 @@
         <translation>На сколько перематывают стрелки и кнопки назад и вперёд в плеере.</translation>
     </message>
     <message>
+        <source>Click on the video to pause</source>
+        <translation>Пауза по клику на видео</translation>
+    </message>
+    <message>
+        <source>In a room a stray click would pause everyone, so there the play button and Space pause. Clicks on the player&apos;s bars and menus never pause.</source>
+        <translation>В комнате случайный клик поставил бы на паузу всех, поэтому там пауза — кнопкой воспроизведения или пробелом. Клики по панелям и меню плеера паузу не ставят никогда.</translation>
+    </message>
+    <message>
+        <source>Except in a room</source>
+        <translation>Кроме комнат</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Всегда</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Никогда</translation>
+    </message>
+    <message>
         <source>HDR on HDR displays</source>
         <translation>HDR на HDR-экранах</translation>
     </message>

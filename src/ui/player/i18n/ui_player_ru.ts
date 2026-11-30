@@ -86,6 +86,10 @@
         <translation>Задержка звука %1</translation>
     </message>
     <message>
+        <source>In a room, pause with the play button or Space</source>
+        <translation>В комнате пауза — кнопкой воспроизведения или пробелом</translation>
+    </message>
+    <message>
         <source>Playback failed: %1</source>
         <translation>Не удалось воспроизвести: %1</translation>
     </message>

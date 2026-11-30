@@ -204,6 +204,14 @@ namespace jfd::ui {
     Q_EMIT seekStepChanged();
   }
 
+  void PlayerModel::setClickToPause(const QString& mode) {
+    const QString known = mode == QLatin1String("always") || mode == QLatin1String("never") ? mode
+                                                                                            : QStringLiteral("solo");
+    if (known == m_clickToPause) return;
+    m_clickToPause = known;
+    Q_EMIT clickToPauseChanged();
+  }
+
   void PlayerModel::setSubtitleSize(int size) {
     if (size == m_subtitleSize) return;
     m_subtitleSize = size;

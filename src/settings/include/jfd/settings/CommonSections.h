@@ -25,6 +25,9 @@ namespace jfd::settings {
     inline constexpr QLatin1String TvMode{"interface/tvMode"};
     // In TV mode, keep 5 % free at the screen's edges (overscan).
     inline constexpr QLatin1String TvSafeArea{"interface/tvSafeArea"};
+    // Experimental: the window becomes the active one when the mouse comes
+    // back over it (focus follows the mouse). Off by default.
+    inline constexpr QLatin1String FocusFollowsMouse{"interface/focusFollowsMouse"};
 
     // appearance
     // "dark", "light", "system" or "file:<name>" for a file in the themes

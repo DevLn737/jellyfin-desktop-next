@@ -87,6 +87,14 @@
         <translation>Дополнительно к масштабу, заданному в системе.</translation>
     </message>
     <message>
+        <source>Activate the window under the mouse (experimental)</source>
+        <translation>Активировать окно под мышью (эксперимент)</translation>
+    </message>
+    <message>
+        <source>The window comes forward and takes the keyboard as soon as the mouse is back over it, without a click. Handy with a second monitor.</source>
+        <translation>Окно выходит вперёд и получает клавиатуру, как только на него возвращается мышь, без клика. Удобно со вторым монитором.</translation>
+    </message>
+    <message>
         <source>Appearance</source>
         <translation>Оформление</translation>
     </message>

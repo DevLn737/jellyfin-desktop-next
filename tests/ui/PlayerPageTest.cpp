@@ -511,6 +511,59 @@ TEST_CASE("Clicks on the bar leave the keys to the page; a double-click or a cli
   CHECK(waitFor([&] { return f.player->paused(); }, doubleClick + 2000));
 }
 
+TEST_CASE("Clicks on the bars, around the buttons and in the menus never pause; the setting can stop video clicks") {
+  Fixture f;
+  f.open();
+  REQUIRE(waitFor([&] { return f.player->active() && !f.player->loading() && f.player->position() > 0.2; }, 5000));
+  const int doubleClick = QGuiApplication::styleHints()->mouseDoubleClickInterval();
+  CHECK(f.player->clickToPause() == QStringLiteral("solo"));
+
+  QQuickItem* volume = find(f.page, "volume");
+  QQuickItem* timeline = find(f.page, "timeline");
+  QQuickItem* back = find(f.page, "playerBack");
+  REQUIRE(volume != nullptr);
+  REQUIRE(timeline != nullptr);
+  REQUIRE(back != nullptr);
+  const QPoint nearVolume = volume->mapToScene(QPointF(volume->width() + 12, volume->height() / 2)).toPoint();
+  const QPoint aboveTimeline = timeline->mapToScene(QPointF(timeline->width() / 2, -8)).toPoint();
+  const QPoint besideBack = back->mapToScene(QPointF(back->width() + 40, back->height() / 2)).toPoint();
+  const QPoint barMiddle(640, nearVolume.y());
+  for (const QPoint& at : {nearVolume, aboveTimeline, besideBack, barMiddle}) {
+    QTest::mouseMove(&f.window, at);
+    REQUIRE(waitFor([&] { return f.page->property("osdShown").toBool(); }, 2000));
+    QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, at);
+    CHECK_FALSE(waitFor([&] { return f.player->paused(); }, doubleClick + 300));
+  }
+
+  // While the pointer rests on a bar, the display stays.
+  QTest::mouseMove(&f.window, barMiddle);
+  CHECK_FALSE(waitFor([&] { return !f.page->property("osdVisible").toBool(); }, 3600));
+
+  // A click in an open menu's padding keeps the menu and the video going.
+  QMetaObject::invokeMethod(f.page, "toggleMenu", Q_ARG(QVariant, QStringLiteral("tune")));
+  QQuickItem* tune = nullptr;
+  REQUIRE(waitFor([&] { return (tune = find(f.page, "tuneMenu")) != nullptr && tune->isVisible(); }, 2000));
+  const QPoint inPadding = tune->mapToScene(QPointF(3, 3)).toPoint();
+  QTest::mouseMove(&f.window, inPadding);
+  QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, inPadding);
+  CHECK(f.page->property("openMenu").toString() == QStringLiteral("tune"));
+  CHECK_FALSE(waitFor([&] { return f.player->paused(); }, doubleClick + 300));
+
+  // "Never": a click on the video only shows the display.
+  f.player->setClickToPause(QStringLiteral("never"));
+  f.page->setProperty("openMenu", QString());
+  const QPoint middle(640, 300);
+  QTest::mouseMove(&f.window, middle);
+  QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, middle);
+  CHECK_FALSE(waitFor([&] { return f.player->paused(); }, doubleClick + 300));
+  CHECK(f.page->property("osdVisible").toBool());
+
+  // "Always" (and alone, "except in a room"): the click pauses.
+  f.player->setClickToPause(QStringLiteral("always"));
+  QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, middle);
+  CHECK(waitFor([&] { return f.player->paused(); }, doubleClick + 2000));
+}
+
 TEST_CASE("The header shows the clock and when the file ends; the episodes button waits for a list") {
   Fixture f;
   f.open();

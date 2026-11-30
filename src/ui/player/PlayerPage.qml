@@ -49,6 +49,16 @@ RoutePage {
     // The statistics overlay (right-click on the video, or I).
     property bool statsShown: false
     readonly property bool osdShown: osdVisible || openMenu.length > 0 || player.paused || !player.active
+    // The pointer is over a bar: the display stays while someone looks
+    // for a button.
+    readonly property bool barHovered: (topBar.visible && topBarHover.hovered)
+                                       || (bottomBar.visible && bottomBarHover.hovered)
+    // Whether a single click on the video pauses it (playback/clickToPause):
+    // in a room only when the setting says "always".
+    readonly property bool clickPauses: player.clickToPause === "always"
+                                        || (player.clickToPause !== "never" && !player.inGroup)
+    // The hint about pausing in a room is shown once per player.
+    property bool roomClickHinted: false
 
     title: player.title
     focus: true
@@ -56,6 +66,17 @@ RoutePage {
     // The bar's buttons and the timeline take focus from Tab, never from a
     // click, so the player's keys (Space, arrows) keep working after a
     // click on them.
+    // Where a click does nothing: the bars around the buttons, the gaps
+    // between them and the menus. A click a little off a button (the
+    // volume, the seek bar) must not reach the video and pause it, in a room
+    // for everyone.
+    component ClickShield: MouseArea {
+        objectName: "clickShield"
+        acceptedButtons: Qt.LeftButton
+        onClicked: page.poke()
+        onDoubleClicked: page.poke()
+    }
+
     component OsdButton: IconButton {
         focusPolicy: Qt.TabFocus
     }
@@ -375,8 +396,9 @@ RoutePage {
     }
 
     // A short line in the middle of the screen for a key's effect.
-    function notify(text) {
+    function notify(text, duration) {
         noticeText.text = text
+        noticeTimer.interval = duration || 1200
         noticeTimer.restart()
     }
 
@@ -469,7 +491,10 @@ RoutePage {
         id: osdTimer
         interval: 3000
         running: true
-        onTriggered: page.osdVisible = false
+        onTriggered: {
+            if (page.barHovered) restart()
+            else page.osdVisible = false
+        }
     }
 
     MouseArea {
@@ -492,8 +517,15 @@ RoutePage {
             }
             // A click while the display is hidden only brings it back: it
             // was probably meant for a button that had faded out.
+            // In a room (by default) the click only shows the display: a
+            // friend reaching for the volume must not pause everyone.
             if (page.openMenu.length > 0) page.openMenu = ""
-            else if (page.osdShown) clickTimer.restart()
+            else if (page.osdShown && page.clickPauses) clickTimer.restart()
+            else if (page.osdShown && !page.roomClickHinted && page.player.inGroup
+                     && page.player.clickToPause !== "never") {
+                page.roomClickHinted = true
+                page.notify(qsTr("In a room, pause with the play button or Space"), 3000)
+            }
             page.poke()
         }
         // The first click of a double-click must not pause: the single
@@ -640,6 +672,14 @@ RoutePage {
             GradientStop { position: 0; color: "#d0000000" }
             GradientStop { position: 0.75; color: "#b0000000" }
             GradientStop { position: 1; color: "transparent" }
+        }
+
+        HoverHandler {
+            id: topBarHover
+        }
+        ClickShield {
+            anchors.fill: parent
+            anchors.bottomMargin: -Theme.spacing
         }
 
         Row {
@@ -816,6 +856,21 @@ RoutePage {
         }
     }
 
+    // A click in a menu's padding neither closes it nor pauses.
+    ClickShield {
+        x: menuLoader.x
+        y: menuLoader.y
+        width: menuLoader.width
+        height: menuLoader.height
+        visible: menuLoader.item !== null
+    }
+    ClickShield {
+        x: sheetLoader.x
+        y: sheetLoader.y
+        width: sheetLoader.width
+        height: sheetLoader.height
+        visible: sheetLoader.item !== null
+    }
     // Menus open just above the row of buttons, on the right.
     Loader {
         id: menuLoader
@@ -914,6 +969,17 @@ RoutePage {
         gradient: Gradient {
             GradientStop { position: 0; color: "transparent" }
             GradientStop { position: 1; color: "#d0000000" }
+        }
+
+        HoverHandler {
+            id: bottomBarHover
+        }
+        // The whole bar and a margin above it, the seek bar's thumbnail
+        // included.
+        ClickShield {
+            anchors.fill: parent
+            // A menu sits on the bar's upper edge: its items stay clickable.
+            anchors.topMargin: page.openMenu.length > 0 ? Theme.spacing : -Theme.spacingLarge
         }
 
         // The thumbnail over the seek bar while it is hovered or dragged.
