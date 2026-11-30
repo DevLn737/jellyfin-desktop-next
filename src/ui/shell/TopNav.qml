@@ -364,6 +364,8 @@ FocusScope {
         anchorItem: account
         alignRight: true
         minimumWidth: 260
+        title: bar.accountName
+        subtitle: bar.accountDetail
         readonly property int tvIndex: bar.accountEntries.length
         entries: bar.accountEntries.map((entry) => entry.text)
                  .concat([Theme.tvMode ? qsTr("Leave TV mode") : qsTr("TV mode"), qsTr("Sign out")])

@@ -100,3 +100,20 @@ TEST_CASE("Snapshots of another file are ignored and a new file resets") {
   f.at(10);
   CHECK(f.seekTarget() == 30 * Second);
 }
+
+TEST_CASE("In a room, auto-skip holds back while the group waits for another member's seek") {
+  Fixture f;
+  f.skipper.setAutoSkip(true);
+  f.snapshot.group = core::GroupSnapshot{};
+  f.snapshot.group->state = core::GroupState::Waiting;
+  f.at(61);
+  CHECK(f.posted.empty());
+  f.snapshot.group->state = core::GroupState::Playing;
+  f.snapshot.group->connected = false;
+  f.at(62);
+  CHECK(f.posted.empty());
+  // Still inside the intro once the group plays on: this member skips.
+  f.snapshot.group->connected = true;
+  f.at(63);
+  CHECK(f.seekTarget() == 150 * Second);
+}

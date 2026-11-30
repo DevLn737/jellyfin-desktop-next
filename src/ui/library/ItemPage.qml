@@ -268,8 +268,21 @@ RoutePage {
                     if (page.hasEpisodes && d.episodeCount > 0) out.push(qsTr("%n episode(s)", "", d.episodeCount))
                     const runTime = Library.formatRunTime(d.runTimeTicks)
                     if (runTime.length > 0 && !page.hasEpisodes) out.push(runTime)
+                    if (runTime.length > 0 && !page.hasEpisodes && !page.isSeries) {
+                        // When it ends if started now (from the resume point).
+                        const left = Math.max(0, d.runTimeTicks - Math.max(0, d.playbackPositionTicks))
+                        const end = new Date(now + left / 10000)
+                        out.push(qsTr("Ends at %1").arg(end.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)))
+                    }
                     if (d.officialRating.length > 0) out.push(d.officialRating)
                     return out
+                }
+                property double now: Date.now()
+                Timer {
+                    interval: 30000
+                    repeat: true
+                    running: parent.visible
+                    onTriggered: parent.now = Date.now()
                 }
                 Repeater {
                     model: parent.parts

@@ -119,7 +119,7 @@ Q_SIGNALS:
 
 private:
   void drainEvents();
-  void handleProperty(const mpv_event_property& property);
+  void handleProperty(std::uint64_t id, const mpv_event_property& property);
   void command(std::initializer_list<const char*> arguments);
 
   MpvHandle m_mpv;

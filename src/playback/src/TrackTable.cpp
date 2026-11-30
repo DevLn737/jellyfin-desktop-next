@@ -2,6 +2,8 @@
 
 #include <jfd/playback/StreamPlan.h>
 
+#include <QLocale>
+
 namespace jfd::playback {
 
   namespace {
@@ -15,6 +17,18 @@ namespace jfd::playback {
       for (const api::ExternalTrack& track : list)
         if (track.streamIndex == index) return &track;
       return nullptr;
+    }
+
+    // ISO 639-2 from the server, ISO 639-1/2 or BCP 47 from the container:
+    // "rus", "ru" and "ru-RU" agree, so do "ger" and "de".
+    bool sameLanguage(const QString& a, const QString& b) {
+      const auto language = [](const QString& code) {
+        return QLocale::codeToLanguage(QStringView(code).left(code.indexOf(QLatin1Char('-')) < 0
+                                                               ? code.size()
+                                                               : code.indexOf(QLatin1Char('-'))));
+      };
+      const QLocale::Language x = language(a);
+      return x != QLocale::AnyLanguage && x == language(b);
     }
   } // namespace
 
@@ -42,6 +56,9 @@ namespace jfd::playback {
       } else {
         entry.trackId = api::embeddedTrackId(source, s.index);
         if (!entry.trackId) continue;
+        entry.fileIndex = 0;
+        for (const api::MediaStream& other : source.mediaStreams)
+          if (!other.isExternal && other.index < s.index) ++entry.fileIndex;
       }
       m_entries.push_back(entry);
     }
@@ -154,6 +171,40 @@ namespace jfd::playback {
     if (!wanted) return false;
     const Entry* entry = find(kind, *wanted);
     return entry != nullptr && entry->pendingKey != 0;
+  }
+
+  std::vector<Command> TrackTable::verifyEmbedded(const QList<PlayerTrack>& tracks) {
+    if (m_transcoded) return {};
+    bool moved[2] = {false, false};
+    for (Entry& entry : m_entries) {
+      if (!entry.trackId || entry.url || !entry.inStream || entry.fileIndex < 0 || entry.info.language.isEmpty())
+        continue;
+      const PlayerTrack* byOrder = nullptr;
+      const PlayerTrack* byIndex = nullptr;
+      int indexMatches = 0;
+      for (const PlayerTrack& track : tracks) {
+        if (track.kind != entry.info.kind) continue;
+        if (track.id == *entry.trackId) byOrder = &track;
+        if (track.fileIndex == entry.fileIndex) {
+          byIndex = &track;
+          ++indexMatches;
+        }
+      }
+      if (indexMatches != 1 || byIndex->id == *entry.trackId) continue;
+      if (byOrder && (byOrder->language.isEmpty() || sameLanguage(byOrder->language, entry.info.language)))
+        continue;
+      if (!sameLanguage(byIndex->language, entry.info.language)) continue;
+      entry.trackId = byIndex->id;
+      moved[entry.info.kind == TrackKind::Audio ? 0 : 1] = true;
+    }
+    std::vector<Command> commands;
+    for (const TrackKind kind : {TrackKind::Audio, TrackKind::Subtitle}) {
+      const std::optional<int> wanted = selected(kind);
+      const Entry* entry = wanted ? find(kind, *wanted) : nullptr;
+      if (moved[kind == TrackKind::Audio ? 0 : 1] && entry && entry->trackId && !entry->url)
+        for (Command& command : apply(kind)) commands.push_back(std::move(command));
+    }
+    return commands;
   }
 
   std::vector<Command> TrackTable::trackAdded(std::uint64_t key, int trackId) {

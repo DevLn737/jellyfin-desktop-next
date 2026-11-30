@@ -71,6 +71,37 @@ TEST_CASE("Embedded tracks map to mpv ids by order among embedded streams") {
   CHECK(table.selected(TrackKind::Audio) == 4);
 }
 
+TEST_CASE("Embedded ids move only when mpv's file index and language both say so") {
+  Movie movie;
+  TrackTable table(movie.source, movie.played);
+  table.selectInitial(4, 5);
+  // jpn (file index 1) and eng (2) by order are audio 1 and 2; mpv's
+  // demuxer lists them the other way round.
+  const QList<PlayerTrack> swapped{{1, TrackKind::Audio, 2, QStringLiteral("en")},
+                                   {2, TrackKind::Audio, 1, QStringLiteral("ja")},
+                                   {1, TrackKind::Subtitle, 3, QStringLiteral("eng")},
+                                   {2, TrackKind::Subtitle, 4, QStringLiteral("rus")}};
+  const auto commands = table.verifyEmbedded(swapped);
+  const auto& select = only<command::Select>(commands);
+  CHECK(select.kind == TrackKind::Audio);
+  CHECK(select.trackId == 1);
+
+  // Same order with matching languages: nothing changes.
+  TrackTable same(movie.source, movie.played);
+  same.selectInitial(4, 5);
+  CHECK(same.verifyEmbedded({{1, TrackKind::Audio, 1, QStringLiteral("jpn")},
+                             {2, TrackKind::Audio, 2, QStringLiteral("eng")}})
+            .empty());
+  // No file index from the demuxer, or no language: the order stays.
+  TrackTable unknown(movie.source, movie.played);
+  unknown.selectInitial(4, 5);
+  CHECK(unknown.verifyEmbedded({{1, TrackKind::Audio, std::nullopt, QStringLiteral("eng")},
+                                {2, TrackKind::Audio, std::nullopt, QStringLiteral("jpn")}})
+            .empty());
+  CHECK(unknown.verifyEmbedded({{1, TrackKind::Audio, 2, QString()}, {2, TrackKind::Audio, 1, QString()}})
+            .empty());
+}
+
 TEST_CASE("An external track is added once and then selected by its mpv id") {
   Movie movie;
   TrackTable table(movie.source, movie.played);

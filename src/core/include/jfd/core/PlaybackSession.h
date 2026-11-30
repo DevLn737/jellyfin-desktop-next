@@ -16,6 +16,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The single owner of playback state (ADR 0003). One queue of inputs; stale
@@ -118,6 +119,10 @@ namespace jfd::core {
       PlaybackRate baseRate = PlaybackRate::normal();
       bool connected = true;
       std::optional<group::Command> lastCommand;
+      // Set when the base rate changed (QueueChanged) after the last Unpause
+      // without a new command: where the group was at the change, so the
+      // timeline goes on from there at the new rate. Cleared by every command.
+      std::optional<std::pair<MediaTicks, ServerInstant>> rateAnchor;
       std::optional<ServerInstant> lastQueueUpdate;
       PlaylistItemId playlistItem;
       bool syncEnabled = false;
@@ -206,6 +211,8 @@ namespace jfd::core {
     // Group helpers.
     void leaveGroup();
     void clearScheduledCommand();
+    // Where the group is: the last Unpause, or the rate change after it.
+    GroupTimeline groupTimeline() const;
     void clearCorrection();
     void cancelGroupTimers();
     // Runs the last command now or arms its timer by server time.

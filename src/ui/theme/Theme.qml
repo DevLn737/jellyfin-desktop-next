@@ -95,11 +95,13 @@ QtObject {
     property int radiusOverride: 6
     property string fontFamilyOverride: ""
     readonly property string fontFamily: fontFamilyOverride.length > 0 ? fontFamilyOverride : Qt.application.font.family
-    readonly property int fontSizeSmall: tvMode ? 20 : 12
-    readonly property int fontSizeBody: tvMode ? 24 : 14
-    readonly property int fontSizeLarge: tvMode ? 28 : 17
-    readonly property int fontSizeTitle: tvMode ? 34 : 22
-    readonly property int fontSizeHeadline: tvMode ? 44 : 30
+    // The "Text size" setting (1, 1.15 or 1.3); set by the application.
+    property real textScale: 1.0
+    readonly property int fontSizeSmall: Math.round((tvMode ? 20 : 12) * textScale)
+    readonly property int fontSizeBody: Math.round((tvMode ? 24 : 14) * textScale)
+    readonly property int fontSizeLarge: Math.round((tvMode ? 28 : 17) * textScale)
+    readonly property int fontSizeTitle: Math.round((tvMode ? 34 : 22) * textScale)
+    readonly property int fontSizeHeadline: Math.round((tvMode ? 44 : 30) * textScale)
     readonly property int fontWeightNormal: Font.Normal
     readonly property int fontWeightBold: Font.DemiBold
 

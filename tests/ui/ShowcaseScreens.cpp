@@ -895,6 +895,16 @@ TEST_CASE("Series, film and library pages on the demo catalogue") {
   CHECK(waitFor([&] { return bar->isVisible(); }, Timeout));
   CHECK(findItem(bar, QStringLiteral("letter_Я")) != nullptr);
   show.screenshot(QStringLiteral("library-1280-large"));
+  // The smallest window: fewer letters, none shorter than 16 px, all inside.
+  show.resize(640, 420);
+  CHECK(waitFor([&] {
+    const qsizetype shown = bar->property("shown").toList().size();
+    const int step = bar->property("step").toInt();
+    return shown >= 2 && step >= 16 &&
+           static_cast<double>(shown * step + 28) <= bar->height() + 0.5;
+  }, Timeout));
+  CHECK(findItem(bar, QStringLiteral("letter_Я")) != nullptr);
+  show.screenshot(QStringLiteral("library-640-large"));
   library->setProperty("density", QStringLiteral("medium"));
 
   // The Filters button shows the filters; those in use show as chips that

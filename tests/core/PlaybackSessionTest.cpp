@@ -189,6 +189,38 @@ TEST_CASE("Drift is corrected by speed after the cooldown, then the base rate re
   CHECK(h.snapshot().group->correction == SyncCorrection::None);
 }
 
+TEST_CASE("A base rate change without a command keeps the time before it at the old rate") {
+  SessionHarness h;
+  h.join("p1");
+  const auto epoch = h.open(h.media("p1"), true);
+  h.post(h.command(GroupCommandType::Unpause, 0));
+  h.post(backend::Progress{epoch, h.sample(0.0, false)});
+  h.advance(2000ms);
+  // 300 ms behind: a speed nudge is running.
+  h.post(backend::Progress{epoch, h.sample(1.7, false)});
+  REQUIRE(h.snapshot().group->correction == SyncCorrection::Speed);
+
+  h.advance(8000ms);
+  // The group goes to 1.5x at 10 s (fork server: only the queue says so).
+  group::QueueChanged queue;
+  queue.epoch = h.group;
+  queue.reason = QueueChangeReason::Unknown;
+  queue.lastUpdate = h.serverNow();
+  queue.currentPlaylistItem = PlaylistItemId("p1");
+  queue.currentItem = ItemId("item");
+  queue.isPlaying = true;
+  queue.baseRate = *PlaybackRate::base(1.5);
+  h.post(queue);
+  // The nudge's old absolute rate is gone.
+  CHECK(h.snapshot().group->correction == SyncCorrection::None);
+  CHECK(h.backend.last<command::SetRate>()->rate.perMille() == 1500);
+
+  h.advance(2000ms);
+  // 10 s at 1x and 2 s at 1.5x: 13 s, not 12 s at 1.5x.
+  h.post(backend::Progress{epoch, h.sample(13.0, false)});
+  CHECK(h.snapshot().group->driftMilliseconds == 0);
+}
+
 TEST_CASE("Sync correction settings change while playing: speed off, a lower seek threshold") {
   SessionHarness h;
   h.join("p1");

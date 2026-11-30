@@ -95,6 +95,10 @@ T.Popup {
     // As wide as the longest entry needs (at least `minimumWidth`), but
     // inside the window: there a long entry takes more lines, never cut.
     property int minimumWidth: 240
+    // An optional heading above the entries (the account menu: the user and
+    // the server); not an entry, so keys and the gamepad skip it.
+    property string title: ""
+    property string subtitle: ""
     FontMetrics { id: entryMetrics; font.pixelSize: Theme.fontSizeBody }
     readonly property real widestEntry: {
         let widest = 0
@@ -185,6 +189,37 @@ T.Popup {
     contentItem: Column {
         id: list
         spacing: 2
+        Column {
+            objectName: "popupHeading"
+            visible: menu.title.length > 0
+            width: list.width
+            topPadding: Theme.spacingSmall
+            bottomPadding: Theme.spacingSmall
+            leftPadding: Theme.spacing
+            rightPadding: Theme.spacing
+            spacing: 2
+            Text {
+                width: parent.width - parent.leftPadding - parent.rightPadding
+                text: menu.title
+                color: Theme.text
+                font.pixelSize: Theme.fontSizeBody
+                font.weight: Theme.fontWeightBold
+                elide: Text.ElideRight
+            }
+            Text {
+                width: parent.width - parent.leftPadding - parent.rightPadding
+                visible: text.length > 0
+                text: menu.subtitle
+                color: Theme.textSecondary
+                font.pixelSize: Theme.fontSizeSmall
+                elide: Text.ElideMiddle
+            }
+            Rectangle {
+                width: parent.width - parent.leftPadding - parent.rightPadding
+                height: 1
+                color: Theme.border
+            }
+        }
         Repeater {
             id: entryRepeater
             model: menu.entries

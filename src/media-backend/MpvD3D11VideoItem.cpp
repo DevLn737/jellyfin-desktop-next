@@ -1,4 +1,6 @@
 #include "MpvD3D11VideoItem.h"
+
+#include <algorithm>
 #include "MpvPlayer.h"
 #include "RenderContextHolder.h"
 #include "RepaintRequest.h"
@@ -192,6 +194,12 @@ private:
     setPropertyAsync("target-prim", target.active ? QByteArrayLiteral("bt.2020") : QByteArrayLiteral("auto"));
     setPropertyAsync("target-trc", target.active ? QByteArrayLiteral("pq") : QByteArrayLiteral("auto"));
     setPropertyAsync("target-peak", peak);
+    // SDR files (and SDR parts) at the window's SDR white, the level the QML
+    // overlay is encoded at, instead of mpv's fixed 203 nits; mpv clamps the
+    // value to 10..10000. mpv 0.40+; an older core rejects it and keeps 203.
+    setPropertyAsync("hdr-reference-white",
+                     target.active ? QByteArray::number(std::clamp(target.sdrWhite, 10.0, 10000.0), 'f', 0)
+                                   : QByteArrayLiteral("auto"));
     m_format = target.active ? DXGI_FORMAT_R10G10B10A2_UNORM : DXGI_FORMAT_R8G8B8A8_UNORM;
     item->reportHdr(target.active, target.sdrWhite, target.peak);
   }

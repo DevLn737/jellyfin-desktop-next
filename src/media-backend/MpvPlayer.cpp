@@ -300,7 +300,7 @@ void MpvPlayer::drainEvents()
                               : QVariant();
         break;
       }
-      handleProperty(property);
+      handleProperty(event->reply_userdata, property);
       break;
     }
     case MPV_EVENT_PLAYBACK_RESTART:
@@ -364,38 +364,56 @@ void MpvPlayer::addHook(const char* name, std::uint64_t userdata, int priority)
   mpv_hook_add(m_mpv.get(), userdata, name, priority);
 }
 
-void MpvPlayer::handleProperty(const mpv_event_property& property)
+void MpvPlayer::handleProperty(std::uint64_t id, const mpv_event_property& property)
 {
+  // Matched by this object's own reply ids, not by name: other observers on
+  // the same handle (the media backend) see the same names with other
+  // formats, often MPV_FORMAT_NONE, which would read as false or zero.
   const bool present = property.format != MPV_FORMAT_NONE && property.data;
-  const QByteArray name(property.name);
-  if (name == "pause")
+  switch (id)
   {
-    const bool value = present && *static_cast<int*>(property.data) != 0;
-    if (value != m_paused) { m_paused = value; emit pausedChanged(); }
+  case Pause:
+    if (property.format != MPV_FORMAT_FLAG || !property.data)
+      return;
+    if (const bool value = *static_cast<int*>(property.data) != 0; value != m_paused)
+    {
+      m_paused = value;
+      emit pausedChanged();
+    }
+    break;
+  case TimePos:
+  {
+    const double value = present && property.format == MPV_FORMAT_DOUBLE ? *static_cast<double*>(property.data) : 0;
+    if (value != m_position)
+    {
+      m_position = value;
+      emit positionChanged();
+    }
+    break;
   }
-  else if (name == "time-pos")
+  case Duration:
   {
-    m_position = present ? *static_cast<double*>(property.data) : 0;
-    emit positionChanged();
+    const double value = present && property.format == MPV_FORMAT_DOUBLE ? *static_cast<double*>(property.data) : 0;
+    if (value != m_duration)
+    {
+      m_duration = value;
+      emit durationChanged();
+    }
+    break;
   }
-  else if (name == "duration")
-  {
-    m_duration = present ? *static_cast<double*>(property.data) : 0;
-    emit durationChanged();
-  }
-  else if (name == "hwdec-current")
-  {
-    m_hwdecCurrent = present ? QString::fromUtf8(*static_cast<char**>(property.data)) : QString();
+  case HwdecCurrent:
+    m_hwdecCurrent = present && property.format == MPV_FORMAT_STRING ? QString::fromUtf8(*static_cast<char**>(property.data)) : QString();
     emit hwdecCurrentChanged();
-  }
-  else if (name == "media-title")
-  {
-    m_title = present ? QString::fromUtf8(*static_cast<char**>(property.data)) : QString();
+    break;
+  case MediaTitle:
+    m_title = present && property.format == MPV_FORMAT_STRING ? QString::fromUtf8(*static_cast<char**>(property.data)) : QString();
     emit titleChanged();
-  }
-  else if (name == "avsync")
-  {
-    m_avsync = present ? *static_cast<double*>(property.data) : 0;
+    break;
+  case Avsync:
+    m_avsync = present && property.format == MPV_FORMAT_DOUBLE ? *static_cast<double*>(property.data) : 0;
+    break;
+  default:
+    break;
   }
 }
 

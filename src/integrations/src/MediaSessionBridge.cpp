@@ -7,6 +7,7 @@
 #include <QLoggingCategory>
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace jfd::integrations {
 
@@ -195,10 +196,28 @@ namespace jfd::integrations {
     return nullptr;
   }
 
+  bool MediaSessionBridge::controlsChanged(const platform::MediaControlsState& state) const {
+    if (!m_lastControls) return true;
+    platform::MediaControlsState last = *m_lastControls;
+    // The position moves with every snapshot (about four a second); the
+    // systems' panels move it on by themselves while playing. It is sent
+    // again on a jump (a seek) and every few seconds, not on every step.
+    const qint64 elapsed = m_lastControlsAt.isValid() ? m_lastControlsAt.elapsed() : 0;
+    const qint64 expected =
+        last.status == platform::MediaControlsState::Status::Playing
+            ? last.positionMs + static_cast<qint64>(static_cast<double>(elapsed) * last.rate)
+            : last.positionMs;
+    const bool jumped = std::abs(state.positionMs - expected) > PositionJumpMs;
+    const bool stale = state.positionMs != last.positionMs && elapsed >= PositionRefreshMs;
+    last.positionMs = state.positionMs;
+    return last != state || jumped || stale;
+  }
+
   void MediaSessionBridge::publish() {
     const auto state = mediaControlsState(m_snapshot, currentDetails());
-    if (state != m_lastControls) {
+    if (controlsChanged(state)) {
       m_lastControls = state;
+      m_lastControlsAt.start();
       for (const auto& controls : m_controls)
         if (controls) controls->setState(state);
     }

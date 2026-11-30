@@ -230,8 +230,11 @@ void MpvMediaBackend::addExternalTrack(core::MediaEpoch epoch, core::RequestId r
 
 void MpvMediaBackend::stop(core::MediaEpoch epoch)
 {
-  if (!m_mpv || (!isCurrent(epoch) && m_starting.empty()))
+  // Only the file this epoch names: the current one, or one still starting.
+  if (!m_mpv
+      || (!isCurrent(epoch) && std::find(m_starting.begin(), m_starting.end(), epoch) == m_starting.end()))
     return;
+  m_startTracks.erase(epoch);
   releaseHook();
   dropPreload();
   mpv_command_string(m_mpv, "stop");

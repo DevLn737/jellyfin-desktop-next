@@ -48,6 +48,8 @@ namespace jfd::playback {
     const TrackTable& table() const { return m_table; }
 
     void snapshotChanged(const core::SessionSnapshot& snapshot);
+    // The tracks of the open file as mpv lists them (TrackTable::verifyEmbedded).
+    void verifyEmbedded(core::MediaEpoch epoch, const QList<PlayerTrack>& tracks);
 
   private:
     struct PendingAdd {

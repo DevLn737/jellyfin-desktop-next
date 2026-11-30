@@ -66,6 +66,12 @@ namespace jfd::playback {
                          snapshot.phase == core::PlaybackPhase::Paused;
     m_current = playing ? indexAt(snapshot.position.ticks()) : std::nullopt;
     if (!m_current || !m_autoSkip || snapshot.phase != core::PlaybackPhase::Playing) return;
+    // In a room every member reaches the intro at the same moment. Once one
+    // member's seek makes the group wait, the others hold back instead of
+    // asking for the same seek again (a second wait for everyone); the group
+    // seek then takes them past the segment, or they skip once it plays on.
+    if (snapshot.group && (!snapshot.group->connected || snapshot.group->state != core::GroupState::Playing))
+      return;
     if (!m_autoSkipped.insert(*m_current).second) return;
     skipTo(*m_current);
   }
