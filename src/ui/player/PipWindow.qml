@@ -160,10 +160,10 @@ Window {
                 readonly property int thickness: corner ? 16 : 6
 
                 objectName: "pipResize" + modelData.name
-                x: atRight ? parent.width - width : 0
-                y: atBottom ? parent.height - height : 0
-                width: atLeft || atRight ? thickness : parent.width
-                height: atTop || atBottom ? thickness : parent.height
+                x: atRight ? content.width - width : 0
+                y: atBottom ? content.height - height : 0
+                width: atLeft || atRight ? thickness : content.width
+                height: atTop || atBottom ? thickness : content.height
                 z: corner ? 2 : 1
                 cursorShape: corner
                     ? ((atTop && atLeft) || (atBottom && atRight) ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor)

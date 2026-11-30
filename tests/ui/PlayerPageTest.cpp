@@ -574,15 +574,18 @@ TEST_CASE("Picture in picture keeps the file playing; its window is small, frame
     QQuickItem* item = find(pip->contentItem(), grip);
     REQUIRE_MESSAGE(item != nullptr, grip);
     CHECK_MESSAGE(item->isVisible(), grip);
-    const QRectF area = item->mapRectToScene(item->boundingRect());
-    CHECK_MESSAGE(area.width() > 0, grip);
-    CHECK_MESSAGE(area.height() > 0, grip);
-    // Each grip touches the window's border on its sides.
+    // Each grip has a size and touches the window's border on its sides
+    // (once the window's first resize has reached the content).
     const QString name = QString::fromLatin1(grip);
-    if (name.contains(QLatin1String("Left"))) CHECK_MESSAGE(area.left() == 0, grip);
-    if (name.contains(QLatin1String("Right"))) CHECK_MESSAGE(area.right() == pip->width(), grip);
-    if (name.contains(QLatin1String("Top"))) CHECK_MESSAGE(area.top() == 0, grip);
-    if (name.contains(QLatin1String("Bottom"))) CHECK_MESSAGE(area.bottom() == pip->height(), grip);
+    const auto placed = [&] {
+      const QRectF area = item->mapRectToScene(item->boundingRect());
+      return area.width() > 0 && area.height() > 0
+          && (!name.contains(QLatin1String("Left")) || area.left() == 0)
+          && (!name.contains(QLatin1String("Right")) || area.right() == pip->width())
+          && (!name.contains(QLatin1String("Top")) || area.top() == 0)
+          && (!name.contains(QLatin1String("Bottom")) || area.bottom() == pip->height());
+    };
+    CHECK_MESSAGE(waitFor(placed, 2000), grip);
   }
   // Playback goes on in the small window, and its controls work.
   const double before = f.player->position();
