@@ -133,15 +133,43 @@ Window {
             }
         }
 
-        // Resize from the corner.
-        MouseArea {
-            objectName: "pipResize"
-            width: 20
-            height: 20
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            cursorShape: Qt.SizeFDiagCursor
-            onPressed: pip.startSystemResize(Qt.RightEdge | Qt.BottomEdge)
+        // Resize from any edge or corner, like a window with a frame. The
+        // strips sit above the video, so a press there does not pause it.
+        Repeater {
+            model: [
+                { name: "Left", edges: Qt.LeftEdge },
+                { name: "Right", edges: Qt.RightEdge },
+                { name: "Top", edges: Qt.TopEdge },
+                { name: "Bottom", edges: Qt.BottomEdge },
+                { name: "TopLeft", edges: Qt.TopEdge | Qt.LeftEdge },
+                { name: "TopRight", edges: Qt.TopEdge | Qt.RightEdge },
+                { name: "BottomLeft", edges: Qt.BottomEdge | Qt.LeftEdge },
+                { name: "BottomRight", edges: Qt.BottomEdge | Qt.RightEdge }
+            ]
+
+            MouseArea {
+                id: grip
+                required property var modelData
+                readonly property int edges: modelData.edges
+                readonly property bool atLeft: (edges & Qt.LeftEdge) !== 0
+                readonly property bool atRight: (edges & Qt.RightEdge) !== 0
+                readonly property bool atTop: (edges & Qt.TopEdge) !== 0
+                readonly property bool atBottom: (edges & Qt.BottomEdge) !== 0
+                readonly property bool corner: (atLeft || atRight) && (atTop || atBottom)
+                // Corners are larger than the edges so they are easy to hit.
+                readonly property int thickness: corner ? 16 : 6
+
+                objectName: "pipResize" + modelData.name
+                x: atRight ? content.width - width : 0
+                y: atBottom ? content.height - height : 0
+                width: atLeft || atRight ? thickness : content.width
+                height: atTop || atBottom ? thickness : content.height
+                z: corner ? 2 : 1
+                cursorShape: corner
+                    ? ((atTop && atLeft) || (atBottom && atRight) ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor)
+                    : (atLeft || atRight ? Qt.SizeHorCursor : Qt.SizeVerCursor)
+                onPressed: pip.startSystemResize(grip.edges)
+            }
         }
 
         Text {
