@@ -227,10 +227,11 @@ namespace jfd::api::json {
                         smallInteger(m, "Width"), smallInteger(m, "Height"), smallInteger(m, "Channels")});
     }
     i.recursiveItemCount = smallInteger(o, "RecursiveItemCount");
-    for (const auto& value : o.value(QLatin1String("Chapters")).toArray()) {
-      const QJsonObject c = value.toObject();
+    const QJsonArray chapters = o.value(QLatin1String("Chapters")).toArray();
+    for (int index = 0; index < chapters.size(); ++index) {
+      const QJsonObject c = chapters.at(index).toObject();
       if (const auto start = integer(c, "StartPositionTicks"))
-        i.chapters.append({*start, text(c, "Name")});
+        i.chapters.append({*start, text(c, "Name"), text(c, "ImageTag"), index});
     }
     readUserData(o.value(QLatin1String("UserData")).toObject(), i.userData);
     const QJsonObject providers = o.value(QLatin1String("ProviderIds")).toObject();

@@ -129,8 +129,9 @@ namespace jfd::ui {
     Q_PROPERTY(bool pip READ pip NOTIFY pipChanged)
     // The server has thumbnails for the seek bar (trickplayFrame).
     Q_PROPERTY(bool hasTrickplay READ hasTrickplay NOTIFY trickplayChanged)
-    // The item's chapters, [{start (seconds), name}] in order; empty when it
-    // has none or one only.
+    // The item's chapters, [{start (seconds), name, imageSource}] in order;
+    // empty when it has none or one only. imageSource is the server's
+    // chapter picture (image://jfd/...), empty when it has none.
     Q_PROPERTY(QVariantList chapters READ chapters NOTIFY chaptersChanged)
 
   public:

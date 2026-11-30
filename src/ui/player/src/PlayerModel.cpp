@@ -430,9 +430,22 @@ namespace jfd::ui {
   QVariantList PlayerModel::chapters() const {
     QVariantList out;
     if (m_chapters.size() < 2) return out;
-    for (const api::ItemChapter& chapter : m_chapters)
+    for (const api::ItemChapter& chapter : m_chapters) {
+      QString imageSource;
+      if (!chapter.imageTag.isEmpty() && !m_trickplayItem.isEmpty()) {
+        api::ImageRequest request;
+        request.itemId = m_trickplayItem;
+        request.type = QStringLiteral("Chapter");
+        request.index = chapter.index;
+        request.tag = chapter.imageTag;
+        // A card of the strip, sharp on a high-density screen.
+        request.maxWidth = 480;
+        imageSource = LibraryImageProvider::sourceFor(m_client.imageUrl(request));
+      }
       out.append(QVariantMap{{QStringLiteral("start"), double(chapter.startTicks) / TicksPerSecond},
-                             {QStringLiteral("name"), chapter.name}});
+                             {QStringLiteral("name"), chapter.name},
+                             {QStringLiteral("imageSource"), imageSource}});
+    }
     return out;
   }
 
