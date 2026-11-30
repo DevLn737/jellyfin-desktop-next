@@ -142,6 +142,43 @@ int run(QGuiApplication& app)
     check(to.isBlue(), "video shows in the other window");
     check(player->position() != before, "playback goes on across the move");
   }
+
+  // Leaving picture in picture: the small window hides right after its item
+  // goes away, before it draws again. A hidden window renders no more, so
+  // the item must free the render context on its own; otherwise the other
+  // window kept asking for one until it gave up and stayed black.
+  for (int round = 1; round <= 2; ++round)
+  {
+    // Into the small window first, the way the rounds above move it.
+    player->setStringProperty("vid", "no");
+    waitFor([] { return false; }, 100);
+    big.detach();
+    small.detach();
+    small.attach(player.get());
+    check(waitFor([&] { return small.ready || !small.error.isEmpty(); }, 10000) && small.error.isEmpty(),
+          "render context in the small window");
+    player->setStringProperty("vid", "auto");
+    waitFor([] { return false; }, 1000);
+    const double before = player->position();
+    player->setStringProperty("vid", "no");
+    small.detach();
+    small.window->hide();
+    big.attach(player.get());
+    const bool created = waitFor([&] { return big.ready || !big.error.isEmpty(); }, 10000);
+    player->setStringProperty("vid", "auto");
+    std::printf("     hide round %d: ready=%d error=%s\n", round, big.ready, qPrintable(big.error));
+    check(created && big.error.isEmpty(), "render context after the other window hid at once");
+    waitFor([] { return false; }, 2000);
+    {
+      const QImage image = big.window->grabWindow().convertToFormat(QImage::Format_RGB32);
+      const QColor c = image.pixelColor(image.width() / 2, image.height() / 4);
+      std::printf("     pixel %.2f %.2f %.2f, position %.2f -> %.2f\n", c.redF(), c.greenF(), c.blueF(), before,
+                  player->position());
+    }
+    check(big.isBlue(), "video shows after the other window hid");
+    check(player->position() > before, "playback goes on after the other window hid");
+    small.window->show();
+  }
   return failures ? 1 : 0;
 }
 

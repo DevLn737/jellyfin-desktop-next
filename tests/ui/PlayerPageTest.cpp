@@ -568,6 +568,22 @@ TEST_CASE("Picture in picture keeps the file playing; its window is small, frame
   CHECK(f.player->pip());
   REQUIRE(waitFor([&] { return pip->isVisible(); }, 2000));
   CHECK(pip->title().startsWith(QStringLiteral("Jellyfin Desktop Next")));
+  // Frameless, yet it resizes from every edge and corner, not only one.
+  for (const char* grip : {"pipResizeLeft", "pipResizeRight", "pipResizeTop", "pipResizeBottom", "pipResizeTopLeft",
+                           "pipResizeTopRight", "pipResizeBottomLeft", "pipResizeBottomRight"}) {
+    QQuickItem* item = find(pip->contentItem(), grip);
+    REQUIRE_MESSAGE(item != nullptr, grip);
+    CHECK_MESSAGE(item->isVisible(), grip);
+    const QRectF area = item->mapRectToScene(item->boundingRect());
+    CHECK_MESSAGE(area.width() > 0, grip);
+    CHECK_MESSAGE(area.height() > 0, grip);
+    // Each grip touches the window's border on its sides.
+    const QString name = QString::fromLatin1(grip);
+    if (name.contains(QLatin1String("Left"))) CHECK_MESSAGE(area.left() == 0, grip);
+    if (name.contains(QLatin1String("Right"))) CHECK_MESSAGE(area.right() == pip->width(), grip);
+    if (name.contains(QLatin1String("Top"))) CHECK_MESSAGE(area.top() == 0, grip);
+    if (name.contains(QLatin1String("Bottom"))) CHECK_MESSAGE(area.bottom() == pip->height(), grip);
+  }
   // Playback goes on in the small window, and its controls work.
   const double before = f.player->position();
   REQUIRE(waitFor([&] { return f.player->position() > before + 0.2; }, 3000));

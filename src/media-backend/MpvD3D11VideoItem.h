@@ -1,11 +1,14 @@
 #pragma once
 
 #include "MpvHandle.h"
+#include "RenderContextHolder.h"
 #include "RenderSetup.h"
 #include "RenderStatus.h"
 
 #include <QPointer>
 #include <QQuickItem>
+
+#include <memory>
 
 namespace jfd::media {
 
@@ -35,6 +38,9 @@ class MpvD3D11VideoItem : public QQuickItem
 
 public:
   explicit MpvD3D11VideoItem(QQuickItem* parent = nullptr);
+  // Frees the render context on the window's render thread right away (see
+  // RenderContextHolder).
+  ~MpvD3D11VideoItem() override;
 
   MpvPlayer* player() const { return m_player; }
   void setPlayer(MpvPlayer* player);
@@ -75,6 +81,8 @@ private:
   RenderStatus m_status;
   bool m_renderFailed = false;
   RenderContextAttempts m_contextAttempts;
+  // The current node's render context; set during sync.
+  std::weak_ptr<RenderContextHolder> m_renderContext;
   bool m_hdrActive = false;
   double m_sdrWhiteNits = 0;
   double m_displayPeakNits = 0;

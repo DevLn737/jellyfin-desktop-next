@@ -1,5 +1,6 @@
 #include "MpvD3D11VideoItem.h"
 #include "MpvPlayer.h"
+#include "RenderContextHolder.h"
 #include "RepaintRequest.h"
 #include "RenderSetup.h"
 
@@ -48,22 +49,20 @@ public:
     // Qt records the frame that samples it.
     connect(window, &QQuickWindow::beforeRendering, this, &D3D11VideoNode::render, Qt::DirectConnection);
     connect(window, &QQuickWindow::frameSwapped, this, [this] {
-      if (m_context && m_rendered)
-        mpv_render_context_report_swap(m_context);
+      if (m_holder->context() && m_rendered)
+        mpv_render_context_report_swap(m_holder->context());
       m_rendered = false;
     }, Qt::DirectConnection);
   }
 
   ~D3D11VideoNode() override
   {
-    if (m_context)
-    {
-      mpv_render_context_set_update_callback(m_context, nullptr, nullptr);
-      mpv_render_context_free(m_context);
-    }
+    m_holder->release();
     delete texture();
-    delete m_repaint;
   }
+
+  // For the item, which frees the context itself when it goes away.
+  std::weak_ptr<RenderContextHolder> holder() const { return m_holder; }
 
   // Scene graph sync (render thread, GUI thread blocked). Failed has been
   // reported through renderError(); Retry asks again on the next frame.
@@ -73,7 +72,7 @@ public:
       m_handle = item->handle();
     if (m_failed)
       return RenderSetup::Failed;
-    if (!m_context)
+    if (!m_holder->context())
     {
       const RenderSetup created = createContext(item);
       if (created != RenderSetup::Ready)
@@ -95,7 +94,7 @@ public:
 private:
   void render()
   {
-    if (!m_renderPending || !m_context || !m_texture)
+    if (!m_renderPending || !m_holder->context() || !m_texture)
       return;
     m_renderPending = false;
     m_window->beginExternalCommands();
@@ -107,7 +106,7 @@ private:
     mpv_render_param params[] {
       {MPV_RENDER_PARAM_D3D11_FBO, &target},
       {MPV_RENDER_PARAM_INVALID, nullptr}};
-    m_rendered = mpv_render_context_render(m_context, params) >= 0;
+    m_rendered = mpv_render_context_render(m_holder->context(), params) >= 0;
     m_deviceContext->ClearState();
     m_window->endExternalCommands();
   }
@@ -128,9 +127,9 @@ private:
       {MPV_RENDER_PARAM_API_TYPE, const_cast<char*>(MPV_RENDER_API_TYPE_D3D11)},
       {MPV_RENDER_PARAM_D3D11_INIT_PARAMS, &init},
       {MPV_RENDER_PARAM_INVALID, nullptr}};
-    if (const int error = mpv_render_context_create(&m_context, m_handle.get(), params); error < 0)
+    mpv_render_context* context = nullptr;
+    if (const int error = mpv_render_context_create(&context, m_handle.get(), params); error < 0)
     {
-      m_context = nullptr;
       // See RenderSetup::Retry: the old window's context may not be freed
       // yet. The item counts the attempts, since it drops this node.
       if (item->contextAttempts().failed() == RenderSetup::Retry)
@@ -141,10 +140,7 @@ private:
       return fail(item, QString::fromUtf8(mpv_error_string(error)));
     }
     item->contextAttempts().succeeded();
-    m_repaint = new RepaintRequest(item);
-    mpv_render_context_set_update_callback(m_context, [](void* request) {
-      static_cast<RepaintRequest*>(request)->request();
-    }, m_repaint);
+    m_holder->set(context, new RepaintRequest(item));
     m_hdr = hdrTarget();
     applyHdr(item, m_hdr);
     item->reportRenderContextReady(QStringLiteral("Direct3D 11 (feature level %1.%2%3): %4")
@@ -265,8 +261,8 @@ private:
   DXGI_FORMAT m_format = DXGI_FORMAT_R8G8B8A8_UNORM;
   DXGI_FORMAT m_textureFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
   HdrTarget m_hdr;
-  mpv_render_context* m_context = nullptr;
-  RepaintRequest* m_repaint = nullptr;
+  // Shared with the item (see RenderContextHolder).
+  std::shared_ptr<RenderContextHolder> m_holder = std::make_shared<RenderContextHolder>();
   bool m_renderPending = false;
   bool m_rendered = false;
   bool m_failed = false;
@@ -277,6 +273,13 @@ private:
 MpvD3D11VideoItem::MpvD3D11VideoItem(QQuickItem* parent) : QQuickItem(parent)
 {
   setFlag(ItemHasContents, true);
+}
+
+MpvD3D11VideoItem::~MpvD3D11VideoItem()
+{
+  // The window would free it only in its next sync, which a window hidden
+  // right after this (leaving picture in picture) never has.
+  RenderContextHolder::releaseSoon(window(), m_renderContext);
 }
 
 void MpvD3D11VideoItem::setPlayer(MpvPlayer* player)
@@ -308,6 +311,7 @@ QSGNode* MpvD3D11VideoItem::updatePaintNode(QSGNode* oldNode, UpdatePaintNodeDat
   const RenderSetup setup = node->sync(this);
   if (setup == RenderSetup::Ready)
   {
+    m_renderContext = node->holder();
     node->markDirty(QSGNode::DirtyMaterial);
     return node;
   }

@@ -1,5 +1,6 @@
 #include "MpvVideoItem.h"
 #include "MpvPlayer.h"
+#include "RenderContextHolder.h"
 #include "RepaintRequest.h"
 #include "RenderSetup.h"
 
@@ -50,12 +51,7 @@ public:
   ~MpvRenderer() override
   {
     // Runs on the render thread with the scene graph context current.
-    if (m_context)
-    {
-      mpv_render_context_set_update_callback(m_context, nullptr, nullptr);
-      mpv_render_context_free(m_context);
-    }
-    delete m_repaint;
+    m_holder->release();
   }
 
   QOpenGLFramebufferObject* createFramebufferObject(const QSize& size) override
@@ -73,20 +69,22 @@ public:
     {
       m_window = video->window();
       QObject::connect(m_window, &QQuickWindow::frameSwapped, this, [this] {
-        if (m_context && m_rendered)
-          mpv_render_context_report_swap(m_context);
+        if (m_holder->context() && m_rendered)
+          mpv_render_context_report_swap(m_holder->context());
         m_rendered = false;
       }, Qt::DirectConnection);
     }
     if (!m_handle)
       m_handle = video->handle();
-    if (!m_context && m_handle && !m_failed)
+    if (!m_holder->context() && m_handle && !m_failed)
       createContext(video);
+    if (m_holder->context())
+      video->setRenderContext(m_holder);
   }
 
   void render() override
   {
-    if (!m_context)
+    if (!m_holder->context())
       return;
     auto* fbo = framebufferObject();
     mpv_opengl_fbo target {static_cast<int>(fbo->handle()), fbo->width(), fbo->height(), GL_RGBA8};
@@ -104,7 +102,7 @@ public:
     // incomplete and the video renders black (seen with llvmpipe).
     QQuickOpenGLUtils::resetOpenGLState();
     unbindSamplers();
-    m_rendered = mpv_render_context_render(m_context, params) >= 0;
+    m_rendered = mpv_render_context_render(m_holder->context(), params) >= 0;
     // mpv leaves its own GL state (programs, textures, blending) bound.
     QQuickOpenGLUtils::resetOpenGLState();
   }
@@ -152,9 +150,9 @@ private:
       {MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &glParams},
       display,
       {MPV_RENDER_PARAM_INVALID, nullptr}};
-    if (const int error = mpv_render_context_create(&m_context, m_handle.get(), params); error < 0)
+    mpv_render_context* created = nullptr;
+    if (const int error = mpv_render_context_create(&created, m_handle.get(), params); error < 0)
     {
-      m_context = nullptr;
       // Moving the video to another window frees the old window's context on
       // its own render thread, possibly a moment after this one asks for a
       // new one (mpv allows one per core): ask again on the next frame.
@@ -167,10 +165,7 @@ private:
       item->reportRenderError(QString::fromUtf8(mpv_error_string(error)));
       return;
     }
-    m_repaint = new RepaintRequest(item);
-    mpv_render_context_set_update_callback(m_context, [](void* request) {
-      static_cast<RepaintRequest*>(request)->request();
-    }, m_repaint);
+    m_holder->set(created, new RepaintRequest(item));
     QString glRenderer;
     if (const auto* name = context->functions()->glGetString(GL_RENDERER))
       glRenderer = QString::fromUtf8(reinterpret_cast<const char*>(name));
@@ -179,8 +174,8 @@ private:
 
   QQuickWindow* m_window = nullptr;
   MpvHandle m_handle;
-  mpv_render_context* m_context = nullptr;
-  RepaintRequest* m_repaint = nullptr;
+  // Shared with the item (see RenderContextHolder).
+  std::shared_ptr<RenderContextHolder> m_holder = std::make_shared<RenderContextHolder>();
   GLuint m_samplerUnits = 0;
   bool m_rendered = false;
   bool m_failed = false;
@@ -209,6 +204,13 @@ void MpvVideoItem::setPlayer(MpvPlayer* player)
     m_handle = player->handle();
   emit playerChanged();
   update();
+}
+
+MpvVideoItem::~MpvVideoItem()
+{
+  // The window would free it only in its next sync, which a window hidden
+  // right after this (leaving picture in picture) never has.
+  RenderContextHolder::releaseSoon(window(), m_renderContext);
 }
 
 MpvHandle MpvVideoItem::handle() const
