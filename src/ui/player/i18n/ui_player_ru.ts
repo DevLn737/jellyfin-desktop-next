@@ -2,6 +2,17 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru">
 <context>
+    <name>ChaptersStrip</name>
+    <message>
+        <source>Now</source>
+        <translation>Сейчас</translation>
+    </message>
+    <message>
+        <source>Chapter %1</source>
+        <translation>Глава %1</translation>
+    </message>
+</context>
+<context>
     <name>EpisodesSheet</name>
     <message>
         <source>Season %1</source>
@@ -138,14 +149,6 @@
         <translation>Вперёд на %1 с</translation>
     </message>
     <message>
-        <source>Previous chapter</source>
-        <translation>Предыдущая глава</translation>
-    </message>
-    <message>
-        <source>Next chapter</source>
-        <translation>Следующая глава</translation>
-    </message>
-    <message>
         <source>Audio and subtitles (%1)</source>
         <translation>Аудио и субтитры (%1)</translation>
     </message>
@@ -236,6 +239,10 @@
     <message>
         <source>Speed</source>
         <translation>Скорость</translation>
+    </message>
+    <message>
+        <source>Chapters</source>
+        <translation>Главы</translation>
     </message>
     <message>
         <source>Segments</source>

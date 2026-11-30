@@ -14,6 +14,7 @@ QtObject {
     readonly property url fullscreenExit: Qt.resolvedUrl("icons/fullscreenExit.svg")
     readonly property url tune: Qt.resolvedUrl("icons/tune.svg")
     readonly property url episodes: Qt.resolvedUrl("icons/episodes.svg")
+    readonly property url chapters: Qt.resolvedUrl("icons/chapters.svg")
     readonly property url segments: Qt.resolvedUrl("icons/segments.svg")
     readonly property url speed: Qt.resolvedUrl("icons/speed.svg")
     // The speedometer's rim alone: the speed is written inside it.

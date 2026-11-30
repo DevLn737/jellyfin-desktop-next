@@ -42,7 +42,7 @@ RoutePage {
     readonly property var player: PlayerSession
     readonly property bool fullscreen: Window.window !== null && Window.window.visibility === Window.FullScreen
     property bool osdVisible: true
-    // "audio", "subtitles", "tune", "episodes" or "".
+    // "audio", "subtitles", "tune", "episodes", "chapters", "segments" or "".
     property string openMenu: ""
     // The page the settings menu opens on ("subtitles" from the tracks menu).
     property string tunePage: ""
@@ -213,7 +213,8 @@ RoutePage {
 
     // The first control of the open menu.
     function focusMenu() {
-        const menu = openMenu === "episodes" ? sheetLoader.item : menuLoader.item
+        const menu = openMenu === "episodes" ? sheetLoader.item
+            : openMenu === "chapters" ? chapterLoader.item : menuLoader.item
         if (!menu) return
         if (menu.focusFirst !== undefined) {
             menu.focusFirst()
@@ -865,6 +866,13 @@ RoutePage {
         visible: menuLoader.item !== null
     }
     ClickShield {
+        x: chapterLoader.x
+        y: chapterLoader.y
+        width: chapterLoader.width
+        height: chapterLoader.height
+        visible: chapterLoader.item !== null
+    }
+    ClickShield {
         x: sheetLoader.x
         y: sheetLoader.y
         width: sheetLoader.width
@@ -879,9 +887,29 @@ RoutePage {
         anchors.rightMargin: Theme.spacing + page.safeX
         // Just above the bar, seek line included.
         anchors.bottomMargin: bottomBar.height - Theme.spacing + Math.round((Theme.spacing + Theme.spacingSmall) / 2)
-        active: page.openMenu.length > 0 && page.openMenu !== "episodes"
+        active: page.openMenu.length > 0 && page.openMenu !== "episodes" && page.openMenu !== "chapters"
         sourceComponent: page.openMenu === "tune" ? tuneMenu
             : page.openMenu === "segments" ? segmentsMenu : trackMenu
+    }
+    // The chapters: a strip of pictures just above the bar, across.
+    Loader {
+        id: chapterLoader
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: Theme.spacing + page.safeX
+        width: Math.min(page.width - 2 * (Theme.spacing + page.safeX), item ? item.implicitWidth : 0)
+        anchors.bottomMargin: bottomBar.height + Theme.spacingSmall
+        active: page.openMenu === "chapters"
+        sourceComponent: ChaptersStrip {
+            chapters: page.player.chapters
+            position: page.player.position
+            frameAt: page.player.hasTrickplay ? (seconds) => page.player.trickplayFrame(seconds) : null
+            onChosen: (start) => {
+                page.player.seek(start)
+                page.openMenu = ""
+                page.poke()
+            }
+        }
     }
     // The episodes: a sheet along the bottom, in place of the bar.
     Loader {
@@ -1304,49 +1332,6 @@ RoutePage {
                             font.features: { "tnum": 1 }
                         }
                     }
-                    // What part is playing: the segment, else the chapter,
-                    // with a jump to the chapter before and after.
-                    Row {
-                        id: partRow
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 0
-                        readonly property bool chapters: page.player.segment.length === 0 && page.player.chapters.length > 1
-                        visible: partText.part.length > 0
-                                 && rightControls.x - leftControls.x - x >= width + Theme.spacing
-                        OsdButton {
-                            objectName: "chapterPrevious"
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: partRow.chapters
-                            implicitWidth: Math.round(Theme.controlHeight * 0.75)
-                            iconSource: Icons.left
-                            toolTipText: qsTr("Previous chapter")
-                            onClicked: page.stepChapter(-1)
-                        }
-                        Text {
-                            id: partText
-                            objectName: "partText"
-                            anchors.verticalCenter: parent.verticalCenter
-                            readonly property string part: page.player.segment.length > 0
-                                ? page.segmentName(page.player.segment)
-                                : page.player.chapters.length > 0 ? page.player.chapterAt(timeline.value) : ""
-                            leftPadding: partRow.chapters ? 0 : Theme.spacingSmall
-                            text: part
-                            color: Overlay.text
-                            font.pixelSize: Theme.fontSizeBody
-                            font.weight: Font.Medium
-                            elide: Text.ElideRight
-                            width: Math.min(implicitWidth, 280)
-                        }
-                        OsdButton {
-                            objectName: "chapterNext"
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: partRow.chapters && page.chapterIndex < page.player.chapters.length - 1
-                            implicitWidth: Math.round(Theme.controlHeight * 0.75)
-                            iconSource: Icons.right
-                            toolTipText: qsTr("Next chapter")
-                            onClicked: page.stepChapter(1)
-                        }
-                    }
                 }
 
                 Row {
@@ -1377,6 +1362,15 @@ RoutePage {
                         text: changed ? page.player.baseRate + "×" : ""
                         toolTipText: qsTr("Speed")
                         onClicked: page.toggleMenu("tune")
+                    }
+                    // The chapters: a strip of pictures over the bar.
+                    OsdButton {
+                        objectName: "chaptersButton"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: page.player.chapters.length > 1 && !page.tvMode
+                        iconSource: PlayerIcons.chapters
+                        toolTipText: qsTr("Chapters")
+                        onClicked: page.toggleMenu("chapters")
                     }
                     OsdButton {
                         objectName: "segmentsButton"
@@ -1432,6 +1426,13 @@ RoutePage {
                     focusPolicy: Qt.TabFocus
                     text: qsTr("Episodes")
                     onClicked: page.toggleMenu("episodes")
+                }
+                ActionButton {
+                    objectName: "tvChapters"
+                    visible: page.player.chapters.length > 1
+                    focusPolicy: Qt.TabFocus
+                    text: qsTr("Chapters")
+                    onClicked: page.toggleMenu("chapters")
                 }
                 ActionButton {
                     objectName: "tvSubtitles"

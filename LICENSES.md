@@ -146,6 +146,7 @@ only reformatted.
 | `src/ui/music/icons/repeatOne.svg` | Material Icons `repeat_one` | Apache-2.0 |
 | `src/ui/music/icons/shuffle.svg` | Material Icons `shuffle` | Apache-2.0 |
 | `src/ui/player/icons/audio.svg` | Material Icons `music_note` | Apache-2.0 |
+| `src/ui/player/icons/chapters.svg` | Material Icons `burst_mode` | Apache-2.0 |
 | `src/ui/player/icons/episodes.svg` | Material Icons `playlist_play` | Apache-2.0 |
 | `src/ui/player/icons/forward.svg` | Material Icons `replay`, mirrored | Apache-2.0 |
 | `src/ui/player/icons/fullscreen.svg` | Material Icons `fullscreen` | Apache-2.0 |

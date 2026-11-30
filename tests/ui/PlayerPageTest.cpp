@@ -30,6 +30,7 @@
 #include <QtQml/qqmlextensionplugin.h>
 
 #include <cmath>
+#include <algorithm>
 #include <functional>
 #include <memory>
 
@@ -191,7 +192,7 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
       return json(R"({"Id": "episode", "Name": "Episode", "Chapters": [
         {"StartPositionTicks": 0, "Name": "Opening"},
         {"StartPositionTicks": 3000000000, "Name": "Part 1"},
-        {"StartPositionTicks": 1800000000, "Name": "Middle"}]})");
+        {"StartPositionTicks": 1800000000, "Name": "Middle", "ImageTag": "middle-tag"}]})");
     if (r.path == QStringLiteral("/MediaSegments/episode"))
       return json(R"({"Items": [{"Id": "s1", "ItemId": "episode", "Type": "Intro",
         "StartTicks": 0, "EndTicks": 600000000}]})");
@@ -205,6 +206,9 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   REQUIRE(waitFor([&] { return f.player->chapters().size() == 3; }, 5000));
   // In order of their start, whatever the server's order.
   CHECK(f.player->chapters()[1].toMap().value(QStringLiteral("name")).toString() == QStringLiteral("Middle"));
+  // The server's picture where it has one (its index in the server's list).
+  CHECK(f.player->chapters()[1].toMap().value(QStringLiteral("imageSource")).toString().contains(QStringLiteral("Chapter")));
+  CHECK(f.player->chapters()[0].toMap().value(QStringLiteral("imageSource")).toString().isEmpty());
   CHECK(f.player->chapterAt(200) == QStringLiteral("Middle"));
   CHECK(f.player->chapterAt(400) == QStringLiteral("Part 1"));
   CHECK(f.player->chapterAt(10) == QStringLiteral("Opening"));
@@ -218,11 +222,8 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   f.page->setProperty("osdVisible", true);
   REQUIRE(waitFor([&] { marks = 0; count(f.page); return marks == 2; }, 3000));
 
-  // In the intro the line beside the time names it, and Skip shows.
+  // In the intro Skip shows.
   REQUIRE(waitFor([&] { return f.player->segment() == QStringLiteral("Intro"); }, 5000));
-  QQuickItem* part = find(f.page, "partText");
-  REQUIRE(part != nullptr);
-  CHECK(part->property("text").toString() == QStringLiteral("Intro"));
   CHECK(find(f.page, "skipSegment")->isVisible());
   // JFD_UI_SCREENSHOTS=<dir> keeps a picture of the controls for review.
   const QString shots = qEnvironmentVariable("JFD_UI_SCREENSHOTS");
@@ -232,21 +233,51 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
     f.window.grabWindow().save(shots + QLatin1Char('/') + QLatin1String(name) + QStringLiteral(".png"));
   };
   shoot("player-1280-intro");
-  // Past it, the chapter.
+  // No arrows and no chapter name in the bar: one button opens the strip.
+  CHECK(find(f.page, "partText") == nullptr);
+  QQuickItem* chaptersButton = find(f.page, "chaptersButton");
+  REQUIRE(chaptersButton != nullptr);
+  CHECK(chaptersButton->isVisible());
   f.player->seek(400);
-  REQUIRE(waitFor([&] { return part->property("text").toString() == QStringLiteral("Part 1"); }, 3000));
-  // The chapter's arrows: back from well into it goes to its start, then
-  // to the one before; there is no next after the last.
-  QQuickItem* chapterNext = find(f.page, "chapterNext");
-  REQUIRE(chapterNext != nullptr);
-  CHECK_FALSE(chapterNext->isVisible());
+  REQUIRE(waitFor([&] { return f.player->position() > 399; }, 3000));
+  const QPoint onButton =
+      chaptersButton->mapToScene(QPointF(chaptersButton->width() / 2, chaptersButton->height() / 2)).toPoint();
+  QTest::mouseMove(&f.window, onButton);
+  QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, onButton);
+  CHECK(f.page->property("openMenu").toString() == QStringLiteral("chapters"));
+  // A card per chapter, in order, the playing one marked, all above the bar.
+  QList<QQuickItem*> cards;
+  REQUIRE(waitFor([&] {
+    cards.clear();
+    const std::function<void(QQuickItem*)> collect = [&](QQuickItem* item) {
+      if (item->objectName() == QLatin1String("chapterCard")) cards.append(item);
+      for (QQuickItem* child : item->childItems()) collect(child);
+    };
+    collect(f.page);
+    return cards.size() == 3;
+  }, 3000));
+  std::sort(cards.begin(), cards.end(), [](QQuickItem* a, QQuickItem* b) { return a->property("index").toInt() < b->property("index").toInt(); });
+  CHECK(find(cards[1], "chapterName")->property("text").toString() == QStringLiteral("Middle"));
+  CHECK(cards[2]->property("current").toBool());
+  CHECK_FALSE(cards[0]->property("current").toBool());
+  QQuickItem* bar = find(f.page, "timeline");
+  CHECK(cards[0]->mapToScene(QPointF(0, cards[0]->height())).y() < bar->mapToScene(QPointF(0, 0)).y());
+  shoot("player-1280-chapters");
+  // A card jumps to its chapter and closes the strip, without pausing.
+  const QPoint onMiddle = cards[1]->mapToScene(QPointF(cards[1]->width() / 2, 20)).toPoint();
+  QTest::mouseMove(&f.window, onMiddle);
+  QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, onMiddle);
+  REQUIRE(waitFor([&] { return std::abs(f.player->position() - 180) < 1; }, 3000));
+  CHECK(f.page->property("openMenu").toString().isEmpty());
+  CHECK_FALSE(f.player->paused());
+  // The keys' chapter steps: back from well into it goes to its start, then
+  // to the one before.
+  f.player->seek(400);
+  REQUIRE(waitFor([&] { return f.player->position() > 399; }, 3000));
   QMetaObject::invokeMethod(f.page, "stepChapter", Q_ARG(QVariant, -1));
   REQUIRE(waitFor([&] { return std::abs(f.player->position() - 300) < 1; }, 3000));
   QMetaObject::invokeMethod(f.page, "stepChapter", Q_ARG(QVariant, -1));
-  REQUIRE(waitFor([&] { return part->property("text").toString() == QStringLiteral("Middle"); }, 3000));
-  CHECK(chapterNext->isVisible());
-  QMetaObject::invokeMethod(f.page, "stepChapter", Q_ARG(QVariant, 1));
-  REQUIRE(waitFor([&] { return part->property("text").toString() == QStringLiteral("Part 1"); }, 3000));
+  REQUIRE(waitFor([&] { return std::abs(f.player->position() - 180) < 1; }, 3000));
   // A speed that is not normal shows on the speed button.
   QQuickItem* speed = find(f.page, "speedButton");
   REQUIRE(speed != nullptr);

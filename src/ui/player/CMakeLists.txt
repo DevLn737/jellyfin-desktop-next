@@ -17,6 +17,7 @@ qt_add_qml_module(jfd_ui_player
   URI Jfd.Ui.Player
   VERSION 1.0
   QML_FILES
+    ChaptersStrip.qml
     EpisodesSheet.qml
     HdrScene.qml
     PlayerIcons.qml
@@ -29,6 +30,7 @@ qt_add_qml_module(jfd_ui_player
     TuneMenu.qml
   RESOURCES
     icons/audio.svg
+    icons/chapters.svg
     icons/episodes.svg
     icons/forward.svg
     icons/fullscreen.svg

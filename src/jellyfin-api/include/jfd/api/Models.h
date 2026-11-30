@@ -126,6 +126,10 @@ namespace jfd::api {
   struct ItemChapter {
     std::int64_t startTicks = 0;
     QString name;
+    // The chapter's picture (Images/Chapter/<index>), empty when the server
+    // has none; index is the chapter's place in the server's list.
+    QString imageTag;
+    int index = 0;
   };
 
   // A stream of an item's default version, as an item listing describes it
