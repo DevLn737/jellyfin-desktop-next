@@ -87,6 +87,26 @@
         <translation>Дополнительно к масштабу, заданному в системе.</translation>
     </message>
     <message>
+        <source>Text size</source>
+        <translation>Размер текста</translation>
+    </message>
+    <message>
+        <source>Only the text, at once; for a big screen read from afar without TV mode.</source>
+        <translation>Только текст, сразу же; для большого экрана, на который смотрят издалека без режима ТВ.</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation>Обычный</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <translation>Крупный</translation>
+    </message>
+    <message>
+        <source>Larger</source>
+        <translation>Очень крупный</translation>
+    </message>
+    <message>
         <source>Activate the window under the mouse (experimental)</source>
         <translation>Активировать окно под мышью (эксперимент)</translation>
     </message>

@@ -86,6 +86,9 @@ namespace jfd::ui {
     explicit LibraryUi(QObject* parent = nullptr);
 
     void attach(const Services& services);
+    // The window moved to a screen with another pixel ratio: pages opened
+    // from now on ask for images of that size.
+    void setDevicePixelRatio(qreal ratio) { m_services.devicePixelRatio = ratio; }
     void setPlayHandler(PlayHandler handler);
     void setTrackHandler(TrackHandler handler);
     // A Live TV channel plays on this device only, never for a group (a

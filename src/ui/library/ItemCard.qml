@@ -101,25 +101,28 @@ PosterCard {
             id: menu
             objectName: "cardMenu"
             anchorItem: menuAnchor
-            // [text, action] pairs, only those that apply.
+            // [text, action, icon] triples, only those that apply.
             readonly property var actions: {
                 const out = []
                 if (card.isVideo) {
-                    out.push([card.resumable ? qsTr("Resume") : qsTr("Play"), () => card.play(false)])
+                    out.push([card.resumable ? qsTr("Resume") : qsTr("Play"), () => card.play(false), Icons.play])
                     if (card.resumable)
-                        out.push([qsTr("Play from the start"), () => card.play(true)])
+                        out.push([qsTr("Play from the start"), () => card.play(true), Icons.retry])
                 } else {
-                    out.push([qsTr("Open"), () => card.clicked()])
+                    out.push([qsTr("Open"), () => card.clicked(), Icons.right])
                 }
                 out.push([card.played ? qsTr("Mark as not watched") : qsTr("Mark as watched"),
-                          () => Library.setPlayed(card.itemId, !card.played, card.favorite)])
+                          () => Library.setPlayed(card.itemId, !card.played, card.favorite), Icons.check])
                 out.push([card.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites"),
-                          () => Library.setFavorite(card.itemId, !card.favorite)])
+                          () => Library.setFavorite(card.itemId, !card.favorite),
+                          card.favorite ? Icons.favorite : Icons.favoriteBorder])
                 if (card.isEpisode && (card.model.seriesId || "").length > 0)
-                    out.push([qsTr("Go to series"), () => Navigator.navigate(Library.routeFor(card.model.seriesId, "Series"))])
+                    out.push([qsTr("Go to series"), () => Navigator.navigate(Library.routeFor(card.model.seriesId, "Series")),
+                              Icons.tv])
                 return out
             }
             entries: actions.map((a) => a[0])
+            icons: actions.map((a) => a[2])
             onActivated: (i) => {
                 const action = actions[i]
                 if (action)

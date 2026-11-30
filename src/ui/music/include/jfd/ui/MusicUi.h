@@ -49,6 +49,10 @@ namespace jfd::ui {
     // of them is music. Done at sign-in.
     void refresh();
 
+    // The window moved to a screen with another pixel ratio: pages opened
+    // from now on ask for images of that size.
+    void setDevicePixelRatio(qreal ratio) { m_config.devicePixelRatio = ratio; }
+
     // A list for a page; the page owns it (it goes with the page).
     Q_INVOKABLE jfd::ui::MusicListModel* createList(const QString& kind, QObject* owner);
     // The item of an album, artist or playlist page.

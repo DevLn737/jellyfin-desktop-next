@@ -202,6 +202,18 @@ TEST_CASE("The bridge feeds controls and sleep inhibition and posts their comman
   const auto sent = controls.states.size();
   bridge.update(playing());
   CHECK(controls.states.size() == sent);
+  // Playing on by a step is not sent again; a seek is.
+  auto step = playing();
+  step.position = *MediaTicks::fromMilliseconds(65'250);
+  bridge.update(step);
+  CHECK(controls.states.size() == sent);
+  auto jump = playing();
+  jump.position = *MediaTicks::fromMilliseconds(80'000);
+  bridge.update(jump);
+  REQUIRE(controls.states.size() == sent + 1);
+  CHECK(controls.states.back().positionMs == 80'000);
+  bridge.update(playing());
+  REQUIRE(controls.states.size() == sent + 2);
 
   Q_EMIT controls.commandRequested(MediaCommand::PlayPause);
   Q_EMIT controls.seekRequested(90'000);

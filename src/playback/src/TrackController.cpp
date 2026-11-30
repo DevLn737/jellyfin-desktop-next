@@ -47,6 +47,11 @@ namespace jfd::playback {
     if (m_callbacks.selectionChanged) m_callbacks.selectionChanged(now.first, now.second);
   }
 
+  void TrackController::verifyEmbedded(core::MediaEpoch epoch, const QList<PlayerTrack>& tracks) {
+    if (!m_epoch || epoch != *m_epoch) return;
+    run(m_table.verifyEmbedded(tracks));
+  }
+
   void TrackController::snapshotChanged(const core::SessionSnapshot& snapshot) {
     if (!m_epoch || snapshot.media != *m_epoch) return;
     using Status = core::ExternalTrackState::Status;

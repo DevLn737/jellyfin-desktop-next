@@ -70,6 +70,20 @@ namespace jfd::settings {
       scale.requiresRestart = true;
       section.settings.append(scale);
 
+      SettingDescriptor textSize;
+      textSize.key = key(keys::TextSize);
+      textSize.type = SettingType::Choice;
+      textSize.defaultValue = QStringLiteral("normal");
+      textSize.label = QT_TRANSLATE_NOOP("CommonSettings", "Text size");
+      textSize.description = QT_TRANSLATE_NOOP(
+          "CommonSettings", "Only the text, at once; for a big screen read from afar without TV mode.");
+      textSize.choices = {
+          {QStringLiteral("normal"), QT_TRANSLATE_NOOP("CommonSettings", "Normal")},
+          {QStringLiteral("large"), QT_TRANSLATE_NOOP("CommonSettings", "Large")},
+          {QStringLiteral("larger"), QT_TRANSLATE_NOOP("CommonSettings", "Larger")},
+      };
+      section.settings.append(textSize);
+
       SettingDescriptor tvMode;
       tvMode.key = key(keys::TvMode);
       tvMode.type = SettingType::Bool;

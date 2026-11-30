@@ -754,6 +754,10 @@
         <translation>Сезон %1</translation>
     </message>
     <message>
+        <source>Ends at %1</source>
+        <translation>Закончится в %1</translation>
+    </message>
+    <message>
         <source>More actions</source>
         <translation>Другие действия</translation>
     </message>

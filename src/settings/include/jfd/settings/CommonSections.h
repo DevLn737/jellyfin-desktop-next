@@ -20,6 +20,9 @@ namespace jfd::settings {
     inline constexpr QLatin1String Language{"interface/language"};
     // Interface scale on top of the system's, 0.75 to 2.0.
     inline constexpr QLatin1String Scale{"interface/scale"};
+    // "normal", "large" (115 %) or "larger" (130 %): the text only, applied
+    // at once (no restart, unlike the scale).
+    inline constexpr QLatin1String TextSize{"interface/textSize"};
     // TV mode: larger text and controls, arrows move between everything.
     // Changes at once; --tv turns it on for one run.
     inline constexpr QLatin1String TvMode{"interface/tvMode"};

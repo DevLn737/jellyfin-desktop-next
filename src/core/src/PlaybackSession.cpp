@@ -493,6 +493,7 @@ namespace jfd::core {
     clearScheduledCommand();
     m_group->connected = false;
     m_group->lastCommand.reset();
+    m_group->rateAnchor.reset();
     m_group->driftMilliseconds.reset();
   }
 
@@ -505,6 +506,16 @@ namespace jfd::core {
       return;
     }
     group.lastQueueUpdate = queue.lastUpdate;
+    if (queue.baseRate != group.baseRate && group.lastCommand &&
+        group.lastCommand->type == GroupCommandType::Unpause && queue.lastUpdate >= group.lastCommand->when) {
+      // The rate changed while the group plays, with no new command (fork
+      // server): the time before the change ran at the old rate. Without
+      // this the whole interval since the Unpause would be extrapolated at
+      // the new rate, and a running nudge would keep its old absolute rate.
+      if (const auto at = groupPosition(groupTimeline(), queue.lastUpdate))
+        group.rateAnchor = std::pair{*at, queue.lastUpdate};
+      clearCorrection();
+    }
     group.baseRate = queue.baseRate;
     group.hasNextItem = queue.hasNextItem;
     applyEffectiveRate();
@@ -595,6 +606,7 @@ namespace jfd::core {
       return;
     }
     group.lastCommand = command;
+    group.rateAnchor.reset();
     clearScheduledCommand();
     if (!mediaFollowsGroup() || !m_media->started) {
       // Still loading this occurrence: the server waits for our Ready and
@@ -860,6 +872,12 @@ namespace jfd::core {
     applyEffectiveRate();
   }
 
+  GroupTimeline PlaybackSession::groupTimeline() const {
+    const Group& group = *m_group;
+    if (group.rateAnchor) return {group.rateAnchor->first, group.rateAnchor->second, group.baseRate};
+    return {group.lastCommand->position, group.lastCommand->when, group.baseRate};
+  }
+
   void PlaybackSession::clearCorrection() {
     if (!m_group) return;
     cancel(m_group->correctionTimer);
@@ -972,8 +990,7 @@ namespace jfd::core {
         media.purpose != ReadyPurpose::None || !m_clockSynced)
       return;
 
-    const GroupTimeline timeline{group.lastCommand->position, group.lastCommand->when,
-                                 group.baseRate};
+    const GroupTimeline timeline = groupTimeline();
     ReconcilerSettings settings = m_settings.reconciler;
     settings.enabled = settings.enabled && group.syncEnabled;
     const auto decision =

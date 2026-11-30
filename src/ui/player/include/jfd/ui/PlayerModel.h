@@ -334,6 +334,8 @@ namespace jfd::ui {
     // A track the viewer picked: remembered for the next file.
     void selectTrack(core::TrackKind kind, std::optional<int> streamIndex);
     void videoReady();
+    void videoFailed();
+    void checkTracks();
     // The video item goes away and mpv's video track is switched off, which
     // lets the next window create the render context (freeing the context of
     // a playing video would end the file).
@@ -439,6 +441,7 @@ namespace jfd::ui {
     QPointer<QWindow> m_videoWindow;
     QMetaObject::Connection m_windowVisibility;
     std::optional<core::MediaEpoch> m_frameRateChecked;
+    std::optional<core::MediaEpoch> m_tracksChecked;
   };
 
 } // namespace jfd::ui

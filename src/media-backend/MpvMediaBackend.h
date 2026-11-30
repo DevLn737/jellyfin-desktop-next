@@ -122,6 +122,10 @@ private:
   bool m_restartPending = false;
   bool m_stateChanged = false;
   bool m_positionChanged = false;
+  // Last observed values of pause, seeking and paused-for-cache.
+  bool m_paused = false;
+  bool m_seeking = false;
+  bool m_buffering = false;
   std::optional<core::LocalInstant> m_lastProgress;
 };
 

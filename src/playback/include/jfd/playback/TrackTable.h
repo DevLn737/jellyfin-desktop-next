@@ -39,6 +39,15 @@ namespace jfd::playback {
     bool isExternal = false;
   };
 
+  // A track as mpv lists it (track-list): its id, and the stream index in the
+  // file when the demuxer gives one (ff-index).
+  struct PlayerTrack {
+    int id = 0;
+    TrackKind kind = TrackKind::Audio;
+    std::optional<int> fileIndex;
+    QString language;
+  };
+
   namespace command {
     // Select an mpv track, or disable the type.
     struct Select {
@@ -78,6 +87,13 @@ namespace jfd::playback {
     // index changes nothing.
     std::vector<Command> select(TrackKind kind, std::optional<int> streamIndex);
 
+    // Checks the order-based ids of embedded tracks against the file as mpv
+    // opened it. A track moves to another id only on clear evidence: mpv's
+    // track at the order-based id has another language, and exactly one
+    // track of that type has the stream's index in the file and the
+    // stream's language. Selects again where the chosen track moved.
+    std::vector<Command> verifyEmbedded(const QList<PlayerTrack>& tracks);
+
     std::vector<Command> trackAdded(std::uint64_t key, int trackId);
     std::vector<Command> trackFailed(std::uint64_t key);
     // The type of a pending add, empty for an unknown key.
@@ -98,6 +114,9 @@ namespace jfd::playback {
       TrackInfo info;
       // mpv track id once known: embedded from the start, external once added.
       std::optional<int> trackId;
+      // Embedded only: the stream's index in the file (the server numbers
+      // external files before the embedded streams).
+      int fileIndex = -1;
       std::optional<QUrl> url;
       QString deliveryMethod;
       // Present in the stream mpv plays (always, unless transcoded).

@@ -2,6 +2,8 @@
 
 #include <jfd/settings/CommonSections.h>
 #include <jfd/ui/GraphicsInfo.h>
+#include <jfd/ui/LibraryUi.h>
+#include <jfd/ui/MusicUi.h>
 #include <jfd/ui/Navigator.h>
 #include <jfd/ui/SettingsModel.h>
 
@@ -50,13 +52,32 @@ namespace jfd::desktop {
       const bool reduced = mode == QLatin1String("on") || (mode == QLatin1String("auto") && *detected);
       theme->setProperty("reducedEffects", reduced);
     };
+    const auto applyText = [&services, theme] {
+      const QString size = services.settings->value(settings::keys::TextSize).toString();
+      theme->setProperty("textScale", size == QLatin1String("larger") ? 1.3
+                                      : size == QLatin1String("large") ? 1.15
+                                                                       : 1.0);
+    };
     apply();
+    applyText();
     QObject::connect(services.settings.get(), &settings::Settings::valueChanged, theme,
-                     [apply](const QString& key) {
+                     [apply, applyText](const QString& key) {
                        if (key == settings::keys::Effects) {
                          apply();
+                       } else if (key == settings::keys::TextSize) {
+                         applyText();
                        }
                      });
+
+    // Images are asked for at the window's pixel ratio: pages opened after
+    // the window moves to a screen with another ratio follow it.
+    const auto followRatio = [&services, &window] {
+      const qreal ratio = window.devicePixelRatio();
+      if (services.libraryUi != nullptr) services.libraryUi->setDevicePixelRatio(ratio);
+      if (services.musicUi) services.musicUi->setDevicePixelRatio(ratio);
+    };
+    followRatio();
+    QObject::connect(&window, &QWindow::screenChanged, &window, [followRatio] { followRatio(); });
     ui::probeGraphics(window, [&services, detected, apply](const ui::GraphicsDevice& device) {
       *detected = ui::prefersReducedEffects(device);
       services.graphicsDescription = device.api + QStringLiteral(", ") + device.name;

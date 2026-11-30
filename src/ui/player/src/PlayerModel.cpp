@@ -82,7 +82,7 @@ namespace jfd::ui {
     }
 
     template <class Video> void watchVideo(Video* video, PlayerModel* model,
-                                           std::function<void()> ready) {
+                                           std::function<void()> ready, std::function<void()> failed) {
       // Both signals come from the render thread.
       QObject::connect(video, &Video::renderContextReady, model,
                        [ready](const QString& renderer) {
@@ -90,8 +90,9 @@ namespace jfd::ui {
                          ready();
                        }, Qt::QueuedConnection);
       QObject::connect(video, &Video::renderError, model,
-                       [model](const QString& message) {
+                       [model, failed](const QString& message) {
                          qCWarning(lcPlayer) << "video renderer failed:" << message;
+                         failed();
                          Q_EMIT model->failed(message);
                        }, Qt::QueuedConnection);
     }
@@ -594,6 +595,29 @@ namespace jfd::ui {
                        << "(interlaced or variable); the display mode is not changed again";
   }
 
+  void PlayerModel::checkTracks() {
+    if (!m_player || !m_epoch || m_tracksChecked == m_epoch) return;
+    m_tracksChecked = m_epoch;
+    // Embedded tracks are matched by order; mpv's demuxer can list them
+    // differently from the server's probe. One read per file.
+    QList<playback::PlayerTrack> tracks;
+    for (const QVariant& value : m_player->property("track-list").toList()) {
+      const QVariantMap track = value.toMap();
+      const QString type = track.value(QStringLiteral("type")).toString();
+      if ((type != QLatin1String("audio") && type != QLatin1String("sub")) ||
+          track.value(QStringLiteral("external")).toBool())
+        continue;
+      playback::PlayerTrack entry;
+      entry.id = track.value(QStringLiteral("id")).toInt();
+      entry.kind = type == QLatin1String("audio") ? TrackKind::Audio : TrackKind::Subtitle;
+      if (track.contains(QStringLiteral("ff-index")))
+        entry.fileIndex = track.value(QStringLiteral("ff-index")).toInt();
+      entry.language = track.value(QStringLiteral("lang")).toString();
+      tracks.append(entry);
+    }
+    m_tracks.verifyEmbedded(*m_epoch, tracks);
+  }
+
   void PlayerModel::setPip(bool on) {
     if (m_pip == on) return;
     m_pip = on;
@@ -628,17 +652,18 @@ namespace jfd::ui {
     // Only one item at a time can hold mpv's render context.
     if (m_video) suspendVideo();
     const auto ready = [this] { videoReady(); };
+    const auto failed = [this] { videoFailed(); };
     QQuickItem* video = nullptr;
 #ifdef JFD_HAVE_D3D11_VIDEO
     if (host->window()->rendererInterface()->graphicsApi() == QSGRendererInterface::Direct3D11) {
       auto* item = makeVideo<media::MpvD3D11VideoItem>(host, m_player);
-      watchVideo(item, this, ready);
+      watchVideo(item, this, ready, failed);
       video = item;
     }
 #endif
     if (!video) {
       auto* item = makeVideo<media::MpvVideoItem>(host, m_player);
-      watchVideo(item, this, ready);
+      watchVideo(item, this, ready, failed);
       video = item;
     }
     m_video = video;
@@ -651,6 +676,21 @@ namespace jfd::ui {
       m_videoSuspended = false;
       m_player->setStringProperty("vid", "auto");
     }
+    if (auto waiting = std::exchange(m_waitingOpen, nullptr)) waiting();
+    if (auto waiting = std::exchange(m_waitingPlay, std::nullopt))
+      m_runtime.play(waiting->first, waiting->second);
+  }
+
+  void PlayerModel::videoFailed() {
+    // Without this a failed item would leave the global vid=no of the
+    // suspension behind, and every later file would play without a picture.
+    if (m_videoSuspended && m_player) {
+      m_videoSuspended = false;
+      m_player->setStringProperty("vid", "auto");
+    }
+    // Files waiting for the render context open anyway (sound, and the
+    // error above), instead of waiting for ever.
+    m_videoReady = true;
     if (auto waiting = std::exchange(m_waitingOpen, nullptr)) waiting();
     if (auto waiting = std::exchange(m_waitingPlay, std::nullopt))
       m_runtime.play(waiting->first, waiting->second);
@@ -1052,7 +1092,10 @@ namespace jfd::ui {
     if (newFile && m_pending &&
         snapshot.item.value() == m_pending->request.itemId.toStdString())
       beginFile(snapshot.media);
-    if (snapshot.phase == PlaybackPhase::Playing || snapshot.phase == PlaybackPhase::Paused) checkFrameRate();
+    if (snapshot.phase == PlaybackPhase::Playing || snapshot.phase == PlaybackPhase::Paused) {
+      checkFrameRate();
+      checkTracks();
+    }
 
     m_reporter.snapshotChanged(snapshot);
     m_tracks.snapshotChanged(snapshot);

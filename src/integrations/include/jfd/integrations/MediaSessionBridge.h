@@ -6,6 +6,7 @@
 #include <jfd/platform/MediaControls.h>
 
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
 #include <QUrl>
@@ -94,6 +95,7 @@ namespace jfd::integrations {
   private:
     const NowPlayingDetails* currentDetails() const;
     void publish();
+    bool controlsChanged(const platform::MediaControlsState& state) const;
     void publishPresence();
     void command(platform::MediaCommand command);
     void seek(qint64 positionMs);
@@ -105,6 +107,9 @@ namespace jfd::integrations {
     core::SessionSnapshot m_snapshot;
     std::optional<NowPlayingDetails> m_details;
     std::optional<platform::MediaControlsState> m_lastControls;
+    QElapsedTimer m_lastControlsAt;
+    static constexpr qint64 PositionJumpMs = 1500;
+    static constexpr qint64 PositionRefreshMs = 5000;
     std::optional<bool> m_lastAwake;
     bool m_lastMusic = false;
   };
