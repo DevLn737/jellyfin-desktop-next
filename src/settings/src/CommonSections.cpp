@@ -90,6 +90,17 @@ namespace jfd::settings {
           "CommonSettings", "In TV mode, leaves 5 % free at each edge of the screen, for TVs that cut the edges off.");
       section.settings.append(safeArea);
 
+      SettingDescriptor focusFollowsMouse;
+      focusFollowsMouse.key = key(keys::FocusFollowsMouse);
+      focusFollowsMouse.type = SettingType::Bool;
+      focusFollowsMouse.defaultValue = false;
+      focusFollowsMouse.label = QT_TRANSLATE_NOOP("CommonSettings", "Activate the window under the mouse (experimental)");
+      focusFollowsMouse.description = QT_TRANSLATE_NOOP(
+          "CommonSettings",
+          "The window comes forward and takes the keyboard as soon as the mouse is back over it, without a click. "
+          "Handy with a second monitor.");
+      section.settings.append(focusFollowsMouse);
+
       // Version 1 had a "Reduce animations" switch; on becomes "on", off
       // becomes automatic.
       section.version = 2;

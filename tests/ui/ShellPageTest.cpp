@@ -1,6 +1,10 @@
 #include "../support/DoctestQt.h"
 
+#include <jfd/settings/CommonSections.h>
+#include <jfd/settings/Settings.h>
+#include <jfd/settings/SettingsRegistry.h>
 #include <jfd/ui/CommandRegistry.h>
+#include <jfd/ui/FocusFollowsMouse.h>
 #include <jfd/ui/Navigator.h>
 #include <jfd/ui/ThemePalette.h>
 #include <jfd/ui/WindowMode.h>
@@ -16,6 +20,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QWheelEvent>
 #include <QtQml/qqmlextensionplugin.h>
 
@@ -864,4 +869,26 @@ Item {
   first->setProperty("shown", true);
   CHECK(bubbleShown(first));
   first->setProperty("shown", false);
+}
+
+TEST_CASE("Focus follows the mouse is off by default and follows its setting") {
+  QTemporaryDir dir;
+  REQUIRE(dir.isValid());
+  settings::SettingsRegistry registry;
+  REQUIRE(settings::registerCommonSections(registry));
+  settings::Settings settings(registry, dir.filePath(QStringLiteral("settings.ini")));
+  ui::FocusFollowsMouse follow(settings);
+  CHECK_FALSE(follow.enabled());
+
+  settings.setValue(settings::keys::FocusFollowsMouse, true);
+  CHECK(follow.enabled());
+  // The mouse entering a window of an active application changes nothing.
+  QWindow window;
+  window.resize(200, 200);
+  window.show();
+  QEvent enter(QEvent::Enter);
+  CHECK_FALSE(follow.eventFilter(&window, &enter));
+
+  settings.setValue(settings::keys::FocusFollowsMouse, false);
+  CHECK_FALSE(follow.enabled());
 }

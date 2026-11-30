@@ -115,6 +115,9 @@ namespace jfd::ui {
     Q_PROPERTY(bool showClock READ showClock WRITE setShowClock NOTIFY showClockChanged)
     // The arrows' and the step buttons' jump in seconds (playback/seekStep).
     Q_PROPERTY(int seekStep READ seekStep WRITE setSeekStep NOTIFY seekStepChanged)
+    // When a click on the video pauses it (playback/clickToPause):
+    // "always", "solo" (not in a room, the default) or "never".
+    Q_PROPERTY(QString clickToPause READ clickToPause WRITE setClickToPause NOTIFY clickToPauseChanged)
     // The series' episodes in order, for the episodes panel: maps with id,
     // name, season, number, played, progress (0-1), runTimeTicks, imageSource
     // (image://jfd/..., the still) and current. Empty for anything but an
@@ -204,6 +207,8 @@ namespace jfd::ui {
     void setShowClock(bool on);
     int seekStep() const { return m_seekStep; }
     void setSeekStep(int seconds);
+    QString clickToPause() const { return m_clickToPause; }
+    void setClickToPause(const QString& mode);
     double subtitleDelay() const { return m_subtitleDelay; }
     void setSubtitleDelay(double seconds);
     double audioDelay() const { return m_audioDelay; }
@@ -294,6 +299,7 @@ namespace jfd::ui {
     void autoNextChanged();
     void showClockChanged();
     void seekStepChanged();
+    void clickToPauseChanged();
     void volumeChanged();
     void maxBitrateChanged();
     void delaysChanged();
@@ -365,6 +371,7 @@ namespace jfd::ui {
     bool m_autoNext = true;
     bool m_showClock = true;
     int m_seekStep = 15;
+    QString m_clickToPause = QStringLiteral("solo");
     int m_subtitleSize = -1;
     QString m_subtitlePlacement;
     void applyDeviceProfile();

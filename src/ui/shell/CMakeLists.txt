@@ -10,6 +10,7 @@ find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
 qt_add_library(jfd_ui_shell STATIC
   src/GraphicsInfo.cpp
   src/CommandRegistry.cpp
+  src/FocusFollowsMouse.cpp
   src/GamepadStatus.cpp
   src/InputMode.cpp
   src/InputRouter.cpp
@@ -20,6 +21,7 @@ qt_add_library(jfd_ui_shell STATIC
   src/WindowPlacement.cpp
   src/WindowStateKeeper.cpp
   include/jfd/ui/CommandRegistry.h
+  include/jfd/ui/FocusFollowsMouse.h
   include/jfd/ui/GamepadStatus.h
   include/jfd/ui/GraphicsInfo.h
   include/jfd/ui/InputMode.h

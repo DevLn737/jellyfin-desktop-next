@@ -22,6 +22,7 @@
 #include <jfd/ui/Navigator.h>
 #include <jfd/ui/PlayerModel.h>
 #include <jfd/ui/PlayerSession.h>
+#include <jfd/ui/FocusFollowsMouse.h>
 #include <jfd/ui/WindowStateKeeper.h>
 
 #include <QCommandLineParser>
@@ -325,6 +326,7 @@ int main(int argc, char* argv[]) {
 
     ui::WindowStateKeeper windowState(window, *services.settings);
     windowState.restoreAndShow(QSize(1280, 800));
+    ui::FocusFollowsMouse focusFollowsMouse(*services.settings);
     desktop::startIntegrations(services, *window, !options.smoke);
     desktop::startRemote(services, *window);
     desktop::installInput(services, engine, *window);
