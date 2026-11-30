@@ -25,9 +25,14 @@ namespace jfd::integrations {
   };
 
   struct PresenceInfo {
-    enum class Kind { Movie, Episode, Music, LiveTv };
+    // Video: home videos, trailers and recordings.
+    enum class Kind { Movie, Episode, Music, LiveTv, Audiobook, MusicVideo, Video };
 
     Kind kind = Kind::Movie;
+    // False while the item's details have not come from the server (or
+    // never will): the kind is then a guess, and the card names none.
+    bool detailsKnown = true;
+    QString itemId; // Tells two items with the same title apart.
     QString title;      // Movie, episode, track or channel name.
     QString seriesName; // Episodes: shown as the main line.
     QString artist;     // Music: the artist(s); album is the line after it.
@@ -41,6 +46,7 @@ namespace jfd::integrations {
     int year = 0;
     qint64 durationMs = 0; // The item's full runtime, not a transcode's length.
     qint64 positionMs = 0;
+    double rate = 1.0; // The playback speed: the time bar runs this much faster.
     bool playing = false;
     bool buffering = false;
     QUrl poster;         // From publicPosterUrl(): on the user's server.
@@ -68,9 +74,17 @@ namespace jfd::integrations {
   QList<PresenceLink> presenceLinks(PresenceInfo::Kind kind, const QHash<QString, QString>& providerIds,
                                     const QString& artist = {}, const QString& track = {});
 
-  // The timer anchor (seconds since the epoch at which playback started at 0).
-  // Kept while paused or buffering; rebased when playing or after a reset (0).
-  qint64 presenceStart(qint64 previousStart, qint64 positionMs, bool playing, qint64 nowSeconds);
+  // The timer anchor (seconds since the epoch at which position 0 would have
+  // played at this rate). Kept while paused or buffering, and while playing
+  // as long as it is within two seconds of the previous one, so rounding
+  // does not move the card's timer; rebased otherwise or after a reset (0).
+  qint64 presenceStart(qint64 previousStart, qint64 positionMs, bool playing, qint64 nowMs, double rate = 1.0);
+
+  // Discord's limits for details, state and the image texts: 2 to 128
+  // characters. Clipped to 128 UTF-16 units (so also 128 code points),
+  // never inside a surrogate pair; fewer than 2 code points is too short.
+  QString presenceText(const QString& text, int maxUnits = 128);
+  bool presenceTextFits(const QString& text);
 
   // Empty when there is nothing to show (no title).
   QJsonObject buildActivity(const PresenceInfo& info, qint64 start, const PresenceStyle& style = {});

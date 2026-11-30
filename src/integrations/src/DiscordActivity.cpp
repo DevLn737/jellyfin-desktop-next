@@ -7,21 +7,21 @@
 #include <QStringList>
 #include <QUrlQuery>
 
+#include <cmath>
+#include <cstdlib>
+
 namespace jfd::integrations {
 
   namespace {
     // Kept at this path on the main branch of the public repository.
     const QString Logo = QStringLiteral(
         "https://raw.githubusercontent.com/DevLn737/jellyfin-desktop-next/main/packaging/icons/jellyfin-desktop-next.png");
-    // Discord refuses longer image and link addresses.
+    // Discord refuses longer image addresses; links may be twice as long.
     constexpr int MaxUrl = 256;
-
-    QString clipped(QString text) {
-      text = text.simplified();
-      // Discord limits these fields to 128 UTF-8 bytes. Do not split a code point.
-      while (text.toUtf8().size() > 128) text.chop(text.back().isLowSurrogate() ? 2 : 1);
-      return text;
-    }
+    constexpr int MaxLinkUrl = 512;
+    constexpr int MaxText = 128;
+    constexpr int MaxLabel = 32;
+    const QString Separator = QStringLiteral(" · ");
 
     QString clockText(qint64 ms) {
       const qint64 seconds = std::max<qint64>(0, ms) / 1000;
@@ -33,19 +33,38 @@ namespace jfd::integrations {
                              : QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, zero);
     }
 
-    QString kindName(PresenceInfo::Kind kind) {
-      switch (kind) {
+    QString kindName(const PresenceInfo& info) {
+      if (!info.detailsKnown) return QCoreApplication::translate("DiscordActivity", "Video");
+      switch (info.kind) {
       case PresenceInfo::Kind::Episode: return QCoreApplication::translate("DiscordActivity", "Series");
       case PresenceInfo::Kind::Music: return QCoreApplication::translate("DiscordActivity", "Music");
       case PresenceInfo::Kind::LiveTv: return QCoreApplication::translate("DiscordActivity", "TV");
+      case PresenceInfo::Kind::Audiobook: return QCoreApplication::translate("DiscordActivity", "Audiobook");
+      case PresenceInfo::Kind::MusicVideo: return QCoreApplication::translate("DiscordActivity", "Music video");
+      case PresenceInfo::Kind::Video: return QCoreApplication::translate("DiscordActivity", "Video");
       case PresenceInfo::Kind::Movie: break;
       }
       return QCoreApplication::translate("DiscordActivity", "Movie");
     }
 
-    bool usableUrl(const QUrl& url) {
+    bool listening(PresenceInfo::Kind kind) {
+      return kind == PresenceInfo::Kind::Music || kind == PresenceInfo::Kind::Audiobook;
+    }
+
+    bool usableUrl(const QUrl& url, int maxLength = MaxUrl) {
       return url.isValid() && url.scheme() == QStringLiteral("https") && !url.host().isEmpty() &&
-             url.userInfo().isEmpty() && url.toString(QUrl::FullyEncoded).size() <= MaxUrl;
+             url.userInfo().isEmpty() && url.toString(QUrl::FullyEncoded).size() <= maxLength;
+    }
+
+    // The head clipped so that the tail parts, which are short and matter
+    // (the group, the paused position), always fit after it.
+    QString fitted(const QString& head, const QStringList& tail) {
+      const QString end = tail.join(Separator);
+      if (head.simplified().isEmpty()) return presenceText(end);
+      if (end.isEmpty()) return presenceText(head);
+      const int room = MaxText - static_cast<int>(end.size() + Separator.size());
+      if (room < 2) return presenceText(end);
+      return presenceText(head, room) + Separator + end;
     }
 
     QString encodedUrl(const QUrl& url) {
@@ -60,6 +79,17 @@ namespace jfd::integrations {
              !host.endsWith(QStringLiteral(".home.arpa"));
     }
   } // namespace
+
+  QString presenceText(const QString& text, int maxUnits) {
+    QString clipped = text.simplified();
+    // Discord counts characters; a UTF-16 limit holds for code points too.
+    while (clipped.size() > maxUnits) clipped.chop(clipped.back().isLowSurrogate() ? 2 : 1);
+    return clipped.trimmed();
+  }
+
+  bool presenceTextFits(const QString& text) {
+    return text.toUcs4().size() >= 2 && text.size() <= MaxText;
+  }
 
   QUrl publicPosterUrl(const QUrl& serverUrl, const QString& itemId, const QString& imageTag) {
     static const QRegularExpression identifier(QStringLiteral("^[A-Za-z0-9-]+$"));
@@ -90,7 +120,7 @@ namespace jfd::integrations {
     QList<PresenceLink> links;
     auto add = [&links](const QString& label, const QString& url) {
       const QUrl parsed(url);
-      if (links.size() < 2 && usableUrl(parsed)) links.append({label, parsed});
+      if (links.size() < 2 && usableUrl(parsed, MaxLinkUrl)) links.append({label, parsed});
     };
     if (kind == PresenceInfo::Kind::Music) {
       if (const QString album = id("MusicBrainzAlbum"); identifier.match(album).hasMatch())
@@ -107,7 +137,9 @@ namespace jfd::integrations {
       }
       return links;
     }
-    if (kind == PresenceInfo::Kind::LiveTv) return links;
+    if (kind == PresenceInfo::Kind::LiveTv || kind == PresenceInfo::Kind::Audiobook ||
+        kind == PresenceInfo::Kind::MusicVideo)
+      return links;
     const bool series = kind == PresenceInfo::Kind::Episode;
     if (const QString shikimori = id("Shikimori"); identifier.match(shikimori).hasMatch())
       add(QStringLiteral("Shikimori"), QStringLiteral("https://shikimori.one/animes/") + shikimori);
@@ -119,9 +151,13 @@ namespace jfd::integrations {
     return links;
   }
 
-  qint64 presenceStart(qint64 previousStart, qint64 positionMs, bool playing, qint64 nowSeconds) {
-    return !playing && previousStart > 0 ? previousStart
-                                         : std::max<qint64>(1, nowSeconds - std::max<qint64>(0, positionMs) / 1000);
+  qint64 presenceStart(qint64 previousStart, qint64 positionMs, bool playing, qint64 nowMs, double rate) {
+    if (!playing && previousStart > 0) return previousStart;
+    if (!(rate > 0)) rate = 1.0;
+    const double startMs = static_cast<double>(nowMs) - static_cast<double>(std::max<qint64>(0, positionMs)) / rate;
+    const qint64 start = std::max<qint64>(1, std::llround(startMs / 1000.0));
+    // Rounding and the position's own jitter move it by a second now and then.
+    return previousStart > 0 && std::abs(start - previousStart) <= 2 ? previousStart : start;
   }
 
   QString presenceLogoUrl() {
@@ -130,19 +166,26 @@ namespace jfd::integrations {
 
   QJsonObject buildActivity(const PresenceInfo& info, qint64 start, const PresenceStyle& style) {
     using Kind = PresenceInfo::Kind;
-    const bool episode = info.kind == Kind::Episode;
-    const bool music = info.kind == Kind::Music;
-    const bool live = info.kind == Kind::LiveTv;
+    const bool known = info.detailsKnown;
+    const bool episode = known && info.kind == Kind::Episode;
+    const bool music = known && info.kind == Kind::Music;
+    const bool audiobook = known && info.kind == Kind::Audiobook;
+    const bool musicVideo = known && info.kind == Kind::MusicVideo;
+    const bool live = known && info.kind == Kind::LiveTv;
+    const bool listens = known && listening(info.kind);
     const QString title = (episode && !info.seriesName.trimmed().isEmpty() ? info.seriesName : info.title).simplified();
     if (title.isEmpty()) return {};
 
-    const QString status = info.buffering ? QCoreApplication::translate("DiscordActivity", "Loading") : info.playing ? (music ? QCoreApplication::translate("DiscordActivity", "Listening") : QCoreApplication::translate("DiscordActivity", "Watching")) : QCoreApplication::translate("DiscordActivity", "Paused");
-    QStringList state;
+    const QString status = info.buffering ? QCoreApplication::translate("DiscordActivity", "Loading") : info.playing ? (listens ? QCoreApplication::translate("DiscordActivity", "Listening") : QCoreApplication::translate("DiscordActivity", "Watching")) : QCoreApplication::translate("DiscordActivity", "Paused");
+    QString head; // The main part of the second line, clipped first.
     QString details = title;
     QString largeText = title;
+    const QString kind = kindName(info);
     if (!style.showTitle) {
-      details = kindName(info.kind);
+      details = kind;
       largeText = QStringLiteral("Jellyfin Desktop");
+    } else if (!known) {
+      // Not known yet what it is: only the title.
     } else if (episode) {
       QStringList number;
       if (info.season) number << QStringLiteral("S%1").arg(*info.season, 2, 10, QLatin1Char('0'));
@@ -157,51 +200,67 @@ namespace jfd::integrations {
       // The episode's own name, unless it only repeats the series or the number.
       const QString name = info.title.simplified();
       if (!name.isEmpty() && name != title && !info.seriesName.isEmpty()) line << name;
-      state << line.join(QStringLiteral(" · "));
-      if (!info.genres.isEmpty()) largeText += QStringLiteral(" · ") + info.genres.mid(0, 2).join(QStringLiteral(", "));
-    } else if (music) {
+      head = line.join(Separator);
+      if (!info.genres.isEmpty()) largeText += Separator + info.genres.mid(0, 2).join(QStringLiteral(", "));
+    } else if (music || audiobook || musicVideo) {
       QStringList line;
       if (!info.artist.trimmed().isEmpty()) line << info.artist;
-      if (!info.album.trimmed().isEmpty()) line << info.album;
-      state << (line.isEmpty() ? QCoreApplication::translate("DiscordActivity", "Music") : line.join(QStringLiteral(" · ")));
-      if (!info.album.trimmed().isEmpty()) largeText = info.album;
+      if (!musicVideo && !info.album.trimmed().isEmpty()) line << info.album;
+      head = line.isEmpty() ? kind : line.join(Separator);
+      if (music && !info.album.trimmed().isEmpty()) largeText = info.album;
     } else if (live) {
-      state << (info.program.trimmed().isEmpty() ? QCoreApplication::translate("DiscordActivity", "Live") : info.program);
+      head = info.program.trimmed().isEmpty() ? QCoreApplication::translate("DiscordActivity", "Live") : info.program;
     } else {
-      state << (info.year > 0 ? QCoreApplication::translate("DiscordActivity", "Movie") + QStringLiteral(" · ") + QString::number(info.year) : QCoreApplication::translate("DiscordActivity", "Movie"));
+      head = info.year > 0 ? kind + Separator + QString::number(info.year) : kind;
       QStringList more;
       if (info.year > 0) largeText += QStringLiteral(" (%1)").arg(info.year);
       if (!info.genres.isEmpty()) more << info.genres.mid(0, 2).join(QStringLiteral(", "));
       if (info.rating && *info.rating > 0) more << QStringLiteral("★ %1").arg(*info.rating, 0, 'f', 1);
-      if (!more.isEmpty()) largeText += QStringLiteral(" · ") + more.join(QStringLiteral(" · "));
+      if (!more.isEmpty()) largeText += Separator + more.join(Separator);
     }
-    if (info.groupSize > 1 && !music) state << QCoreApplication::translate("DiscordActivity", "Watching together (%1)").arg(info.groupSize);
+    QStringList tail;
+    if (info.groupSize > 1 && !listens)
+      tail << QCoreApplication::translate("DiscordActivity", "Watching together (%1)").arg(info.groupSize);
     // Discord's timer cannot stop: when paused there is no timer, and the
     // position is in the text.
     const bool paused = !info.playing && !info.buffering;
-    if (!info.playing) state << (live ? status : status + QStringLiteral(" · ") + clockText(info.positionMs));
+    if (!info.playing) tail << (live ? status : status + Separator + clockText(info.positionMs));
+
+    // Discord rejects a details line under two characters ("M", "9").
+    details = presenceText(details);
+    if (!presenceTextFits(details)) details = presenceText(details + Separator + kind);
+    if (!presenceTextFits(details)) details = QStringLiteral("Jellyfin Desktop");
 
     QString image = Logo;
     if (style.showTitle) {
       if (usableUrl(info.externalPoster))
         image = encodedUrl(info.externalPoster);
-      else if (info.poster.isValid())
+      else if (usableUrl(info.poster))
         image = encodedUrl(info.poster);
     }
-    const QJsonObject assets{{QStringLiteral("large_image"), image},
-                             {QStringLiteral("large_text"), clipped(largeText)},
-                             {QStringLiteral("small_image"), Logo},
-                             {QStringLiteral("small_text"), QStringLiteral("Jellyfin Desktop · ") + status}};
-    QJsonObject activity{{QStringLiteral("type"), music ? 2 : 3},
-                         {QStringLiteral("details"), clipped(details)},
+    QJsonObject assets{{QStringLiteral("large_image"), image}};
+    largeText = presenceText(largeText);
+    if (presenceTextFits(largeText)) assets.insert(QStringLiteral("large_text"), largeText);
+    // With the app's icon as the picture, the same icon as a badge would
+    // only repeat it.
+    if (image != Logo) {
+      assets.insert(QStringLiteral("small_image"), Logo);
+      assets.insert(QStringLiteral("small_text"),
+                    presenceText(QStringLiteral("Jellyfin Desktop") + Separator + status));
+    }
+    QJsonObject activity{{QStringLiteral("type"), listens ? 2 : 3},
+                         {QStringLiteral("details"), details},
                          {QStringLiteral("assets"), assets},
                          {QStringLiteral("instance"), false}};
-    const QString stateText = clipped(state.join(QStringLiteral(" · ")));
-    if (!stateText.isEmpty()) activity.insert(QStringLiteral("state"), stateText);
+    const QString stateText = fitted(head, tail);
+    if (presenceTextFits(stateText)) activity.insert(QStringLiteral("state"), stateText);
     if (!paused) {
       QJsonObject timestamps{{QStringLiteral("start"), static_cast<double>(start)}};
-      if (info.durationMs >= 1000 && !live)
-        timestamps.insert(QStringLiteral("end"), static_cast<double>(start + info.durationMs / 1000));
+      const double rate = info.rate > 0 ? info.rate : 1.0;
+      if (info.durationMs >= 1000 && !live) {
+        const qint64 length = std::llround(static_cast<double>(info.durationMs) / 1000.0 / rate);
+        timestamps.insert(QStringLiteral("end"), static_cast<double>(start + length));
+      }
       activity.insert(QStringLiteral("timestamps"), timestamps);
     }
     if (style.showTitle) {
@@ -209,10 +268,9 @@ namespace jfd::integrations {
       activity.insert(QStringLiteral("status_display_type"), 2);
       QJsonArray buttons;
       for (const PresenceLink& link : info.links) {
-        if (buttons.size() == 2 || !usableUrl(link.url) || link.label.trimmed().isEmpty()) continue;
-        QString label = link.label.simplified();
+        if (buttons.size() == 2 || !usableUrl(link.url, MaxLinkUrl) || link.label.trimmed().isEmpty()) continue;
         // Discord's limit for a button's label.
-        while (label.toUtf8().size() > 32) label.chop(label.back().isLowSurrogate() ? 2 : 1);
+        const QString label = presenceText(link.label, MaxLabel);
         buttons.append(QJsonObject{{QStringLiteral("label"), label}, {QStringLiteral("url"), encodedUrl(link.url)}});
       }
       if (!buttons.isEmpty()) {

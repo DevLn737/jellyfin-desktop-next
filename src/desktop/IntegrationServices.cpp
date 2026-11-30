@@ -163,57 +163,14 @@ namespace jfd::desktop {
       privacy.series = settings.value(keys::DiscordSeries).toBool();
       privacy.music = settings.value(keys::DiscordMusic).toBool();
       privacy.liveTv = settings.value(keys::DiscordLiveTv).toBool();
+      privacy.audiobooks = settings.value(keys::DiscordAudiobooks).toBool();
+      privacy.videos = settings.value(keys::DiscordVideos).toBool();
       for (const QString& id :
            settings.value(keys::DiscordHiddenLibraries).toString().split(QLatin1Char(','), Qt::SkipEmptyParts))
         privacy.hiddenLibraries.insert(id.trimmed());
       return privacy;
     }
 
-    // Changes the details of the item that plays, if it still plays, and
-    // publishes them.
-    void amendDetails(IntegrationServices& integrations, const QString& item,
-                      const std::function<void(integrations::NowPlayingDetails&)>& change) {
-      if (!integrations.details || integrations.detailsItem != item) return;
-      change(*integrations.details);
-      integrations.bridge->setDetails(*integrations.details);
-    }
-
-    // What Discord needs beyond the item: its library (to hide it), its
-    // series' links, and a poster on a public host. Asked only while the
-    // card is on.
-    void fetchPresenceDetails(IntegrationServices& integrations, const settings::Settings& settings,
-                              api::JellyfinClient& client, const api::Item& item) {
-      if (!settings.value(integrations::keys::Discord).toBool()) return;
-      QObject* context = integrations.bridge.get();
-      const QString id = item.id;
-      client.ancestors(id, context, [&integrations, id](api::Result<api::ItemPage> result) {
-        if (!result) {
-          qCInfo(lcIntegrations) << "No library for the item that plays:" << result.error().message;
-          return;
-        }
-        QStringList ids;
-        for (const api::Item& folder : result->items) ids.append(folder.id);
-        amendDetails(integrations, id, [&ids](integrations::NowPlayingDetails& details) {
-          details.libraryIds = ids;
-          details.librariesKnown = true;
-        });
-      });
-      if (item.type == QLatin1String("Episode") && !item.seriesId.isEmpty())
-        client.item(item.seriesId, context, [&integrations, id](api::Result<api::Item> series) {
-          if (!series) return;
-          const auto links = integrations::presenceLinks(integrations::PresenceInfo::Kind::Episode, series->providerIds);
-          amendDetails(integrations, id, [&links](integrations::NowPlayingDetails& details) { details.links = links; });
-        });
-      if (item.type != QLatin1String("TvChannel") && settings.value(integrations::keys::DiscordPoster).toBool())
-        client.remoteImage(integrations::posterItemId(item), QStringLiteral("Primary"), context,
-                           [&integrations, id](api::Result<QUrl> poster) {
-                             if (!poster || poster->isEmpty()) return;
-                             const QUrl url = *poster;
-                             amendDetails(integrations, id, [&url](integrations::NowPlayingDetails& details) {
-                               details.externalPoster = url;
-                             });
-                           });
-    }
   } // namespace
 
   void installIntegrations(AppServices& services, QQmlEngine&) {
@@ -246,39 +203,38 @@ namespace jfd::desktop {
   }
 
   void refreshDetails(AppServices& services) {
-    if (!services.integrations || !services.integrations->details || !services.integrations->bridge) return;
-    IntegrationServices& integrations = *services.integrations;
-    if (integrations.completeDetails) integrations.completeDetails(*integrations.details);
-    integrations.bridge->setDetails(*integrations.details);
+    if (!services.integrations || !services.integrations->nowPlaying) return;
+    services.integrations->nowPlaying->refresh();
   }
 
   void connectIntegrations(AppServices& services, session::SessionHub& hub,
                            integrations::MediaSessionBridge::Post post, api::JellyfinClient& client) {
     IntegrationServices& integrations = *services.integrations;
     integrations.post = std::move(post);
-    const settings::Settings& settings = *services.settings;
-    integrations.subscription = hub.subscribe([&integrations, &client, &settings](const core::SessionSnapshot& snapshot) {
+    settings::Settings& settings = *services.settings;
+    integrations.nowPlaying = std::make_unique<integrations::NowPlayingTracker>(client, *integrations.bridge);
+    integrations.nowPlaying->complete = [&integrations](integrations::NowPlayingDetails& details) {
+      if (integrations.completeDetails) integrations.completeDetails(details);
+    };
+    auto followPresence = [&integrations, &settings] {
+      integrations.nowPlaying->setPresence(settings.value(integrations::keys::Discord).toBool(),
+                                           settings.value(integrations::keys::DiscordPoster).toBool());
+    };
+    followPresence();
+    // Turned on mid-play: what Discord needs is asked for the item that plays.
+    QObject::connect(&settings, &settings::Settings::valueChanged, integrations.nowPlaying.get(),
+                     [followPresence](const QString& key) {
+                       if (key == integrations::keys::Discord || key == integrations::keys::DiscordPoster)
+                         followPresence();
+                     });
+    integrations.subscription = hub.subscribe([&integrations](const core::SessionSnapshot& snapshot) {
       const bool busy = snapshot.group.has_value() ||
                         (snapshot.phase != core::PlaybackPhase::Idle && snapshot.phase != core::PlaybackPhase::Ended &&
                          snapshot.phase != core::PlaybackPhase::Failed);
       if (integrations.busy && !busy && integrations.offerWhenIdle && integrations.offerReadyUpdate)
         integrations.offerReadyUpdate();
       integrations.busy = busy;
-      const QString item = QString::fromStdString(snapshot.item.value());
-      if (!item.isEmpty() && item != integrations.detailsItem) {
-        integrations.detailsItem = item;
-        client.item(item, integrations.bridge.get(), [&integrations, &client, &settings](api::Result<api::Item> result) {
-          if (!result) {
-            qCInfo(lcIntegrations) << "No details for the item that plays:" << result.error().message;
-            return;
-          }
-          integrations::NowPlayingDetails details = integrations::nowPlayingDetails(*result, client);
-          if (integrations.completeDetails) integrations.completeDetails(details);
-          integrations.details = details;
-          integrations.bridge->setDetails(std::move(details));
-          fetchPresenceDetails(integrations, settings, client, *result);
-        });
-      }
+      integrations.nowPlaying->follow(QString::fromStdString(snapshot.item.value()));
       integrations.bridge->update(snapshot);
     });
   }

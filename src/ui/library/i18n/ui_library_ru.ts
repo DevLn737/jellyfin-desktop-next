@@ -152,6 +152,14 @@
         <translation>Телеканалы</translation>
     </message>
     <message>
+        <source>Audiobooks</source>
+        <translation>Аудиокниги</translation>
+    </message>
+    <message>
+        <source>Other videos (home videos, trailers, recordings)</source>
+        <translation>Другие видео (домашние, трейлеры, записи)</translation>
+    </message>
+    <message>
         <source>Libraries</source>
         <translation>Библиотеки</translation>
     </message>

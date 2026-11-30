@@ -142,6 +142,30 @@ TEST_CASE("Presence follows the phase and is removed when nothing plays") {
   CHECK_FALSE(presenceInfo(playing(PlaybackPhase::Failed), &details));
 }
 
+TEST_CASE("Presence without details says so; it carries the item, the speed and audiobooks as audio") {
+  SessionSnapshot snapshot = playing();
+  snapshot.effectiveRate = *jfd::core::PlaybackRate::effective(1.5);
+  auto info = presenceInfo(snapshot, nullptr);
+  REQUIRE(info);
+  CHECK_FALSE(info->detailsKnown);
+  CHECK(info->itemId == QStringLiteral("episode-1"));
+  CHECK(info->rate == doctest::Approx(1.5));
+  // Details for another item are not used.
+  NowPlayingDetails other = episode();
+  other.item = ItemId("episode-2");
+  CHECK_FALSE(presenceInfo(snapshot, &other)->detailsKnown);
+  const auto details = episode();
+  CHECK(presenceInfo(snapshot, &details)->detailsKnown);
+
+  NowPlayingDetails book;
+  book.item = snapshot.item;
+  book.kind = PresenceInfo::Kind::Audiobook;
+  book.artist = QStringLiteral("Author");
+  const auto state = mediaControlsState(snapshot, &book);
+  CHECK(state.kind == MediaControlsState::Kind::Music);
+  CHECK(state.artist == QStringLiteral("Author"));
+}
+
 TEST_CASE("Commands become session intents") {
   CHECK(std::holds_alternative<intent::Pause>(*commandInput(MediaCommand::PlayPause, PlaybackPhase::Playing)));
   CHECK(std::holds_alternative<intent::Play>(*commandInput(MediaCommand::PlayPause, PlaybackPhase::Paused)));

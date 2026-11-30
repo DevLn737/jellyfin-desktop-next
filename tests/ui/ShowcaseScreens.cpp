@@ -497,6 +497,9 @@ namespace {
     return {};
   }
 
+  // A collections view as well (the Discord page leaves it out).
+  bool withCollectionsView = false;
+
   test::HttpResponse handle(const test::HttpRequest& request) {
     const QString& path = request.path;
     if (path.contains(QLatin1String("/Images/"))) return image(path);
@@ -510,8 +513,10 @@ namespace {
                            {QStringLiteral("CollectionType"), type},
                            {QStringLiteral("ChildCount"), type == QLatin1String("movies") ? 7 : 3}};
       };
-      return page(QJsonArray{view(QStringLiteral("movies"), QStringLiteral("Фильмы"), QStringLiteral("movies")),
-                             view(QStringLiteral("tv"), QStringLiteral("Сериалы"), QStringLiteral("tvshows"))});
+      QJsonArray views{view(QStringLiteral("movies"), QStringLiteral("Фильмы"), QStringLiteral("movies")),
+                       view(QStringLiteral("tv"), QStringLiteral("Сериалы"), QStringLiteral("tvshows"))};
+      if (withCollectionsView) views.append(view(QStringLiteral("collections"), QStringLiteral("Коллекции"), QStringLiteral("boxsets")));
+      return page(views);
     }
     if (path == QLatin1String("/UserItems/Resume")) {
       return page(QJsonArray{episodeJson(*titleById(QStringLiteral("s1")), 1, 3), titleJson(*titleById(QStringLiteral("m1")))});
@@ -1079,11 +1084,27 @@ TEST_CASE("Discord: what to show, by kind and by library") {
   waitFor([] { return false; }, 400);
   show.screenshot(QStringLiteral("settings-1600-discord"));
 
+  // A collection only points at items in other libraries: no switch.
+  withCollectionsView = true;
+  show.screens->home().reload();
+  REQUIRE(waitFor([&] { return show.screens->home().libraries()->count() == 3; }, Timeout));
+  withCollectionsView = false;
+  // What is stored is read back.
+  REQUIRE(show.settings().setValue(integrations::keys::DiscordHiddenLibraries, QStringLiteral("tv")));
+
   REQUIRE(show.navigator->navigate(QStringLiteral("discordPrivacy")));
   REQUIRE(waitFor([&] { return show.item("discordLibrary_movies_switch") != nullptr; }, Timeout));
   CHECK(show.item("discordKind_discordMusic_switch")->property("checked").toBool());
+  CHECK(show.item("discordKind_discordAudiobooks_switch")->property("checked").toBool());
+  CHECK(show.item("discordKind_discordVideos_switch")->property("checked").toBool());
   CHECK(show.item("discordLibrary_movies_switch")->property("checked").toBool());
+  CHECK_FALSE(show.item("discordLibrary_tv_switch")->property("checked").toBool());
+  QQuickItem* collections = show.item("discordLibrary_collections");
+  REQUIRE(collections != nullptr);
+  CHECK_FALSE(collections->isVisible());
+  CHECK(show.item("discordLibrary_movies")->isVisible());
   show.screenshot(QStringLiteral("discord-privacy-1600"));
+  REQUIRE(show.settings().setValue(integrations::keys::DiscordHiddenLibraries, QString()));
 
   // Switching a library off stores its id; switching a kind off stores false.
   QMetaObject::invokeMethod(show.item("discordLibrary_movies_switch"), "toggle");

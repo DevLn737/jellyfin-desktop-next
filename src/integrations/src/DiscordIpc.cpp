@@ -7,6 +7,13 @@
 #include <QUuid>
 #include <QtEndian>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 namespace jfd::integrations {
 
   namespace {
@@ -23,12 +30,16 @@ namespace jfd::integrations {
 #ifdef Q_OS_WIN
     for (int i = 0; i < 10; ++i) endpoints << QStringLiteral("discord-ipc-%1").arg(i);
 #else
-    // The desktop app, its Flatpak and Snap builds; then the temporary directories.
+    // The desktop app, its Flatpak (also Canary and PTB) and Snap builds,
+    // Vesktop's Flatpak; then the temporary directories.
     QStringList directories;
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
     if (!runtime.isEmpty())
       directories << runtime << runtime + QStringLiteral("/app/com.discordapp.Discord")
-                  << runtime + QStringLiteral("/snap.discord");
+                  << runtime + QStringLiteral("/app/com.discordapp.DiscordCanary")
+                  << runtime + QStringLiteral("/app/com.discordapp.DiscordPtb")
+                  << runtime + QStringLiteral("/snap.discord")
+                  << runtime + QStringLiteral("/.flatpak/dev.vencord.Vesktop/xdg-run");
     for (const char* variable : {"TMPDIR", "TMP", "TEMP"}) {
       const QString value = qEnvironmentVariable(variable);
       if (!value.isEmpty()) directories << value;
@@ -91,14 +102,26 @@ namespace jfd::integrations {
     m_input.clear();
     m_pendingNonce.clear();
     m_hasAcknowledged = false;
+    m_hasRejected = false;
     m_lastWrite.invalidate();
   }
 
   void DiscordIpc::connectNext() {
     if (!m_enabled || m_endpoints.isEmpty()) return;
-    m_timeout.start(5000);
     const QString endpoint = m_endpoints.at(m_endpointIndex);
     m_endpointIndex = (m_endpointIndex + 1) % m_endpoints.size();
+#ifdef Q_OS_WIN
+    // Qt waits up to five seconds, on this (the GUI) thread, when every
+    // instance of the pipe is busy. Ask without waiting first: a missing
+    // pipe fails at once, a busy one after a millisecond.
+    const QString pipe =
+        endpoint.startsWith(QStringLiteral("\\\\")) ? endpoint : QStringLiteral("\\\\.\\pipe\\") + endpoint;
+    if (!WaitNamedPipeW(reinterpret_cast<LPCWSTR>(pipe.utf16()), 1)) {
+      reconnect(m_endpointIndex == 0 ? RetryAfterAllMs : RetryNextMs);
+      return;
+    }
+#endif
+    m_timeout.start(5000);
     m_socket.connectToServer(endpoint, QIODevice::ReadWrite);
   }
 
@@ -136,14 +159,17 @@ namespace jfd::integrations {
   }
 
   void DiscordIpc::sendActivity() {
-    if (!m_ready || !m_pendingNonce.isEmpty() || (m_hasAcknowledged && m_activity == m_acknowledged)) return;
+    // What Discord rejected is not sent again until it changes; the card
+    // is cleared instead, so it does not keep showing the previous item.
+    const QJsonObject wanted = m_hasRejected && m_activity == m_rejected ? QJsonObject() : m_activity;
+    if (!m_ready || !m_pendingNonce.isEmpty() || (m_hasAcknowledged && wanted == m_acknowledged)) return;
     // Coalesce rapid seeks and SyncPlay corrections. Clearing is never delayed.
-    if (!m_activity.isEmpty() && m_lastWrite.isValid() && m_lastWrite.elapsed() < CoalesceMs) {
+    if (!wanted.isEmpty() && m_lastWrite.isValid() && m_lastWrite.elapsed() < CoalesceMs) {
       m_update.start(static_cast<int>(CoalesceMs - m_lastWrite.elapsed()));
       return;
     }
     m_update.stop();
-    m_sent = m_activity;
+    m_sent = wanted;
     m_pendingNonce = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const QJsonValue activity = m_sent.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(m_sent);
     const QJsonObject arguments{{QStringLiteral("pid"), static_cast<double>(QCoreApplication::applicationPid())},
@@ -189,20 +215,30 @@ namespace jfd::integrations {
         return;
       }
       const QJsonObject message = document.object();
+      const bool answersPending =
+          !m_pendingNonce.isEmpty() && message.value(QStringLiteral("nonce")).toString() == m_pendingNonce;
       if (message.value(QStringLiteral("evt")).toString() == QStringLiteral("ERROR")) {
         // Error text can echo the activity; log only the code.
         qWarning("Discord rejected an activity update (code %d)",
                  message.value(QStringLiteral("data")).toObject().value(QStringLiteral("code")).toInt());
-        reconnect(30000);
-        return;
+        if (!answersPending || m_sent.isEmpty()) {
+          reconnect(30000);
+          return;
+        }
+        // This activity is refused; the connection is fine.
+        m_timeout.stop();
+        m_pendingNonce.clear();
+        m_rejected = m_sent;
+        m_hasRejected = true;
+        sendActivity();
+        continue;
       }
       if (!m_ready && message.value(QStringLiteral("cmd")).toString() == QStringLiteral("DISPATCH") &&
           message.value(QStringLiteral("evt")).toString() == QStringLiteral("READY")) {
         m_timeout.stop();
         m_ready = true;
         sendActivity();
-      } else if (!m_pendingNonce.isEmpty() &&
-                 message.value(QStringLiteral("nonce")).toString() == m_pendingNonce) {
+      } else if (answersPending) {
         m_timeout.stop();
         m_pendingNonce.clear();
         m_acknowledged = m_sent;

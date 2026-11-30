@@ -36,7 +36,7 @@ namespace jfd::integrations {
     hidden.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Hide from Discord for now");
     hidden.description = QT_TRANSLATE_NOOP(
         "IntegrationsSettings",
-        "Nothing is shown until you turn this off. The player's settings menu has the same switch.");
+        "Nothing is shown until you turn this off.");
     section.settings.append(hidden);
 
     settings::SettingDescriptor detail;
@@ -55,6 +55,8 @@ namespace jfd::integrations {
         {keys::DiscordSeries, QT_TRANSLATE_NOOP("IntegrationsSettings", "Show series in Discord")},
         {keys::DiscordMusic, QT_TRANSLATE_NOOP("IntegrationsSettings", "Show music in Discord")},
         {keys::DiscordLiveTv, QT_TRANSLATE_NOOP("IntegrationsSettings", "Show TV channels in Discord")},
+        {keys::DiscordAudiobooks, QT_TRANSLATE_NOOP("IntegrationsSettings", "Show audiobooks in Discord")},
+        {keys::DiscordVideos, QT_TRANSLATE_NOOP("IntegrationsSettings", "Show other videos in Discord")},
     };
     for (const auto& [kind, label] : kinds) {
       settings::SettingDescriptor shown;
@@ -78,7 +80,8 @@ namespace jfd::integrations {
     choose.type = settings::SettingType::Action;
     choose.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Choose what to show in Discord");
     choose.description = QT_TRANSLATE_NOOP(
-        "IntegrationsSettings", "Movies, series, music and TV, and libraries that are never shown.");
+        "IntegrationsSettings",
+        "Movies, series, music, TV, audiobooks and other videos, and libraries that are never shown.");
     section.settings.append(choose);
 
     settings::SettingDescriptor poster;

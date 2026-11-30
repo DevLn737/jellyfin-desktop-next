@@ -66,8 +66,10 @@ namespace jfd::library {
       FeaturedReasonRole,
       // An episode's number in its season; empty for other items.
       IndexNumberRole,
+      // A library's kind ("movies", "tvshows", "boxsets", "livetv", ...).
+      CollectionTypeRole,
       // Models that add roles of their own start after this one.
-      LastRole = IndexNumberRole,
+      LastRole = CollectionTypeRole,
     };
     Q_ENUM(Role)
 

@@ -49,6 +49,7 @@ namespace jfd::integrations {
 
   platform::MediaControlsState mediaControlsState(const core::SessionSnapshot& snapshot,
                                                   const NowPlayingDetails* details) {
+    if (details && details->item != snapshot.item) details = nullptr;
     platform::MediaControlsState state;
     if (!active(snapshot.phase) || snapshot.title.empty()) return state;
 
@@ -67,7 +68,7 @@ namespace jfd::integrations {
       state.artUrl = details->artUrl;
       if (details->kind == PresenceInfo::Kind::Episode)
         state.subtitle = episodeLine(*details);
-      else if (details->kind == PresenceInfo::Kind::Music) {
+      else if (details->kind == PresenceInfo::Kind::Music || details->kind == PresenceInfo::Kind::Audiobook) {
         state.kind = platform::MediaControlsState::Kind::Music;
         state.subtitle = details->artist;
         state.artist = details->artist;
@@ -83,9 +84,13 @@ namespace jfd::integrations {
 
   std::optional<PresenceInfo> presenceInfo(const core::SessionSnapshot& snapshot,
                                            const NowPlayingDetails* details) {
+    if (details && details->item != snapshot.item) details = nullptr;
     if (!active(snapshot.phase) || snapshot.title.empty()) return std::nullopt;
     PresenceInfo info;
     info.title = QString::fromStdString(snapshot.title);
+    info.itemId = QString::fromStdString(snapshot.item.value());
+    info.detailsKnown = details != nullptr;
+    info.rate = snapshot.effectiveRate.value();
     info.positionMs = snapshot.position.milliseconds();
     info.durationMs = snapshot.duration ? snapshot.duration->milliseconds() : 0;
     info.playing = snapshot.phase == PlaybackPhase::Playing;
@@ -152,7 +157,13 @@ namespace jfd::integrations {
 
   void MediaSessionBridge::setPresence(DiscordPresence* presence) {
     m_presence = presence;
-    if (m_presence) m_presence->update(presenceInfo(m_snapshot, currentDetails()));
+    publishPresence();
+  }
+
+  void MediaSessionBridge::publishPresence() {
+    // At the end of a file the next one in the queue may follow at once.
+    if (m_presence)
+      m_presence->update(presenceInfo(m_snapshot, currentDetails()), m_snapshot.phase == PlaybackPhase::Ended);
   }
 
   void MediaSessionBridge::setSleepInhibitor(platform::SleepInhibitor* inhibitor) {
@@ -164,13 +175,13 @@ namespace jfd::integrations {
   void MediaSessionBridge::setDetails(NowPlayingDetails details) {
     m_details = std::move(details);
     publish();
-    if (m_presence) m_presence->update(presenceInfo(m_snapshot, currentDetails()));
+    publishPresence();
   }
 
   void MediaSessionBridge::update(const core::SessionSnapshot& snapshot) {
     m_snapshot = snapshot;
     publish();
-    if (m_presence) m_presence->update(presenceInfo(m_snapshot, currentDetails()));
+    publishPresence();
   }
 
   const NowPlayingDetails* MediaSessionBridge::currentDetails() const {
@@ -188,7 +199,8 @@ namespace jfd::integrations {
     const bool awake = keepsDisplayAwake(m_snapshot);
     // Music keeps the system from sleeping but lets the screen go dark.
     const auto* details = currentDetails();
-    const bool music = details && details->kind == PresenceInfo::Kind::Music;
+    const bool music = details && (details->kind == PresenceInfo::Kind::Music ||
+                                   details->kind == PresenceInfo::Kind::Audiobook);
     if (m_inhibitor && (awake != m_lastAwake || music != m_lastMusic)) {
       m_lastAwake = awake;
       m_lastMusic = music;

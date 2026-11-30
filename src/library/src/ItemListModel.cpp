@@ -114,6 +114,8 @@ namespace jfd::library {
       return (item.type == QLatin1String("Episode") || item.type == QLatin1String("Season")) && item.indexNumber
                  ? QVariant(*item.indexNumber)
                  : QVariant();
+    case CollectionTypeRole:
+      return item.collectionType;
     default:
       return {};
     }
@@ -148,7 +150,8 @@ namespace jfd::library {
             {LogoUrlRole, "logoUrl"},
             {ChildCountRole, "childCount"},
             {FeaturedReasonRole, "featuredReason"},
-            {IndexNumberRole, "indexNumber"}};
+            {IndexNumberRole, "indexNumber"},
+            {CollectionTypeRole, "collectionType"}};
   }
 
   const ItemListModel::Entry* ItemListModel::entry(int row) const {

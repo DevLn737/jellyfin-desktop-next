@@ -25,6 +25,9 @@ namespace jfd::integrations {
     inline constexpr QLatin1String DiscordSeries{"integrations/discordSeries"};
     inline constexpr QLatin1String DiscordMusic{"integrations/discordMusic"};
     inline constexpr QLatin1String DiscordLiveTv{"integrations/discordLiveTv"};
+    inline constexpr QLatin1String DiscordAudiobooks{"integrations/discordAudiobooks"};
+    // Home videos, trailers and recordings.
+    inline constexpr QLatin1String DiscordVideos{"integrations/discordVideos"};
     // Ids of the libraries never shown, separated by commas (hidden; set
     // on that page).
     inline constexpr QLatin1String DiscordHiddenLibraries{"integrations/discordHiddenLibraries"};

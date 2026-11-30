@@ -4,6 +4,7 @@
 #include <jfd/api/ServerTime.h>
 #include <jfd/api/ServerVersion.h>
 
+#include <QDateTime>
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -209,8 +210,10 @@ namespace jfd::api {
     // IDs in other databases ("Imdb", "Tmdb", "MusicBrainzAlbum", ...); the
     // single-item request carries them.
     QHash<QString, QString> providerIds;
-    // A live TV channel: what is on now (the single-item request).
+    // A live TV channel: what is on now (the single-item request), and
+    // when it ends (invalid when the guide does not say).
     QString currentProgramName;
+    QDateTime currentProgramEnd;
   };
 
   struct ItemPage {
