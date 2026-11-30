@@ -47,6 +47,11 @@ namespace jfd::integrations {
     // the server found one; and the links for friends.
     QUrl externalPoster;
     QList<PresenceLink> links;
+    // Discord: the item's segments (asked for while Discord is on) and
+    // chapters, and for an episode the number of episodes in its season.
+    QList<PresencePart> segments;
+    QList<PresencePart> chapters;
+    int seasonEpisodeCount = 0;
     // The item's library and the folders above it (Items/{id}/Ancestors).
     QStringList libraryIds;
     bool librariesKnown = false;

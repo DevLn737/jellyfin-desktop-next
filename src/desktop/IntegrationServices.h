@@ -69,6 +69,12 @@ namespace jfd::desktop {
   // Creates the services and follows the Discord setting.
   void installIntegrations(AppServices& services, QQmlEngine& engine);
 
+  // A link the app was opened with (jellyfin-desktop-next://join?...,
+  // from the Discord card's "Join" button) among the arguments: joins that
+  // room when signed in to its server (waiting for a saved session to sign
+  // in), or says why not. False when there is no such link.
+  bool openJoinLink(AppServices& services, QQuickWindow& window, const QStringList& arguments);
+
   // Publishes the details of the item that plays again, after
   // completeDetails would give other answers (the music queue changed).
   void refreshDetails(AppServices& services);

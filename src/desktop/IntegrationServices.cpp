@@ -2,10 +2,13 @@
 
 #include "AppServices.h"
 
+#include <jfd/account/Account.h>
+#include <jfd/account/SignIn.h>
 #include <jfd/api/JellyfinClient.h>
 #include <jfd/integrations/IntegrationsSettings.h>
 #include <jfd/integrations/NowPlayingItem.h>
 #include <jfd/integrations/ReleaseSignature.h>
+#include <jfd/session/GroupModel.h>
 #include <jfd/ui/Navigator.h>
 
 #include <QCoreApplication>
@@ -15,6 +18,8 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 
+#include <memory>
+#include <optional>
 #include <type_traits>
 #include <utility>
 
@@ -191,15 +196,75 @@ namespace jfd::desktop {
     settings::Settings& settings = *services.settings;
     integrations.presence.setShowPoster(settings.value(integrations::keys::DiscordPoster).toBool());
     integrations.presence.setPrivacy(presencePrivacy(settings));
+    const auto links = [&settings] {
+      return QStringList{settings.value(integrations::keys::DiscordLink1).toString(),
+                         settings.value(integrations::keys::DiscordLink2).toString()};
+    };
+    integrations.presence.setLinks(links());
+    // The server's id goes on the "Join" button; it changes with signing in.
+    const auto join = [&services, &settings, &integrations] {
+      const QString server = services.account ? services.account->signIn().serverId() : QString();
+      integrations.presence.setJoinButton(settings.value(integrations::keys::DiscordJoinButton).toBool(), server);
+    };
+    join();
+    if (services.account)
+      QObject::connect(&services.account->signIn(), &account::SignIn::serverChanged, &integrations.presence, join);
     integrations.presence.configure(settings.value(integrations::keys::Discord).toBool());
     QObject::connect(&settings, &settings::Settings::valueChanged, &integrations.presence,
-                     [&integrations, &settings](const QString& key, const QVariant& value) {
+                     [&integrations, &settings, links, join](const QString& key, const QVariant& value) {
                        if (key == integrations::keys::Discord) integrations.presence.configure(value.toBool());
                        if (key == integrations::keys::DiscordPoster)
                          integrations.presence.setShowPoster(value.toBool());
+                       if (key == integrations::keys::DiscordLink1 || key == integrations::keys::DiscordLink2)
+                         integrations.presence.setLinks(links());
+                       if (key == integrations::keys::DiscordJoinButton) join();
                        if (key.startsWith(QLatin1String("integrations/discord")))
                          integrations.presence.setPrivacy(presencePrivacy(settings));
                      });
+  }
+
+  bool openJoinLink(AppServices& services, QQuickWindow& window, const QStringList& arguments) {
+    std::optional<integrations::JoinLink> link;
+    for (const QString& argument : arguments)
+      if ((link = integrations::parseJoinLink(argument))) break;
+    if (!link) return false;
+    if (!services.account || !services.group) return true;
+    account::SignIn& signIn = services.account->signIn();
+    const auto join = [&services, &window, link = *link] {
+      const account::SignIn& session = services.account->signIn();
+      if (session.step() != account::SignIn::Step::SignedIn) {
+        callShell(window, "showError",
+                  QCoreApplication::translate("Integrations", "Sign in to the room's server, then open the link again."));
+        return;
+      }
+      // Ids come with and without dashes.
+      const auto plain = [](QString id) { return id.remove(QLatin1Char('-')).toLower(); };
+      if (plain(session.serverId()) != plain(link.serverId)) {
+        callShell(window, "showError",
+                  QCoreApplication::translate(
+                      "Integrations", "This room is on another server. Sign in to that server to join it."));
+        return;
+      }
+      qCInfo(lcIntegrations) << "Joining a room from a link";
+      services.group->joinGroup(link.groupId);
+      if (services.navigator != nullptr) services.navigator->navigate(QStringLiteral("group"));
+    };
+    if (signIn.step() == account::SignIn::Step::Restoring || signIn.step() == account::SignIn::Step::CheckingServer ||
+        signIn.step() == account::SignIn::Step::SigningIn) {
+      // Opened with the link: join once the saved session has signed in.
+      auto connection = std::make_shared<QMetaObject::Connection>();
+      *connection = QObject::connect(&signIn, &account::SignIn::stepChanged, &window, [&signIn, join, connection] {
+        const auto step = signIn.step();
+        if (step == account::SignIn::Step::Restoring || step == account::SignIn::Step::CheckingServer ||
+            step == account::SignIn::Step::SigningIn)
+          return;
+        QObject::disconnect(*connection);
+        join();
+      });
+      return true;
+    }
+    join();
+    return true;
   }
 
   void refreshDetails(AppServices& services) {

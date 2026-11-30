@@ -111,6 +111,12 @@ TEST_CASE("Discord shows everything until the user hides something") {
                                    keys::DiscordAudiobooks, keys::DiscordVideos})
     CHECK(settings.value(kind) == QVariant(true));
   CHECK(settings.value(keys::DiscordHiddenLibraries).toString().isEmpty());
+  // Links as before; "Join" only when chosen.
+  CHECK(settings.value(keys::DiscordLink1) == QVariant(QStringLiteral("auto")));
+  CHECK(settings.value(keys::DiscordLink2) == QVariant(QStringLiteral("auto")));
+  CHECK(settings.value(keys::DiscordJoinButton) == QVariant(false));
+  CHECK(settings.setValue(keys::DiscordLink1, QStringLiteral("letterboxd")));
+  CHECK_FALSE(settings.setValue(keys::DiscordLink1, QStringLiteral("myspace")));
   CHECK(settings.setValue(keys::DiscordDetail, QStringLiteral("kind")));
   CHECK(settings.setValue(keys::DiscordHiddenLibraries, QStringLiteral("a,b")));
 }
@@ -126,8 +132,10 @@ TEST_CASE("A movie's links come from its ids; a channel shows what is on") {
   movie.communityRating = 8.1;
   movie.providerIds = {{QStringLiteral("Imdb"), QStringLiteral("tt0111161")}};
   auto details = nowPlayingDetails(movie, client);
-  REQUIRE(details.links.size() == 1);
+  // IMDb, and Letterboxd and Trakt by the IMDb id.
+  REQUIRE(details.links.size() == 3);
   CHECK(details.links[0].label == QStringLiteral("IMDb"));
+  CHECK(details.links[1].provider == QStringLiteral("letterboxd"));
   CHECK(details.genres == QStringList{QStringLiteral("Drama")});
   CHECK(details.rating == 8.1);
   CHECK(posterItemId(movie) == QStringLiteral("movie1"));
@@ -172,6 +180,11 @@ TEST_CASE("Audiobooks, music videos and other videos get their own kind") {
     item.type = QString::fromLatin1(type);
     CHECK_MESSAGE(nowPlayingDetails(item, client).kind == PresenceInfo::Kind::Video, type);
   }
+  item.type = QStringLiteral("Movie");
+  item.chapters = {{0, QStringLiteral("Prologue"), {}}, {1'200'000'000, QStringLiteral("Arrival"), {}}};
+  details = nowPlayingDetails(item, client);
+  REQUIRE(details.chapters.size() == 2);
+  CHECK(details.chapters[1] == PresencePart{120'000, 0, {}, QStringLiteral("Arrival")});
   item.type = QStringLiteral("TvChannel");
   item.currentProgramEnd = QDateTime::fromMSecsSinceEpoch(1'800'000'000'000).toUTC();
   CHECK(nowPlayingDetails(item, client).programEnd == item.currentProgramEnd);

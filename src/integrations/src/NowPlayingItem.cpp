@@ -66,6 +66,9 @@ namespace jfd::integrations {
       details.programEnd = item.currentProgramEnd;
     }
 
+    for (const api::ItemChapter& chapter : item.chapters)
+      details.chapters.append({chapter.startTicks / 10'000, 0, QString(), chapter.name});
+
     // An episode's links are its series'; the app fills them in later.
     if (details.kind != PresenceInfo::Kind::Episode)
       details.links = presenceLinks(details.kind, item.providerIds, details.artist, item.name);
@@ -178,6 +181,23 @@ namespace jfd::integrations {
           if (!series) return;
           const auto links = presenceLinks(PresenceInfo::Kind::Episode, series->providerIds);
           amend(id, [&links](NowPlayingDetails& details) { details.links = links; });
+        });
+      // "Episode 5 of 12": the season's number of episodes.
+      if (item.type == QLatin1String("Episode") && !item.seasonId.isEmpty())
+        m_client.item(item.seasonId, this, [this, id](api::Result<api::Item> season) {
+          if (!season || !season->childCount || *season->childCount <= 0) return;
+          const int count = *season->childCount;
+          amend(id, [count](NowPlayingDetails& details) { details.seasonEpisodeCount = count; });
+        });
+      // The opening, the credits: named on the card while they play.
+      if (item.type != QLatin1String("TvChannel"))
+        m_client.mediaSegments(id, this, [this, id](api::Result<QList<api::MediaSegment>> result) {
+          if (!result) return;
+          QList<PresencePart> segments;
+          for (const api::MediaSegment& segment : *result)
+            if (segment.endTicks > segment.startTicks)
+              segments.append({segment.startTicks / 10'000, segment.endTicks / 10'000, segment.type, QString()});
+          amend(id, [&segments](NowPlayingDetails& details) { details.segments = segments; });
         });
     }
     if (m_poster && !m_posterAsked && item.type != QLatin1String("TvChannel")) {

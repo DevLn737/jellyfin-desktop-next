@@ -61,6 +61,9 @@ Assert (Test-Path -LiteralPath (Join-Path $installFolder 'licenses\libmpv-window
 Assert (Test-Path -LiteralPath $startMenu) 'Start menu shortcut'
 Assert (Test-Path -LiteralPath $desktop) 'desktop shortcut'
 Assert ((Get-ItemProperty -Path $registryKey -Name InstallFolder).InstallFolder.TrimEnd('\') -eq $installFolder) 'install folder remembered'
+$protocolKey = 'HKCU:\Software\Classes\jellyfin-desktop-next'
+Assert ($null -ne (Get-ItemProperty -Path $protocolKey -Name 'URL Protocol' -ErrorAction SilentlyContinue)) 'join link scheme registered'
+Assert ((Get-ItemProperty -Path "$protocolKey\shell\open\command").'(default)' -eq "`"$exe`" `"%1`"") 'join link opens the installed app'
 # Per-user: nothing under Program Files.
 Assert (-not (Test-Path -LiteralPath (Join-Path $env:ProgramFiles $ProductName))) 'nothing in Program Files'
 
@@ -98,6 +101,7 @@ Assert (-not (Test-Path -LiteralPath $installFolder)) 'install folder removed'
 Assert (-not (Test-Path -LiteralPath $startMenu)) 'Start menu shortcut removed'
 Assert (-not (Test-Path -LiteralPath $desktop)) 'desktop shortcut removed'
 Assert (-not (Test-Path -LiteralPath $registryKey)) 'registry key removed'
+Assert (-not (Test-Path -LiteralPath $protocolKey)) 'join link scheme removed'
 Assert (Test-Path -LiteralPath (Join-Path $localProfile 'settings.ini')) 'profile kept without REMOVEPROFILE'
 
 # With REMOVEPROFILE=1 the profile goes too.

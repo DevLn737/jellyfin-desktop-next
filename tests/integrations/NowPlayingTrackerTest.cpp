@@ -86,8 +86,19 @@ TEST_CASE("What Discord needs is asked for only while it is on, also when turned
     if (request.path == QStringLiteral("/Items/episode1")) {
       QJsonObject episode = item(QStringLiteral("episode1"), QStringLiteral("Episode"), QStringLiteral("Pilot"));
       episode.insert(QStringLiteral("SeriesId"), QStringLiteral("series1"));
+      episode.insert(QStringLiteral("SeasonId"), QStringLiteral("season1"));
       return {200, json(episode)};
     }
+    if (request.path == QStringLiteral("/Items/season1")) {
+      QJsonObject season = item(QStringLiteral("season1"), QStringLiteral("Season"), QStringLiteral("Season 1"));
+      season.insert(QStringLiteral("ChildCount"), 12);
+      return {200, json(season)};
+    }
+    if (request.path == QStringLiteral("/MediaSegments/episode1"))
+      return {200, json(QJsonObject{{QStringLiteral("Items"),
+                                     QJsonArray{QJsonObject{{QStringLiteral("Type"), QStringLiteral("Intro")},
+                                                            {QStringLiteral("StartTicks"), 0},
+                                                            {QStringLiteral("EndTicks"), 900'000'000}}}}})};
     if (request.path == QStringLiteral("/Items/series1")) {
       QJsonObject series = item(QStringLiteral("series1"), QStringLiteral("Series"), QStringLiteral("Show"));
       series.insert(QStringLiteral("ProviderIds"), QJsonObject{{QStringLiteral("Imdb"), QStringLiteral("tt0903747")}});
@@ -105,12 +116,17 @@ TEST_CASE("What Discord needs is asked for only while it is on, also when turned
   REQUIRE(waitFor([&] { return f.hasDetailsFor("episode1"); }));
   pause(100);
   CHECK(count(f.server, QStringLiteral("/Items/episode1/Ancestors")) == 0);
+  CHECK(count(f.server, QStringLiteral("/MediaSegments/episode1")) == 0);
+  CHECK(count(f.server, QStringLiteral("/Items/season1")) == 0);
   CHECK_FALSE(f.tracker.details()->librariesKnown);
 
   f.tracker.setPresence(true, false);
   REQUIRE(waitFor([&] { return f.tracker.details()->librariesKnown && !f.tracker.details()->links.isEmpty(); }));
   CHECK(f.tracker.details()->libraryIds == QStringList{QStringLiteral("shows")});
   CHECK(f.tracker.details()->links[0].label == QStringLiteral("IMDb"));
+  // The season's size and the segments, for the card.
+  REQUIRE(waitFor([&] { return f.tracker.details()->seasonEpisodeCount == 12 && !f.tracker.details()->segments.isEmpty(); }));
+  CHECK(f.tracker.details()->segments[0] == PresencePart{0, 90'000, QStringLiteral("Intro"), {}});
   CHECK(count(f.server, QStringLiteral("/Items/series1/RemoteImages")) == 0);
 
   f.tracker.setPresence(true, true);

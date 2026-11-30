@@ -9,5 +9,6 @@ Icon=jellyfin-desktop-next
 Terminal=false
 Categories=AudioVideo;Video;Player;TV;
 Keywords=jellyfin;media;video;syncplay;
+MimeType=x-scheme-handler/jellyfin-desktop-next;
 StartupWMClass=jellyfin-desktop
 SingleMainWindow=true

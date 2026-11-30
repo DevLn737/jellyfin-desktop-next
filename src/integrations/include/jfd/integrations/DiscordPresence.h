@@ -57,6 +57,10 @@ namespace jfd::integrations {
     // (keys::DiscordPoster); off, the card shows the app's icon.
     void setShowPoster(bool show);
     void setPrivacy(const PresencePrivacy& privacy);
+    // The two link buttons (PresenceStyle::links).
+    void setLinks(const QStringList& choices);
+    // "Join" for the room (opt-in) and the server the user is signed in to.
+    void setJoinButton(bool enabled, const QString& serverId);
     // nullopt: nothing plays; the card is removed. keepBriefly: the item
     // ended and the next one may follow (a queue): the card stays for
     // EndedGraceMs, so it does not blink off between tracks.
@@ -85,6 +89,7 @@ namespace jfd::integrations {
     qint64 m_start = 0;
     bool m_showPoster = false;
     PresencePrivacy m_privacy;
+    PresenceStyle m_style;
     qint64 m_pausedSince = 0;  // Milliseconds since the epoch; 0 while it plays.
     qint64 m_unknownSince = 0; // Since when the item plays without details; 0 when known.
     std::function<qint64()> m_now = [] { return QDateTime::currentMSecsSinceEpoch(); };

@@ -31,6 +31,12 @@ namespace jfd::integrations {
     // Ids of the libraries never shown, separated by commas (hidden; set
     // on that page).
     inline constexpr QLatin1String DiscordHiddenLibraries{"integrations/discordHiddenLibraries"};
+    // The two link buttons: "auto", "none" or a provider (linkProviders()).
+    inline constexpr QLatin1String DiscordLink1{"integrations/discordLink1"};
+    inline constexpr QLatin1String DiscordLink2{"integrations/discordLink2"};
+    // "Join" on the card in a SyncPlay room (off by default): the link
+    // carries the server's id and the room's id, not its address.
+    inline constexpr QLatin1String DiscordJoinButton{"integrations/discordJoinButton"};
     // Action: opens the "What to show in Discord" page.
     inline constexpr QLatin1String DiscordChoose{"integrations/discordChoose"};
     // Ask GitHub for a newer release at startup; download and verify it, and

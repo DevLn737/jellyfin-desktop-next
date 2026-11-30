@@ -326,6 +326,14 @@
         <translation>Не удалось установить обновление.</translation>
     </message>
     <message>
+        <source>Sign in to the room&apos;s server, then open the link again.</source>
+        <translation>Войдите на сервер этой комнаты и откройте ссылку ещё раз.</translation>
+    </message>
+    <message>
+        <source>This room is on another server. Sign in to that server to join it.</source>
+        <translation>Эта комната на другом сервере. Чтобы войти в неё, войдите на тот сервер.</translation>
+    </message>
+    <message>
         <source>Version %1 is available. It is downloading; when it is ready, you can restart and update.</source>
         <translation>Вышла версия %1. Она скачивается; когда будет готова, можно будет перезапустить и обновить.</translation>
     </message>
