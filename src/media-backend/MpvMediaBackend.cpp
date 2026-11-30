@@ -62,13 +62,9 @@ MpvMediaBackend::MpvMediaBackend(MpvPlayer& player, const core::Clock& clock, Po
     return;
   m_player.addHook("on_preloaded", PreloadedHook);
   mpv_observe_property(m_mpv, TimePos, "time-pos", MPV_FORMAT_NONE);
-  // The state flags are observed with their values, so a sample reads them
-  // from the last events instead of asking the core (each synchronous read
-  // waits for mpv's playloop). Samples are taken once the queue is drained
-  // (MPV_EVENT_NONE), so the kept values are the core's current ones.
-  mpv_observe_property(m_mpv, Pause, "pause", MPV_FORMAT_FLAG);
-  mpv_observe_property(m_mpv, Seeking, "seeking", MPV_FORMAT_FLAG);
-  mpv_observe_property(m_mpv, PausedForCache, "paused-for-cache", MPV_FORMAT_FLAG);
+  mpv_observe_property(m_mpv, Pause, "pause", MPV_FORMAT_NONE);
+  mpv_observe_property(m_mpv, Seeking, "seeking", MPV_FORMAT_NONE);
+  mpv_observe_property(m_mpv, PausedForCache, "paused-for-cache", MPV_FORMAT_NONE);
   mpv_observe_property(m_mpv, EofReached, "eof-reached", MPV_FORMAT_FLAG);
   m_player.setEventListener([this](const mpv_event& event) { handle(event); });
 }
@@ -448,13 +444,8 @@ void MpvMediaBackend::handle(const mpv_event& event)
     case Pause:
     case Seeking:
     case PausedForCache:
-    {
-      const auto* property = static_cast<const mpv_event_property*>(event.data);
-      const bool value = property->format == MPV_FORMAT_FLAG && property->data && *static_cast<int*>(property->data);
-      (event.reply_userdata == Pause ? m_paused : event.reply_userdata == Seeking ? m_seeking : m_buffering) = value;
       m_stateChanged = true;
       break;
-    }
     case EofReached:
     {
       const auto* property = static_cast<const mpv_event_property*>(event.data);
@@ -606,11 +597,9 @@ core::backend::Sample MpvMediaBackend::sample() const
   core::backend::Sample result;
   if (const auto position = doubleProperty(m_mpv, "time-pos"))
     result.position = core::BackendSeconds {*position};
-  // The position is still read from the core: an observed time-pos is as old
-  // as its last event, and the room's drift check needs it at sampledAt.
-  result.paused = m_paused;
-  result.seeking = m_seeking;
-  result.buffering = m_buffering;
+  result.paused = flagProperty(m_mpv, "pause");
+  result.seeking = flagProperty(m_mpv, "seeking");
+  result.buffering = flagProperty(m_mpv, "paused-for-cache");
   result.sampledAt = m_clock.now();
   return result;
 }
