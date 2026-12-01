@@ -22,10 +22,10 @@ FocusScope {
 
     readonly property alias stack: stack
     readonly property alias toast: toast
-    // The strip under the pages for the mini player. A module puts its item
-    // in it (`parent: shell.miniPlayerSlot`); the strip is as tall as its
-    // content and shows wherever the shell shows its bar, so not on the
-    // sign-in page and not in the video player.
+    // The strip under the pages for the mini player and the room's Return
+    // bar. A module puts its item in it (`parent: shell.miniPlayerSlot`);
+    // the strip is as tall as its content and shows wherever the shell shows
+    // its bar, so not on the sign-in page and not in the video player.
     readonly property alias miniPlayerSlot: miniPlayerSlot
     readonly property Item currentPage: stack.currentItem
     // The current page draws under the navigation bar.
@@ -154,9 +154,18 @@ FocusScope {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            // The first child's height: childrenRect would loop, since it counts
-            // visible children only and the strip is visible by its height.
-            height: Navigator.chromeVisible && children.length > 0 ? children[0].height : 0
+            // The children's heights added up: childrenRect would loop, since it
+            // counts visible children only and the strip is visible by its
+            // height. The first child sits at the top (the mini player); a
+            // second keeps to the bottom (the room's Return bar).
+            height: {
+                if (!Navigator.chromeVisible)
+                    return 0
+                let total = 0
+                for (const child of children)
+                    total += child.height
+                return total
+            }
             visible: height > 0
         }
 

@@ -247,6 +247,9 @@ namespace jfd::desktop {
   // after the QML engine is gone, drops the models before the session they
   // read.
   void installGroup(AppServices& services, QQmlEngine& engine);
+  // After the window loads, after installMiniPlayer: the room's Return bar
+  // in the shell's strip, under the mini player.
+  void installRoomBar(QQmlEngine& engine);
   void uninstallGroup(AppServices& services);
 
   // The music settings section (volume, normalization, keeping the queue).

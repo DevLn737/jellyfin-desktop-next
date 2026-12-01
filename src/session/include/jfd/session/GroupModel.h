@@ -43,6 +43,12 @@ namespace jfd::session {
     Q_PROPERTY(QString state READ state NOTIFY changed)
     // User names, one per session.
     Q_PROPERTY(QStringList participants READ participants NOTIFY changed)
+    // False after leaving the room's playback (Back from the player) while
+    // staying in the room; the room plays on without us.
+    Q_PROPERTY(bool watching READ watching NOTIFY changed)
+    // Away from the playback while the room has something on: Return to
+    // the playback is offered.
+    Q_PROPERTY(bool canReturn READ canReturn NOTIFY changed)
     Q_PROPERTY(double rate READ rate NOTIFY changed)
     // Whether the server has the playback-rate extension; speed controls
     // are hidden when it does not.
@@ -88,6 +94,8 @@ namespace jfd::session {
     QString groupName() const;
     QString state() const;
     QStringList participants() const;
+    bool watching() const { return !m_group || m_group->watching; }
+    bool canReturn() const;
     double rate() const;
     bool rateSupported() const { return m_rateSupported; }
     bool hasDrift() const { return m_group && m_group->driftMilliseconds.has_value(); }
@@ -111,6 +119,9 @@ namespace jfd::session {
     Q_INVOKABLE void createGroup(const QString& name);
     Q_INVOKABLE void joinGroup(const QString& groupId);
     Q_INVOKABLE void leaveGroup();
+    // Back to the room's playback after leaving it: the player opens the
+    // room's item where the room is now. The others are not paused.
+    Q_INVOKABLE void returnToWatching();
     // Creates a group and starts it on this item ("Watch together").
     Q_INVOKABLE void watchTogether(const QString& itemId, const QString& groupName,
                                    qint64 startTicks = 0);

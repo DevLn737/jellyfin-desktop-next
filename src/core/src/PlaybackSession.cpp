@@ -75,6 +75,7 @@ namespace jfd::core {
             [&](const intent::SetSyncCorrection&) { return true; },
             [&](const intent::SetAutoNext&) { return true; },
             [&](const intent::OpenFailed&) { return true; },
+            [&](const intent::ReturnToGroup&) { return true; },
             [&](const intent::PreloadNext&) { return true; },
             [&](const backend::Advanced& advanced) {
               return m_media.has_value() && m_media->epoch == advanced.from && m_preload &&
@@ -212,12 +213,51 @@ namespace jfd::core {
     // A reopen still on its way is not wanted any more.
     if (m_reopen && !m_media) m_endPhase = PlaybackPhase::Idle;
     m_reopen.reset();
-    if (groupDrives()) {
-      if (groupOffline()) return;
-      send(outgoing::RequestStop{m_group->epoch});
+    // In a room only this player stops; the room plays on (the user comes
+    // back with ReturnToGroup). Also without a connection: the group is told
+    // once we are back in it.
+    if (groupDrives() && !m_group->playlistItem.isEmpty()) {
+      leaveWatching();
       return;
     }
     stopMedia(PlaybackPhase::Idle);
+  }
+
+  void PlaybackSession::on(const intent::ReturnToGroup&) {
+    if (!m_group || m_group->watching || m_group->playlistItem.isEmpty() || m_group->item.isEmpty() ||
+        m_group->state == GroupState::Idle)
+      return;
+    Group& group = *m_group;
+    // Where the room is now: from its last command, or else from the queue
+    // update. The file opens there paused; once ready it follows the last
+    // command (an Unpause in the past: a seek to where the room got to and
+    // play), and the server answers our Ready with the room's state.
+    MediaTicks position = group.queuePosition;
+    if (group.queuePlaying && m_clockSynced)
+      position = advance(position, mediaElapsed(serverNow() - group.queueAt, group.baseRate)).value_or(position);
+    if (group.lastCommand && group.lastCommand->playlistItem == group.playlistItem) {
+      position = group.lastCommand->position;
+      if (group.lastCommand->type == GroupCommandType::Unpause && m_clockSynced)
+        position = groupPosition(groupTimeline(), serverNow()).value_or(position);
+    }
+    group.watching = true;
+    group.returning = true;
+    m_ports.observer.notify(notice::GroupItemRequested{group.playlistItem, group.item, position});
+  }
+
+  // Leaving the room's playback, not the room: the server stops waiting for
+  // us (as for a member that buffers) and our file stops. The group's
+  // commands still arrive and are kept for coming back.
+  void PlaybackSession::leaveWatching() {
+    m_group->watching = false;
+    m_group->returning = false;
+    setIgnoreWait(true);
+    stopMedia(PlaybackPhase::Idle);
+  }
+
+  void PlaybackSession::setIgnoreWait(bool ignore) {
+    m_group->ignoringWait = ignore;
+    send(outgoing::IgnoreWait{m_group->epoch, ignore});
   }
 
   void PlaybackSession::on(const intent::Next&) { stepQueue(true); }
@@ -472,6 +512,16 @@ namespace jfd::core {
   // ---- Group messages ------------------------------------------------------
 
   void PlaybackSession::on(const group::Joined& joined) {
+    // Back in the same room after a lost connection while away from its
+    // playback: still away. The server made a new member of us that it
+    // waits for (and pauses the room for): tell it at once not to.
+    const bool away = m_group && m_group->id == joined.group && !m_group->watching;
+    PlaylistItemId awayItem;
+    ItemId awayMedia;
+    if (away) {
+      awayItem = m_group->playlistItem;
+      awayMedia = m_group->item;
+    }
     if (m_group) cancelGroupTimers();
     m_latestGroupEpoch = joined.epoch;
     Group group;
@@ -480,6 +530,12 @@ namespace jfd::core {
     group.name = joined.name;
     group.participants = joined.participants;
     m_group = std::move(group);
+    if (away) {
+      m_group->watching = false;
+      m_group->playlistItem = std::move(awayItem);
+      m_group->item = std::move(awayMedia);
+      setIgnoreWait(true);
+    }
     applyEffectiveRate();
   }
 
@@ -522,7 +578,25 @@ namespace jfd::core {
     if (!changesCurrentItem(queue.reason)) return;
     const bool itemChanged = group.playlistItem != queue.currentPlaylistItem;
     group.playlistItem = queue.currentPlaylistItem;
+    group.item = queue.currentItem;
+    group.queuePosition = queue.startPosition;
+    group.queuePlaying = queue.isPlaying;
+    group.queueAt = queue.lastUpdate;
     if (group.playlistItem.isEmpty()) return;
+    if (!group.watching && !itemChanged) {
+      // Away from the playback: the same item goes on without us (also the
+      // queue the server sends again when we rejoin).
+      return;
+    }
+    if (itemChanged && group.ignoringWait) {
+      // The room starts another item (someone pressed Play, or the next
+      // episode): everyone, us too, watches it, and the room waits for us
+      // again as for anyone. The server just marked every member not ready
+      // for the new item, so its wait for us is a true one.
+      group.watching = true;
+      group.returning = false;
+      setIgnoreWait(false);
+    }
 
     if (m_media && m_media->request.playlistItem == group.playlistItem) {
       // Rejoining (or a queue edit) with this occurrence already open: report
@@ -805,6 +879,13 @@ namespace jfd::core {
       // Wait paused for the group; report where we really are.
       if (!m_media->paused) setPaused(true);
       if (mediaFollowsGroup()) reportReady(true);
+      if (m_group && m_group->returning && mediaFollowsGroup()) {
+        // Coming back to a room that did not wait for us: follow its last
+        // command now (a playing room: seek to where it got to and play).
+        // The server's answer to our Ready repeats it.
+        m_group->returning = false;
+        scheduleCommand(false);
+      }
       break;
     case ReadyPurpose::GroupSeek:
       if (mediaFollowsGroup()) reportReady(true);
@@ -1084,6 +1165,7 @@ namespace jfd::core {
       g.driftMilliseconds = m_group->driftMilliseconds;
       g.correction = m_group->correction;
       g.correctionsSinceSynced = m_group->corrections;
+      g.watching = m_group->watching;
       if (m_roundTrip)
         g.pingMilliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(*m_roundTrip).count();
       s.group = g;

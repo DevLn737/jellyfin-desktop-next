@@ -142,6 +142,7 @@ namespace jfd::core {
             [](const intent::Seek& seek) { return "Seek " + seconds(seek.position); },
             [](const intent::SetRate& set) { return "SetRate " + rate(set.rate); },
             [](const intent::Stop&) { return std::string("Stop"); },
+            [](const intent::ReturnToGroup&) { return std::string("ReturnToGroup"); },
             [](const intent::Next&) { return std::string("Next"); },
             [](const intent::Previous&) { return std::string("Previous"); },
             [](const intent::SelectTrack& select) {
@@ -278,6 +279,9 @@ namespace jfd::core {
             },
             [](const outgoing::RequestStop& request) {
               return "RequestStop " + epoch("group", request.epoch);
+            },
+            [](const outgoing::IgnoreWait& request) {
+              return "IgnoreWait " + epoch("group", request.epoch) + (request.ignore ? " on" : " off");
             },
             [](const outgoing::RequestNextItem& request) {
               return "RequestNextItem " + epoch("group", request.epoch) + " playlist " +

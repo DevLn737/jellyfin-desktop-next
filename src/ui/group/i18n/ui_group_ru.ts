@@ -24,6 +24,21 @@
     </message>
 </context>
 <context>
+    <name>RoomBar</name>
+    <message>
+        <source>Room «%1» is watching without you</source>
+        <translation>Комната «%1» смотрит без вас</translation>
+    </message>
+    <message>
+        <source>Room «%1»: the playback is paused</source>
+        <translation>Комната «%1»: просмотр на паузе</translation>
+    </message>
+    <message>
+        <source>Return to the playback</source>
+        <translation>Вернуться к просмотру</translation>
+    </message>
+</context>
+<context>
     <name>RoomPage</name>
     <message>
         <source>Playing</source>
@@ -108,6 +123,10 @@
     <message>
         <source>Open the player</source>
         <translation>Открыть плеер</translation>
+    </message>
+    <message>
+        <source>Return to the playback</source>
+        <translation>Вернуться к просмотру</translation>
     </message>
     <message>
         <source>Your delay to the server: %1 ms</source>

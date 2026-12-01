@@ -179,6 +179,16 @@ namespace jfd::core {
       bool operator==(const RequestStop&) const = default;
     };
 
+    // POST SyncPlay/SetIgnoreWait: whether the group goes on without
+    // waiting for this member (a member who left the playback but stays in
+    // the room). The server does not wait for an ignored member's Ready
+    // after a seek, a join or a new item.
+    struct IgnoreWait {
+      GroupEpoch epoch;
+      bool ignore = true;
+      bool operator==(const IgnoreWait&) const = default;
+    };
+
     // POST SyncPlay/NextItem and SyncPlay/PreviousItem. The server ignores
     // the request unless the item is still the current one, so a repeated
     // press skips only once.
@@ -200,7 +210,8 @@ namespace jfd::core {
       std::variant<outgoing::Ready, outgoing::Buffering, outgoing::RequestPause,
                    outgoing::RequestUnpause, outgoing::RequestSeek,
                    outgoing::RequestPlaybackRate, outgoing::RequestStop,
-                   outgoing::RequestNextItem, outgoing::RequestPreviousItem>;
+                   outgoing::RequestNextItem, outgoing::RequestPreviousItem,
+                   outgoing::IgnoreWait>;
 
   // Implemented by the syncplay module. Messages whose epoch is no longer the
   // current group epoch are dropped there, not sent.

@@ -101,6 +101,11 @@ namespace jfd::session {
     return names;
   }
 
+  bool GroupModel::canReturn() const {
+    return m_group && !m_group->watching && !m_group->playlistItem.isEmpty() &&
+           m_group->state != core::GroupState::Idle;
+  }
+
   double GroupModel::rate() const { return m_group ? m_group->baseRate.value() : 1.0; }
 
   int GroupModel::driftMs() const {
@@ -291,6 +296,12 @@ namespace jfd::session {
   }
 
   void GroupModel::next() { m_runtime.post(core::intent::Next{}); }
+
+  void GroupModel::returnToWatching() {
+    if (!canReturn()) return;
+    qCInfo(lcGroup) << "Back to the room's playback";
+    m_runtime.post(core::intent::ReturnToGroup{});
+  }
 
   void GroupModel::previous() { m_runtime.post(core::intent::Previous{}); }
 

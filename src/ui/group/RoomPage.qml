@@ -245,14 +245,22 @@ FocusScope {
                         width: parent.width
                         spacing: Theme.spacingSmall
                         topPadding: Theme.spacingSmall
-                        // Back to the room's film after looking around the library.
+                        // Back to the room's film after looking around the
+                        // library: Back from the player leaves the playback
+                        // (the room plays on), this returns to it where the
+                        // room is now, without pausing anyone.
                         ActionButton {
                             objectName: "openPlayerButton"
                             visible: queue.count > 0 && root.group.state !== "idle" && root.group.state !== ""
                             primary: true
                             iconSource: Icons.play
-                            text: qsTr("Open the player")
-                            onClicked: Navigator.navigate("player")
+                            text: root.group.watching ? qsTr("Open the player") : qsTr("Return to the playback")
+                            onClicked: {
+                                if (root.group.watching)
+                                    Navigator.navigate("player")
+                                else
+                                    root.group.returnToWatching()
+                            }
                         }
                         ActionButton {
                             objectName: "nextButton"

@@ -962,3 +962,141 @@ TEST_CASE("The paused seek of a group Pause while the group waits ends with Read
     CHECK(h.outbox.all<outgoing::Ready>().size() == (state == GroupState::Waiting ? 1u : 0u));
   }
 }
+
+TEST_CASE("Stop in a room leaves the playback, not the room, and the room does not wait for us") {
+  SessionHarness h;
+  const auto epoch = playInGroup(h);
+  h.post(group::StateChanged{h.group, GroupState::Playing});
+  h.observer.notices.clear();
+  h.advance(5s);
+  h.post(backend::Progress{epoch, h.sample(5.0, false)});
+  h.outbox.sent.clear();
+
+  h.post(intent::Stop{});
+  // Only this player stops: no Stop for the room.
+  CHECK(h.outbox.all<outgoing::RequestStop>().empty());
+  const auto ignore = h.outbox.all<outgoing::IgnoreWait>();
+  REQUIRE(ignore.size() == 1);
+  CHECK(ignore[0].ignore);
+  CHECK(h.backend.last<command::Stop>());
+  CHECK(h.snapshot().phase == PlaybackPhase::Idle);
+  REQUIRE(h.snapshot().group);
+  CHECK_FALSE(h.snapshot().group->watching);
+  CHECK(h.snapshot().group->playlistItem == PlaylistItemId("p1"));
+
+  // The room goes on: its commands are kept, nothing opens or reports.
+  h.outbox.sent.clear();
+  h.post(h.command(GroupCommandType::Seek, 20'000));
+  h.post(h.command(GroupCommandType::Unpause, 20'000, 100ms));
+  CHECK(h.outbox.sent.empty());
+  CHECK(h.observer.all<notice::GroupItemRequested>().empty());
+  CHECK(h.backend.last<command::Load>()->epoch == epoch);
+
+  // The same item again (a queue edit, or the queue sent on a rejoin): still away.
+  queueGoesOn(h);
+  CHECK(h.observer.all<notice::GroupItemRequested>().empty());
+  CHECK_FALSE(h.snapshot().group->watching);
+}
+
+TEST_CASE("Returning opens the room's item where the room is now and follows it without pausing anyone") {
+  SessionHarness h;
+  const auto first = playInGroup(h);
+  h.post(group::StateChanged{h.group, GroupState::Playing});
+  h.observer.notices.clear();
+  h.post(intent::Stop{});
+  // While we are away the room jumps to 20 s and plays on.
+  h.post(h.command(GroupCommandType::Unpause, 20'000));
+  h.advance(10s);
+  h.outbox.sent.clear();
+
+  h.post(intent::ReturnToGroup{});
+  const auto requested = h.observer.all<notice::GroupItemRequested>();
+  REQUIRE(requested.size() == 1);
+  CHECK(requested[0].playlistItem == PlaylistItemId("p1"));
+  CHECK(requested[0].item == ItemId("item"));
+  CHECK(requested[0].position.milliseconds() == 30'000);
+  CHECK(h.snapshot().group->watching);
+
+  // The app opens it there (paused, as any group item); once ready we
+  // report where we are and play from where the room got to.
+  auto request = withRunTime(h.media("p1", 30'000));
+  request.startPaused = true;
+  h.post(intent::Open{request});
+  const auto epoch = h.currentEpoch();
+  CHECK(epoch != first);
+  h.post(backend::SourceOpened{epoch, 0.0, 600.0});
+  h.advance(2s);
+  h.post(backend::PlaybackRestarted{epoch, h.sample(30.0, true)});
+  // No Buffering (that would pause the room), one Ready.
+  CHECK(h.outbox.all<outgoing::Buffering>().empty());
+  CHECK(h.outbox.all<outgoing::Ready>().size() == 1);
+  CHECK(h.outbox.all<outgoing::RequestPause>().empty());
+  CHECK(h.outbox.all<outgoing::RequestUnpause>().empty());
+  // Two seconds went by while it loaded: it seeks ahead and plays.
+  const auto seek = h.backend.last<command::Seek>();
+  REQUIRE(seek);
+  CHECK(seek->target.value >= 32.0);
+  const auto paused = h.backend.last<command::SetPaused>();
+  REQUIRE(paused);
+  CHECK_FALSE(paused->paused);
+  // The room still does not wait for us until its next item.
+  CHECK(h.outbox.all<outgoing::IgnoreWait>().empty());
+}
+
+TEST_CASE("A new item in the room brings back a member who left the playback, and the room waits for them again") {
+  SessionHarness h;
+  playInGroup(h);
+  h.post(intent::Stop{});
+  h.outbox.sent.clear();
+  h.observer.notices.clear();
+
+  group::QueueChanged queue;
+  queue.epoch = h.group;
+  queue.reason = QueueChangeReason::NewPlaylist;
+  queue.lastUpdate = h.serverNow() + 1ms;
+  queue.currentPlaylistItem = PlaylistItemId("p2");
+  queue.currentItem = ItemId("other");
+  h.post(queue);
+  const auto ignore = h.outbox.all<outgoing::IgnoreWait>();
+  REQUIRE(ignore.size() == 1);
+  CHECK_FALSE(ignore[0].ignore);
+  const auto requested = h.observer.all<notice::GroupItemRequested>();
+  REQUIRE(requested.size() == 1);
+  CHECK(requested[0].playlistItem == PlaylistItemId("p2"));
+  CHECK(h.snapshot().group->watching);
+}
+
+TEST_CASE("Away from the playback, a rejoin after a lost connection stays away and tells the server again") {
+  SessionHarness h;
+  playInGroup(h);
+  h.post(intent::Stop{});
+  h.post(group::ConnectionLost{h.group});
+  h.outbox.sent.clear();
+
+  // The server makes a new member of us and sends its queue again.
+  h.join("p1");
+  const auto ignore = h.outbox.all<outgoing::IgnoreWait>();
+  REQUIRE(ignore.size() == 1);
+  CHECK(ignore[0].ignore);
+  CHECK(ignore[0].epoch == h.group);
+  CHECK(h.observer.all<notice::GroupItemRequested>().size() == 1); // the first join's
+  CHECK_FALSE(h.snapshot().group->watching);
+
+  // Nothing to return to once the room stopped.
+  h.post(group::StateChanged{h.group, GroupState::Idle});
+  h.post(intent::ReturnToGroup{});
+  CHECK(h.observer.all<notice::GroupItemRequested>().size() == 1);
+}
+
+TEST_CASE("Stop outside a room's item stops locally; Return does nothing while watching") {
+  SessionHarness h;
+  h.join("p1");
+  h.open(h.media(), false);
+  h.outbox.sent.clear();
+  h.post(intent::ReturnToGroup{});
+  CHECK(h.observer.all<notice::GroupItemRequested>().size() == 1); // the join's
+  h.post(intent::Stop{});
+  CHECK(h.outbox.sent.empty());
+  CHECK(h.snapshot().group->watching);
+  CHECK(h.snapshot().phase == PlaybackPhase::Idle);
+}

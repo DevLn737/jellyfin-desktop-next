@@ -15,7 +15,10 @@
 #include <jfd/ui/RoomsSession.h>
 
 #include <QLoggingCategory>
+#include <QQmlApplicationEngine>
+#include <QQmlComponent>
 #include <QQmlEngine>
+#include <QQuickItem>
 #include <QUrl>
 
 namespace jfd::desktop {
@@ -132,6 +135,23 @@ namespace jfd::desktop {
     QObject::connect(&group, &session::GroupModel::accessChanged, &group, applyAccess);
     QObject::connect(&group, &session::GroupModel::changed, &group, applyAccess);
     applyAccess();
+  }
+
+  void installRoomBar(QQmlEngine& engine) {
+    auto* app = qobject_cast<QQmlApplicationEngine*>(&engine);
+    if (app == nullptr || app->rootObjects().isEmpty()) return;
+    QObject* shell = app->rootObjects().first()->findChild<QObject*>(QStringLiteral("shell"));
+    if (shell == nullptr) return;
+    auto* slot = shell->property("miniPlayerSlot").value<QQuickItem*>();
+    if (slot == nullptr) return;
+    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/qt/qml/Jfd/Ui/Group/RoomBar.qml")));
+    auto* bar = qobject_cast<QQuickItem*>(component.create());
+    if (bar == nullptr) {
+      qCWarning(lcGroupInstall) << "The room bar did not load:" << component.errorString();
+      return;
+    }
+    bar->setParent(slot);
+    bar->setParentItem(slot);
   }
 
   void uninstallGroup(AppServices& services) {

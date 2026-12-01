@@ -48,6 +48,9 @@ namespace jfd::core {
     // The server tells nobody the other members' (GroupInfoDto has names
     // only).
     std::optional<std::int64_t> pingMilliseconds;
+    // False after leaving the room's playback (intent::Stop) while staying
+    // in the room; intent::ReturnToGroup comes back.
+    bool watching = true;
     bool operator==(const GroupSnapshot&) const = default;
   };
 
