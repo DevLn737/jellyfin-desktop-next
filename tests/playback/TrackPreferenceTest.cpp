@@ -181,3 +181,21 @@ TEST_CASE("The viewer's pick wins over the defaults") {
   CHECK_FALSE(chosen.audio);  // Japanese is the default there already.
   CHECK_FALSE(chosen.subtitle);  // So is English.
 }
+
+TEST_CASE("Always shows plain subtitles before ones for the hard of hearing") {
+  api::MediaSource source;
+  source.id = QStringLiteral("source");
+  api::MediaStream sdh = stream(3, "Subtitle", "eng", false, "English SDH");
+  sdh.isHearingImpaired = true;
+  source.mediaStreams = {stream(0, "Video", ""), stream(1, "Audio", "jpn"), sdh, stream(4, "Subtitle", "eng", false, "English")};
+  source.defaultAudioStreamIndex = 1;
+  TrackDefaults defaults;
+  defaults.subtitleLanguage = QStringLiteral("eng");
+  defaults.subtitleMode = SubtitleMode::Always;
+  TrackPreference preference;
+  preference.setDefaults(defaults);
+  CHECK(choose(preference, source).subtitle == 4);
+  // Only SDH ones: they are better than none.
+  source.mediaStreams.removeLast();
+  CHECK(choose(preference, source).subtitle == 3);
+}

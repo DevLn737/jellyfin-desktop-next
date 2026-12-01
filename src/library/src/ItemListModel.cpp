@@ -1,5 +1,7 @@
 #include <jfd/library/ItemListModel.h>
 
+#include <QUrlQuery>
+
 #include <QCoreApplication>
 
 #include <algorithm>
@@ -116,6 +118,8 @@ namespace jfd::library {
                  : QVariant();
     case CollectionTypeRole:
       return item.collectionType;
+    case ImageBlurHashRole:
+      return item.blurHashes.value(QUrlQuery(e->imageUrl).queryItemValue(QStringLiteral("tag")));
     default:
       return {};
     }
@@ -148,6 +152,7 @@ namespace jfd::library {
             {OfficialRatingRole, "officialRating"},
             {BackdropUrlRole, "backdropUrl"},
             {LogoUrlRole, "logoUrl"},
+            {ImageBlurHashRole, "imageBlurHash"},
             {ChildCountRole, "childCount"},
             {FeaturedReasonRole, "featuredReason"},
             {IndexNumberRole, "indexNumber"},

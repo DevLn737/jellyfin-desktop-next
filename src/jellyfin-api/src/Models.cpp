@@ -189,6 +189,12 @@ namespace jfd::api::json {
     for (auto tag = tags.begin(); tag != tags.end(); ++tag)
       if (tag.value().isString()) i.imageTags.insert(tag.key(), tag.value().toString());
     i.primaryImageTag = i.imageTags.value(QStringLiteral("Primary"));
+    const QJsonObject hashes = o.value(QLatin1String("ImageBlurHashes")).toObject();
+    for (auto type = hashes.begin(); type != hashes.end(); ++type) {
+      const QJsonObject byTag = type.value().toObject();
+      for (auto hash = byTag.begin(); hash != byTag.end(); ++hash)
+        if (hash.value().isString()) i.blurHashes.insert(hash.key(), hash.value().toString());
+    }
     i.backdropImageTags = strings(o, "BackdropImageTags");
     i.seriesPrimaryImageTag = text(o, "SeriesPrimaryImageTag");
     i.parentBackdropItemId = text(o, "ParentBackdropItemId");
@@ -211,6 +217,15 @@ namespace jfd::api::json {
       return out;
     };
     i.artistItems = namedIds("ArtistItems");
+    i.versions = namedIds("MediaSources");
+    for (const auto& value : o.value(QLatin1String("RemoteTrailers")).toArray()) {
+      const QString url = text(value.toObject(), "Url");
+      if (url.startsWith(QLatin1String("https://")) || url.startsWith(QLatin1String("http://")))
+        i.remoteTrailers.append(url);
+    }
+    i.localTrailerCount = smallInteger(o, "LocalTrailerCount").value_or(0);
+    i.specialFeatureCount = smallInteger(o, "SpecialFeatureCount").value_or(0);
+    i.extraType = text(o, "ExtraType");
     i.albumArtists = namedIds("AlbumArtists");
     i.normalizationGain = number(o, "NormalizationGain");
     i.songCount = smallInteger(o, "SongCount");
@@ -230,7 +245,8 @@ namespace jfd::api::json {
     for (const auto& value : o.value(QLatin1String("MediaStreams")).toArray()) {
       const QJsonObject m = value.toObject();
       i.streams.append({text(m, "Type"), text(m, "Codec"), text(m, "Language"), text(m, "DisplayTitle"),
-                        smallInteger(m, "Width"), smallInteger(m, "Height"), smallInteger(m, "Channels")});
+                        smallInteger(m, "Width"), smallInteger(m, "Height"), smallInteger(m, "Channels"),
+                        text(m, "VideoRangeType"), text(m, "AudioSpatialFormat"), text(m, "Profile")});
     }
     i.recursiveItemCount = smallInteger(o, "RecursiveItemCount");
     const QJsonArray chapters = o.value(QLatin1String("Chapters")).toArray();
@@ -340,6 +356,7 @@ namespace jfd::api::json {
     s.isDefault = flag(o, "IsDefault");
     s.isForced = flag(o, "IsForced");
     s.isExternal = flag(o, "IsExternal");
+    s.isHearingImpaired = flag(o, "IsHearingImpaired");
     s.deliveryMethod = text(o, "DeliveryMethod");
     s.deliveryUrl = text(o, "DeliveryUrl");
     s.isExternalUrl = flag(o, "IsExternalUrl");

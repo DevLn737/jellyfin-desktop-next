@@ -234,7 +234,7 @@ namespace jfd::ui {
 
     // Plays an item alone. Waits for the video renderer when the page has
     // not drawn its first frame yet.
-    Q_INVOKABLE void play(const QString& itemId, qint64 startTicks = 0);
+    Q_INVOKABLE void play(const QString& itemId, qint64 startTicks = 0, const QString& mediaSourceId = QString());
     Q_INVOKABLE void togglePause();
     Q_INVOKABLE void seek(double seconds);
     Q_INVOKABLE void seekBy(double seconds);
@@ -431,7 +431,12 @@ namespace jfd::ui {
     bool m_pip = false;
     bool m_videoSuspended = false;
     QPointer<QQuickItem> m_video;
-    std::optional<std::pair<QString, qint64>> m_waitingPlay;
+    struct WaitingPlay {
+      QString itemId;
+      qint64 startTicks = 0;
+      QString mediaSourceId;
+    };
+    std::optional<WaitingPlay> m_waitingPlay;
     // A seek asked of the room (seconds), and since when.
     std::optional<double> m_groupSeek;
     QElapsedTimer m_groupSeekAge;

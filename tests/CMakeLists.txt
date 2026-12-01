@@ -132,7 +132,8 @@ if(TARGET jfd_jellyfin_api)
     library/LiveTvChannelsTest.cpp
     library/LiveTvGuideTest.cpp
     library/LiveTvRecordingsTest.cpp
-    library/ExternalLinksTest.cpp)
+    library/ExternalLinksTest.cpp
+    library/BlurHashTest.cpp)
   target_link_libraries(jfd_library_tests PRIVATE jfd::library)
 
   jfd_add_qt_test(jfd_account_tests account/SignInTest.cpp account/AccountTest.cpp)

@@ -207,13 +207,19 @@ namespace jfd::ui {
     connect(this, &LibraryUi::linkOptionsChanged, details,
             [this, details] { details->setLinkOptions(m_linkOptions); });
     connect(details, &library::ItemDetails::playRequested, this,
-            [this](const QString& id, qint64 startTicks) { play(id, startTicks); });
+            [this](const QString& id, qint64 startTicks, const QString& mediaSourceId) {
+              play(id, startTicks, mediaSourceId);
+            });
     details->setItemId(itemId);
     return details;
   }
 
   QString LibraryUi::image(const QUrl& url) const {
     return LibraryImageProvider::sourceFor(url);
+  }
+
+  QString LibraryUi::blurHash(const QString& hash) const {
+    return BlurHashImageProvider::sourceFor(hash);
   }
 
   QString LibraryUi::routeFor(const QString& itemId, const QString& type) const {
@@ -291,7 +297,7 @@ namespace jfd::ui {
     return rest == 0 ? tr("%n h", nullptr, int(hours)) : tr("%1 h %2 min").arg(hours).arg(rest);
   }
 
-  void LibraryUi::play(const QString& itemId, qint64 startPositionTicks) {
+  void LibraryUi::play(const QString& itemId, qint64 startPositionTicks, const QString& mediaSourceId) {
     if (itemId.isEmpty()) return;
     if (!m_play) {
       qCInfo(lcLibraryUi) << "Play" << itemId << "at" << startPositionTicks
@@ -299,7 +305,7 @@ namespace jfd::ui {
       Q_EMIT message(tr("Playback is not available in this build yet."), false);
       return;
     }
-    m_play(itemId, startPositionTicks);
+    m_play(itemId, startPositionTicks, mediaSourceId);
   }
 
   void LibraryUi::setFavorite(const QString& itemId, bool favorite) {

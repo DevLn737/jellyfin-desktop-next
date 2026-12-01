@@ -722,6 +722,18 @@
         <translation>С начала</translation>
     </message>
     <message>
+        <source>Trailer</source>
+        <translation>Трейлер</translation>
+    </message>
+    <message>
+        <source>Version: %1</source>
+        <translation>Версия: %1</translation>
+    </message>
+    <message>
+        <source>Trailers and extras</source>
+        <translation>Трейлеры и дополнительно</translation>
+    </message>
+    <message>
         <source>Remove from favorites</source>
         <translation>Убрать из избранного</translation>
     </message>

@@ -69,7 +69,7 @@ TEST_CASE("Play goes to the player's handler, or says it is not available") {
 
   QString played;
   qint64 at = -1;
-  ui.setPlayHandler([&](const QString& id, qint64 ticks) {
+  ui.setPlayHandler([&](const QString& id, qint64 ticks, const QString&) {
     played = id;
     at = ticks;
   });
@@ -142,7 +142,7 @@ TEST_CASE("Live TV: a channel leads to its page and plays on this device only") 
 
   // Not through Play, which a group would take over.
   QString played;
-  ui.setPlayHandler([&](const QString&, qint64) { FAIL("Play is for files"); });
+  ui.setPlayHandler([&](const QString&, qint64, const QString&) { FAIL("Play is for files"); });
   ui.setChannelHandler([&](const QString& id) { played = id; });
   CHECK(ui.canPlayChannels());
   ui.playChannel(QStringLiteral("ch"));

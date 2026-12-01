@@ -20,6 +20,10 @@ namespace jfd::library {
   class CollectionIndex;
   class LibraryUpdates;
 
+  // The page's quality line from the first video and audio streams:
+  // "4K", "Dolby Vision", "HEVC", "Dolby Atmos", "5.1".
+  QStringList qualityBadges(const QList<api::ItemStream>& streams);
+
   // The page of one item: a movie, a series with its seasons and episodes, a
   // season, or an episode with the rest of its season.
   //
@@ -85,6 +89,14 @@ namespace jfd::library {
     Q_PROPERTY(jfd::library::ItemListModel* episodes READ episodes CONSTANT)
     Q_PROPERTY(jfd::library::ItemListModel* similar READ similar CONSTANT)
     Q_PROPERTY(jfd::library::ItemListModel* collections READ collections CONSTANT)
+    // Trailers first, then the other extras (behind the scenes, ...).
+    Q_PROPERTY(jfd::library::ItemListModel* extras READ extras CONSTANT)
+    // A trailer to play here, or one on the web (remoteTrailerUrl).
+    Q_PROPERTY(bool hasTrailer READ hasTrailer NOTIFY trailerChanged)
+    Q_PROPERTY(QUrl remoteTrailerUrl READ remoteTrailerUrl NOTIFY itemChanged)
+    // A film's or episode's versions ({id, name}); fewer than two: none to pick.
+    Q_PROPERTY(QVariantList versions READ versions NOTIFY itemChanged)
+    Q_PROPERTY(QString versionId READ versionId WRITE setVersionId NOTIFY versionIdChanged)
     Q_PROPERTY(QString seasonId READ seasonId WRITE selectSeason NOTIFY seasonIdChanged)
 
   public:
@@ -151,6 +163,12 @@ namespace jfd::library {
     ItemListModel* similar() { return &m_similar; }
     // The collections holding the item, once an index is set.
     ItemListModel* collections() { return &m_collections; }
+    ItemListModel* extras() { return &m_extras; }
+    bool hasTrailer() const;
+    QUrl remoteTrailerUrl() const;
+    QVariantList versions() const;
+    QString versionId() const { return m_versionId; }
+    void setVersionId(const QString& id);
     QString seasonId() const { return m_seasonId; }
     void selectSeason(const QString& seasonId);
 
@@ -162,6 +180,10 @@ namespace jfd::library {
     // Starts the play target from its resume point.
     Q_INVOKABLE void resume();
     Q_INVOKABLE void playEpisode(int row);
+    // The first trailer the server has; none: false (the page opens
+    // remoteTrailerUrl instead).
+    Q_INVOKABLE bool playTrailer();
+    Q_INVOKABLE void playExtra(int row);
     Q_INVOKABLE void toggleFavorite();
     Q_INVOKABLE void togglePlayed();
     Q_INVOKABLE void reload();
@@ -175,8 +197,11 @@ namespace jfd::library {
     void playTargetChanged();
     void seasonIdChanged();
     void externalLinksChanged();
-    // `startPositionTicks` 0 starts from the beginning.
-    void playRequested(const QString& itemId, qint64 startPositionTicks);
+    void trailerChanged();
+    void versionIdChanged();
+    // `startPositionTicks` 0 starts from the beginning; mediaSourceId is the
+    // picked version, empty for the server's choice.
+    void playRequested(const QString& itemId, qint64 startPositionTicks, const QString& mediaSourceId);
 
   private:
     void begin();
@@ -184,6 +209,8 @@ namespace jfd::library {
     void setError(const QString& text);
     void showItem(const api::Item& item);
     void loadChildren(quint64 generation);
+    void loadExtras(quint64 generation);
+    QString targetVersion() const;
     void showSeason(const QString& seasonId);
     void loadEpisodes(quint64 generation, const QString& seasonId);
     void setTarget(std::optional<api::Item> target);
@@ -209,6 +236,8 @@ namespace jfd::library {
     ItemListModel m_episodes;
     ItemListModel m_similar;
     ItemListModel m_collections;
+    ItemListModel m_extras;
+    QString m_versionId;
     QString m_seasonId;
   };
 

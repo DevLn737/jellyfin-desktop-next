@@ -74,7 +74,9 @@ namespace jfd::ui {
       std::function<void(const QJsonObject&)> writeFilters;
     };
 
-    using PlayHandler = std::function<void(const QString& itemId, qint64 startPositionTicks)>;
+    // mediaSourceId: the version picked on the page; empty for the default.
+    using PlayHandler =
+        std::function<void(const QString& itemId, qint64 startPositionTicks, const QString& mediaSourceId)>;
     // A track found by search plays in the music player, its album as the
     // queue. `play` answers false when music cannot play now (in a group);
     // `stopsVideo` says that starting it would stop the video playing.
@@ -137,6 +139,9 @@ namespace jfd::ui {
     Q_INVOKABLE jfd::library::LiveTvRecordings* createRecordings(QObject* owner);
     // The image provider's source for a server image URL.
     Q_INVOKABLE QString image(const QUrl& url) const;
+    // The blurred placeholder's source for an image's BlurHash; empty for
+    // an empty hash.
+    Q_INVOKABLE QString blurHash(const QString& hash) const;
     // Where a card leads: "library/<id>" for a library, "collection/<id>"
     // for a collection, "person/<id>" for a person, the music pages for
     // albums, artists and playlists, "livetv" for the Live TV library,
@@ -153,7 +158,7 @@ namespace jfd::ui {
     // "1 h 52 min", "45 min".
     Q_INVOKABLE QString formatRunTime(qint64 ticks) const;
 
-    Q_INVOKABLE void play(const QString& itemId, qint64 startPositionTicks);
+    Q_INVOKABLE void play(const QString& itemId, qint64 startPositionTicks, const QString& mediaSourceId = QString());
     // A card's or the banner's quick actions. The answer reaches every
     // screen through LibraryUpdates; a failure is a message.
     Q_INVOKABLE void setFavorite(const QString& itemId, bool favorite);

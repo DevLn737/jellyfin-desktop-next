@@ -119,6 +119,48 @@ TEST_CASE("Without next-up a series plays its first episode; a season its first 
   CHECK(season.seriesName() == QStringLiteral("Frieren"));
 }
 
+TEST_CASE("A film's versions, trailers and extras") {
+  LibraryFixture f([](const HttpRequest& r) -> HttpResponse {
+    const QString p = r.path;
+    if (p == QLatin1String("/Items/m2"))
+      return ok(R"({"Id": "m2", "Name": "Film", "Type": "Movie", "RunTimeTicks": 100,
+                    "MediaSources": [{"Id": "v1", "Name": "1080p"}, {"Id": "v2", "Name": "2160p"}],
+                    "RemoteTrailers": [{"Url": "https://www.youtube.com/watch?v=abc"}],
+                    "LocalTrailerCount": 1, "SpecialFeatureCount": 1,
+                    "MediaStreams": [{"Type": "Video", "Codec": "hevc", "Width": 3840, "Height": 2160,
+                                      "VideoRangeType": "DOVIWithHDR10"},
+                                     {"Type": "Audio", "Codec": "truehd", "Channels": 8,
+                                      "AudioSpatialFormat": "DolbyAtmos"}]})");
+    if (p == QLatin1String("/Items/m2/LocalTrailers"))
+      return ok(R"([{"Id": "t1", "Name": "Trailer", "Type": "Trailer", "ExtraType": "Trailer"}])");
+    if (p == QLatin1String("/Items/m2/SpecialFeatures"))
+      return ok(R"([{"Id": "x1", "Name": "Making of", "Type": "Video", "ExtraType": "BehindTheScenes"}])");
+    if (p.endsWith(QLatin1String("/Similar"))) return ok(page(""));
+    return {404, {}, {}, 0};
+  });
+  ItemDetails film(f.client);
+  QSignalSpy play(&film, &ItemDetails::playRequested);
+  film.setItemId(QStringLiteral("m2"));
+  REQUIRE(waitFor([&] { return film.loaded() && !film.loading() && film.extras()->count() == 2; }));
+  CHECK(film.quality() == QStringLiteral("4K · Dolby Vision · HEVC · Dolby Atmos · 7.1"));
+  CHECK(film.hasTrailer());
+  CHECK(film.remoteTrailerUrl() == QUrl(QStringLiteral("https://www.youtube.com/watch?v=abc")));
+  REQUIRE(film.versions().size() == 2);
+
+  film.setVersionId(QStringLiteral("v2"));
+  film.play();
+  REQUIRE(play.size() == 1);
+  CHECK(play.at(0).at(0).toString() == QStringLiteral("m2"));
+  CHECK(play.at(0).at(2).toString() == QStringLiteral("v2"));
+
+  CHECK(film.playTrailer());
+  REQUIRE(play.size() == 2);
+  CHECK(play.at(1).at(0).toString() == QStringLiteral("t1"));
+  film.playExtra(1);
+  REQUIRE(play.size() == 3);
+  CHECK(play.at(2).at(0).toString() == QStringLiteral("x1"));
+}
+
 TEST_CASE("Favorite and watched toggles reach every model through the updates") {
   Show show;
   LibraryFixture f([&show](const HttpRequest& r) { return show(r); });

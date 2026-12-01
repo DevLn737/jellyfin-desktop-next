@@ -3,6 +3,7 @@
 #include <jfd/library/ImageCache.h>
 
 #include <QQuickAsyncImageProvider>
+#include <QQuickImageProvider>
 #include <QSize>
 
 #include <atomic>
@@ -68,6 +69,23 @@ namespace jfd::ui {
     std::shared_ptr<library::ImageCache::Gate> m_cache;
     std::shared_ptr<TextureBudget> m_budget;
     QSize m_maxSize;
+  };
+
+  // image://blurhash/<hash as hex>: the blurred picture of a BlurHash, a
+  // card's placeholder while its image loads. Decoded small (32 pixels on
+  // the long side, the requested aspect); Qt Quick scales it up smoothly,
+  // which keeps it blurred. Hex, because BlurHash's alphabet has '%', '#'
+  // and '?' that a URL would mangle.
+  class BlurHashImageProvider final : public QQuickImageProvider {
+  public:
+    static constexpr const char* Id = "blurhash";
+
+    BlurHashImageProvider() : QQuickImageProvider(QQuickImageProvider::Image) {}
+
+    QImage requestImage(const QString& id, QSize* size, const QSize& requestedSize) override;
+
+    // "image://blurhash/..." for a hash; empty for an empty hash.
+    static QString sourceFor(const QString& hash);
   };
 
 } // namespace jfd::ui

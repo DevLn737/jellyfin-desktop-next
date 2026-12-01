@@ -644,7 +644,7 @@ namespace {
       theme->setProperty("radiusOverride", 12);
       theme->setProperty("fontFamilyOverride", QStringLiteral("Nunito"));
       REQUIRE(screens->install(engine, *navigator));
-      screens->ui()->setPlayHandler([](const QString&, qint64) {});
+      screens->ui()->setPlayHandler([](const QString&, qint64, const QString&) {});
       api::JellyfinClient& client = screens->client();
       client.setServerUrl(server.url());
       client.setSession(QStringLiteral("token"), QStringLiteral("user"));
@@ -1004,11 +1004,11 @@ TEST_CASE("A season of 600 episodes makes the cards and stills of one range only
   CHECK(card->property("number").toString() == QStringLiteral("600"));
   // Clicking it plays that episode, not the 24th of the season.
   QString played;
-  show.screens->ui()->setPlayHandler([&](const QString& id, qint64) { played = id; });
+  show.screens->ui()->setPlayHandler([&](const QString& id, qint64, const QString&) { played = id; });
   QMetaObject::invokeMethod(card, "clicked");
   CHECK(waitFor([&] { return !played.isEmpty(); }, Timeout));
   CHECK(played == episodeId(QStringLiteral("w1"), 1, LongSeason));
-  show.screens->ui()->setPlayHandler([](const QString&, qint64) {});
+  show.screens->ui()->setPlayHandler([](const QString&, qint64, const QString&) {});
   Showcase::settle(500);
   CHECK(longSeasonStills.load() <= 4 * 24);
 }

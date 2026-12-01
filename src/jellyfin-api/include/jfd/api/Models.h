@@ -152,6 +152,12 @@ namespace jfd::api {
     std::optional<int> width;
     std::optional<int> height;
     std::optional<int> channels;
+    // Video: "SDR", "HDR10", "HDR10Plus", "HLG", "DOVI", "DOVIWithHDR10", ...
+    QString videoRangeType;
+    // Audio: "None", "DolbyAtmos", "DTSX".
+    QString audioSpatialFormat;
+    // Audio codec profile ("Dolby TrueHD + Dolby Atmos", "DTS-HD MA").
+    QString profile;
   };
 
   struct Item {
@@ -182,6 +188,10 @@ namespace jfd::api {
     // Image tags by type ("Primary", "Thumb", "Logo", "Banner"); backdrops
     // are a list of their own.
     QHash<QString, QString> imageTags;
+    // BlurHashes by image tag, of every image type the item lists (its
+    // parents' and series' images included): a blurred picture to show
+    // while the image loads.
+    QHash<QString, QString> blurHashes;
     QStringList backdropImageTags;
     QString primaryImageTag;
     // Images an episode or season borrows from its series.
@@ -218,6 +228,15 @@ namespace jfd::api {
     QList<ItemStream> streams;
     std::optional<int> recursiveItemCount;
     QList<ItemChapter> chapters;
+    // A detail page's versions of a film or episode (MediaSources: id and
+    // name, such as "1080p" and "2160p"), its trailers on the web
+    // (RemoteTrailers) and how many trailers and extras the server has.
+    QList<NamedId> versions;
+    QStringList remoteTrailers;
+    int localTrailerCount = 0;
+    int specialFeatureCount = 0;
+    // What kind of extra this item is ("Trailer", "BehindTheScenes", ...).
+    QString extraType;
     UserItemData userData;
     // IDs in other databases ("Imdb", "Tmdb", "MusicBrainzAlbum", ...); the
     // single-item request carries them.
@@ -262,6 +281,8 @@ namespace jfd::api {
     bool isDefault = false;
     bool isForced = false;
     bool isExternal = false;
+    // Subtitles for the deaf and hard of hearing (SDH).
+    bool isHearingImpaired = false;
     // "Encode", "Embed", "External", "Hls", "Drop" for subtitles.
     QString deliveryMethod;
     QString deliveryUrl;

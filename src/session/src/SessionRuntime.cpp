@@ -152,10 +152,11 @@ namespace jfd::session {
     }
   }
 
-  void SessionRuntime::play(const QString& itemId, std::int64_t startTicks) {
+  void SessionRuntime::play(const QString& itemId, std::int64_t startTicks, const QString& mediaSourceId) {
     PlaybackLauncher::Request request;
     request.itemId = itemId;
     request.startTicks = startTicks;
+    request.mediaSourceId = mediaSourceId;
     m_launcher->open(request);
   }
 

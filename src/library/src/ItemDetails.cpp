@@ -165,8 +165,12 @@ namespace jfd::library {
   }
   QString ItemDetails::quality() const {
     if (!m_item) return {};
+    return qualityBadges(m_item->streams).join(QStringLiteral(" · "));
+  }
+
+  QStringList qualityBadges(const QList<api::ItemStream>& streams) {
     QStringList parts;
-    for (const api::ItemStream& stream : m_item->streams) {
+    for (const api::ItemStream& stream : streams) {
       if (stream.type != QLatin1String("Video")) continue;
       const int width = stream.width.value_or(0);
       const int height = stream.height.value_or(0);
@@ -179,18 +183,36 @@ namespace jfd::library {
         parts.append(QStringLiteral("720p"));
       else if (height > 0)
         parts.append(QStringLiteral("%1p").arg(height));
+      // Dolby Vision first: a DV file with an HDR10 base plays as either.
+      const QString range = stream.videoRangeType;
+      if (range.startsWith(QLatin1String("DOVI")))
+        parts.append(QStringLiteral("Dolby Vision"));
+      else if (range == QLatin1String("HDR10Plus"))
+        parts.append(QStringLiteral("HDR10+"));
+      else if (range == QLatin1String("HDR10"))
+        parts.append(QStringLiteral("HDR10"));
+      else if (range == QLatin1String("HLG"))
+        parts.append(QStringLiteral("HLG"));
       if (!stream.codec.isEmpty()) parts.append(stream.codec.toUpper());
       break;
     }
-    for (const api::ItemStream& stream : m_item->streams) {
-      if (stream.type != QLatin1String("Audio") || !stream.channels) continue;
-      const int channels = *stream.channels;
-      parts.append(channels == 6 ? QStringLiteral("5.1") : channels == 8 ? QStringLiteral("7.1")
-                                                         : QStringLiteral("%1.0").arg(channels));
+    for (const api::ItemStream& stream : streams) {
+      if (stream.type != QLatin1String("Audio")) continue;
+      if (stream.audioSpatialFormat == QLatin1String("DolbyAtmos") ||
+          stream.profile.contains(QLatin1String("Atmos"), Qt::CaseInsensitive))
+        parts.append(QStringLiteral("Dolby Atmos"));
+      else if (stream.audioSpatialFormat == QLatin1String("DTSX"))
+        parts.append(QStringLiteral("DTS:X"));
+      if (stream.channels) {
+        const int channels = *stream.channels;
+        parts.append(channels == 6 ? QStringLiteral("5.1") : channels == 8 ? QStringLiteral("7.1")
+                                                           : QStringLiteral("%1.0").arg(channels));
+      }
       break;
     }
-    return parts.join(QStringLiteral(" · "));
+    return parts;
   }
+
   QVariantList ItemDetails::externalLinks() const {
     QVariantList out;
     if (!m_item) return out;
@@ -256,6 +278,10 @@ namespace jfd::library {
       m_episodes.setEntries({});
       m_similar.setEntries({});
       m_collections.setEntries({});
+      m_extras.setEntries({});
+      m_versionId.clear();
+      Q_EMIT trailerChanged();
+      Q_EMIT versionIdChanged();
       m_seasonId.clear();
       setTarget(std::nullopt);
       m_posterUrl = m_backdropUrl = m_logoUrl = QUrl();
@@ -274,6 +300,7 @@ namespace jfd::library {
       }
       showItem(result.value());
       loadChildren(generation);
+      loadExtras(generation);
       done();
     });
   }
@@ -418,17 +445,84 @@ namespace jfd::library {
   // --- Actions -------------------------------------------------------------
 
   void ItemDetails::play() {
-    if (m_target) Q_EMIT playRequested(m_target->id, 0);
+    if (m_target) Q_EMIT playRequested(m_target->id, 0, targetVersion());
   }
 
   void ItemDetails::resume() {
-    if (m_target) Q_EMIT playRequested(m_target->id, resumePositionTicks());
+    if (m_target) Q_EMIT playRequested(m_target->id, resumePositionTicks(), targetVersion());
   }
 
   void ItemDetails::playEpisode(int row) {
     const auto* entry = m_episodes.entry(row);
     if (!entry) return;
-    Q_EMIT playRequested(entry->item.id, entry->item.userData.playbackPositionTicks);
+    Q_EMIT playRequested(entry->item.id, entry->item.userData.playbackPositionTicks, QString());
+  }
+
+  QString ItemDetails::targetVersion() const {
+    // The picked version belongs to this page's own film or episode, not to
+    // the episode a series page plays.
+    if (!m_item || !m_target || m_target->id != m_item->id) return {};
+    return m_versionId;
+  }
+
+  void ItemDetails::loadExtras(quint64 generation) {
+    const api::Item& item = *m_item;
+    if (item.localTrailerCount + item.specialFeatureCount <= 0) {
+      m_extras.setEntries({});
+      Q_EMIT trailerChanged();
+      return;
+    }
+    begin();
+    m_client.extras(item.id, this, [this, generation](api::Result<api::ItemPage> result) {
+      if (generation != m_generation) return;
+      // Extras are a bonus: a failure leaves the page as it is.
+      m_extras.setEntries(result ? entries(result->items, true) : QList<ItemListModel::Entry>{});
+      Q_EMIT trailerChanged();
+      done();
+    });
+  }
+
+  bool ItemDetails::hasTrailer() const {
+    if (!m_item) return false;
+    if (!m_item->remoteTrailers.isEmpty()) return true;
+    for (int row = 0; row < m_extras.count(); ++row)
+      if (m_extras.entry(row)->item.extraType == QLatin1String("Trailer")) return true;
+    return false;
+  }
+
+  QUrl ItemDetails::remoteTrailerUrl() const {
+    if (!m_item || m_item->remoteTrailers.isEmpty()) return {};
+    return QUrl(m_item->remoteTrailers.front());
+  }
+
+  bool ItemDetails::playTrailer() {
+    for (int row = 0; row < m_extras.count(); ++row) {
+      const api::Item& extra = m_extras.entry(row)->item;
+      if (extra.extraType == QLatin1String("Trailer")) {
+        Q_EMIT playRequested(extra.id, 0, QString());
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void ItemDetails::playExtra(int row) {
+    if (const auto* entry = m_extras.entry(row)) Q_EMIT playRequested(entry->item.id, 0, QString());
+  }
+
+  QVariantList ItemDetails::versions() const {
+    QVariantList out;
+    if (!m_item || m_item->versions.size() < 2) return out;
+    for (const api::NamedId& version : m_item->versions)
+      out.append(QVariantMap{{QStringLiteral("id"), version.id},
+                             {QStringLiteral("name"), version.name.isEmpty() ? version.id : version.name}});
+    return out;
+  }
+
+  void ItemDetails::setVersionId(const QString& id) {
+    if (id == m_versionId) return;
+    m_versionId = id;
+    Q_EMIT versionIdChanged();
   }
 
   void ItemDetails::toggleFavorite() {

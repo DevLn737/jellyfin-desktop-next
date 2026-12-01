@@ -783,7 +783,8 @@ namespace jfd::desktop {
     ui::Navigator& navigator = *services.navigator;
     navigator.registerPage(QStringLiteral("player"), QUrl(QStringLiteral("qrc:/qt/qml/Jfd/Ui/Player/PlayerPage.qml")));
     if (services.libraryUi != nullptr) {
-      services.libraryUi->setPlayHandler([&model, &navigator, &services](const QString& itemId, qint64 startTicks) {
+      services.libraryUi->setPlayHandler([&model, &navigator, &services](const QString& itemId, qint64 startTicks,
+                                                                          const QString& mediaSourceId) {
         // In a group, Play starts the item for the group, as Web does: a
         // file opened beside it would not follow the group's commands. The
         // player shows once the group's item opens (installGroup).
@@ -791,7 +792,7 @@ namespace jfd::desktop {
           services.group->watchTogether(itemId, QString(), startTicks);
           return;
         }
-        model.play(itemId, startTicks);
+        model.play(itemId, startTicks, mediaSourceId);
         navigator.navigate(QStringLiteral("player"));
       });
       // Live TV: on this device only, even in a group (no shared position

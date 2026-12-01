@@ -251,7 +251,7 @@ namespace {
       services.recorder = &recorder;
       library->attach(services);
       library->setChannelHandler([this](const QString& id) { tuned.append(id); });
-      library->setPlayHandler([this](const QString& id, qint64 ticks) {
+      library->setPlayHandler([this](const QString& id, qint64 ticks, const QString&) {
         played.append(id);
         playedAt = ticks;
       });

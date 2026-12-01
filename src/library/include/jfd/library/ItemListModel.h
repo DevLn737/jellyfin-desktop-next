@@ -68,8 +68,11 @@ namespace jfd::library {
       IndexNumberRole,
       // A library's kind ("movies", "tvshows", "boxsets", "livetv", ...).
       CollectionTypeRole,
+      // The BlurHash of the card's image (by the tag in its URL); empty
+      // when the server has none.
+      ImageBlurHashRole,
       // Models that add roles of their own start after this one.
-      LastRole = CollectionTypeRole,
+      LastRole = ImageBlurHashRole,
     };
     Q_ENUM(Role)
 

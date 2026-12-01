@@ -3,6 +3,7 @@
 find_package(Qt6 REQUIRED COMPONENTS Gui)
 
 add_library(jfd_library STATIC
+  src/BlurHash.cpp
   src/CardImages.cpp
   src/CollectionIndex.cpp
   src/ErrorText.cpp
@@ -24,6 +25,7 @@ add_library(jfd_library STATIC
   src/LiveTvSchedule.cpp
   src/RecommendationRows.cpp
   src/SearchModel.cpp
+  include/jfd/library/BlurHash.h
   include/jfd/library/CardImages.h
   include/jfd/library/CollectionIndex.h
   include/jfd/library/ErrorText.h
