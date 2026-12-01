@@ -316,6 +316,10 @@ namespace jfd::syncplay {
             return {HttpRequest::Method::Post, "/SyncPlay/SetPlaybackRate", body.dump()};
           } else if constexpr (std::is_same_v<T, outgoing::RequestStop>) {
             return {HttpRequest::Method::Post, "/SyncPlay/Stop", {}};
+          } else if constexpr (std::is_same_v<T, outgoing::IgnoreWait>) {
+            Json body = Json::object();
+            body["IgnoreWait"] = m.ignore;
+            return {HttpRequest::Method::Post, "/SyncPlay/SetIgnoreWait", body.dump()};
           } else if constexpr (std::is_same_v<T, outgoing::RequestNextItem>) {
             return {HttpRequest::Method::Post, "/SyncPlay/NextItem", itemBody(m.playlistItem)};
           } else {

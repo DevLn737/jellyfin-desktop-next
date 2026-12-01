@@ -66,7 +66,14 @@ namespace jfd::core {
     struct SetRate {
       PlaybackRate rate = PlaybackRate::normal();
     };
+    // Outside a group: stops the file. In a group: leaves the room's
+    // playback without leaving the room. Only this player stops; the group
+    // goes on without waiting for us (outgoing::IgnoreWait) until we come
+    // back (ReturnToGroup) or the room starts another item.
     struct Stop {};
+    // Back to the room's playback after Stop: opens the room's current item
+    // where the room is now and follows it, without pausing the others.
+    struct ReturnToGroup {};
 
     // Media-session commands (SMTC, MPRIS, Discord) that Play, Pause and
     // Seek do not cover. In a group they ask the group; outside one the
@@ -195,6 +202,6 @@ namespace jfd::core {
                    intent::AddExternalTrack, group::ParticipantsChanged,
                    intent::SetSyncCorrection, intent::PreloadNext, backend::Advanced,
                    group::ClockLost, group::RequestFailed, intent::SetAutoNext,
-                   intent::OpenFailed>;
+                   intent::OpenFailed, intent::ReturnToGroup>;
 
 } // namespace jfd::core

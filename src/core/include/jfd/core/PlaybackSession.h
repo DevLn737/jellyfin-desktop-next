@@ -144,6 +144,22 @@ namespace jfd::core {
       bool commandDeferred = false;
       // A Ready (true) or Buffering (false) held back for the same reason.
       std::optional<bool> deferredReady;
+      // The group's current item and where the queue update put it, for
+      // coming back to the playback (intent::ReturnToGroup).
+      ItemId item;
+      MediaTicks queuePosition;
+      bool queuePlaying = false;
+      ServerInstant queueAt;
+      // We left the room's playback but stay in the room.
+      bool watching = true;
+      // The server goes on without waiting for us (outgoing::IgnoreWait).
+      // Set when we leave the playback; kept after coming back until the
+      // room's next item, since the server keeps our "not ready" from while
+      // we were away until everyone reports again.
+      bool ignoringWait = false;
+      // Coming back: once our file is ready, it follows the room's last
+      // command at once.
+      bool returning = false;
     };
 
     bool accept(const SessionInput& input);
@@ -155,6 +171,7 @@ namespace jfd::core {
     void on(const intent::Seek&);
     void on(const intent::SetRate&);
     void on(const intent::Stop&);
+    void on(const intent::ReturnToGroup&);
     void on(const intent::Next&);
     void on(const intent::Previous&);
     void on(const intent::SelectTrack&);
@@ -210,6 +227,8 @@ namespace jfd::core {
 
     // Group helpers.
     void leaveGroup();
+    void leaveWatching();
+    void setIgnoreWait(bool ignore);
     void clearScheduledCommand();
     // Where the group is: the last Unpause, or the rate change after it.
     GroupTimeline groupTimeline() const;

@@ -1,7 +1,8 @@
 # Jfd.Ui.Group: watching together. The route "group" (GroupPage): the
 # rooms (RoomsPage: the server's live list, a room's card, create, join)
 # and, in one, the room (RoomPage: members, speed, queue, leave); the group
-# indicator for the player's OSD. Bound to the session's GroupModel and
+# indicator for the player's OSD; the Return bar under the pages while we
+# are in a room but away from its playback (RoomBar). Bound to the session's GroupModel and
 # RoomsModel (src/session), which the application hands to QML as the
 # GroupSession and RoomsSession singletons.
 qt_add_library(jfd_ui_group STATIC
@@ -16,6 +17,7 @@ qt_add_qml_module(jfd_ui_group
   QML_FILES
     GroupOsd.qml
     GroupPage.qml
+    RoomBar.qml
     RoomPage.qml
     RoomsPage.qml
   DEPENDENCIES Jfd.Ui.Theme Jfd.Ui.Controls Jfd.Ui.Shell)

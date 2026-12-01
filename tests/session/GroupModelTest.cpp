@@ -244,3 +244,44 @@ TEST_CASE("Without the Room Members plugin the room keeps names only and stops a
   CHECK_FALSE(f.model->membersSupported());
   CHECK(f.model->members().isEmpty());
 }
+
+TEST_CASE("Leaving the room's playback keeps the room, tells the server not to wait, and offers Return") {
+  Fixture f;
+  // The item takes its time to resolve: nothing fails while the test runs.
+  f.route = [](const test::HttpRequest& request) -> std::optional<test::HttpResponse> {
+    if (!request.path.contains(QLatin1String("/Items"))) return std::nullopt;
+    test::HttpResponse slow;
+    slow.status = 404;
+    slow.delayMs = 60'000;
+    return slow;
+  };
+  QSignalSpy opening(f.model.get(), &session::GroupModel::itemOpening);
+  f.joined();
+  Q_EMIT f.socket.syncPlayGroupUpdate(json(R"({"GroupId":"g1","Type":"PlayQueue","Data":{
+    "Reason":"NewPlaylist","LastUpdate":"2026-10-20T07:00:00Z",
+    "Playlist":[{"ItemId":"movie","PlaylistItemId":"p1"}],"PlayingItemIndex":0,
+    "StartPositionTicks":0,"IsPlaying":true,"PlaybackRate":1}})"));
+  Q_EMIT f.socket.syncPlayGroupUpdate(json(R"({"GroupId":"g1","Type":"StateUpdate","Data":{"State":"Playing","Reason":"Unpause"}})"));
+  REQUIRE(waitUntil([&] { return opening.count() == 1 && f.model->state() == QLatin1String("playing"); }));
+  CHECK(f.model->watching());
+  CHECK_FALSE(f.model->canReturn());
+
+  // Back from the player.
+  f.runtime->post(core::intent::Stop{});
+  REQUIRE(waitUntil([&] { return !f.model->watching(); }));
+  CHECK(f.model->inGroup());
+  CHECK(f.model->canReturn());
+  REQUIRE(waitUntil([&] { return f.count("/SyncPlay/SetIgnoreWait") == 1; }));
+  CHECK(f.count("/SyncPlay/Stop") == 0);
+  bool ignoring = false;
+  for (const auto& request : f.server.requests())
+    if (request.path == QLatin1String("/SyncPlay/SetIgnoreWait"))
+      ignoring = QJsonDocument::fromJson(request.body).object().value(QLatin1String("IgnoreWait")).toBool();
+  CHECK(ignoring);
+
+  // Return: the player opens the room's item again.
+  f.model->returnToWatching();
+  REQUIRE(waitUntil([&] { return opening.count() == 2; }));
+  CHECK(f.model->watching());
+  CHECK_FALSE(f.model->canReturn());
+}

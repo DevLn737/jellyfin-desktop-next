@@ -319,6 +319,7 @@ int main(int argc, char* argv[]) {
 
     desktop::installAppearance(services, themeCatalog, engine, *window);
     desktop::installMiniPlayer(services, engine);
+    desktop::installRoomBar(engine);
     desktop::startEffects(services, engine, *window);
     desktop::installTvMode(services, engine, parser.isSet(QStringLiteral("tv")));
     desktop::announceLegacyImport(legacy, *window);

@@ -333,6 +333,88 @@ TEST_CASE("Reopening the stream mid-play keeps us in step with the playing group
   REQUIRE(waitFor([&] { return left; }, 5000));
 }
 
+TEST_CASE("A member leaves the room's playback and comes back without pausing the others") {
+  // Back from the player in a room stops that player only: the member stays
+  // in the room, the others play on (also through a seek, which the server
+  // would otherwise wait on everyone's Ready for), and Return opens the
+  // room's item where the room is now without pausing anyone.
+  Connection hostConnection(device("away-host"));
+  Connection memberConnection(device("away-member"));
+  const Item movie = findItem(*hostConnection.client, QStringLiteral("Movie"));
+  Backend hostBackend;
+  Backend memberBackend;
+  SessionRuntime::Settings settings;
+  settings.deviceProfile = buildDeviceProfile({});
+  SessionRuntime host(*hostConnection.client, *hostConnection.socket, hostBackend.factory(), settings);
+  SessionRuntime member(*memberConnection.client, *memberConnection.socket, memberBackend.factory(), settings);
+  core::SessionSnapshot hostLatest;
+  core::SessionSnapshot memberLatest;
+  bool watchHost = false;
+  int hostHeld = 0;
+  auto hostSubscription = host.hub().subscribe([&](const core::SessionSnapshot& s) {
+    hostLatest = s;
+    if (watchHost && (s.phase != core::PlaybackPhase::Playing ||
+                      (s.group && s.group->state != core::GroupState::Playing)))
+      ++hostHeld;
+  });
+  auto memberSubscription = member.hub().subscribe([&](const core::SessionSnapshot& s) { memberLatest = s; });
+
+  host.createGroup(device("away-group"));
+  REQUIRE(waitFor([&] { return hostLatest.group.has_value(); }, 20000));
+  const QString groupId = QString::fromStdString(hostLatest.group->group.value());
+  member.joinGroup(groupId);
+  REQUIRE(waitFor([&] { return memberLatest.group.has_value() && hostLatest.group->participants.size() == 2; }, 20000));
+
+  REQUIRE(run<Empty>([&](auto done) { hostConnection.syncPlay->setNewQueue({movie.id}, 0, 0, nullptr, done); }).ok());
+  REQUIRE(waitFor([&] { return hostLatest.phase == core::PlaybackPhase::Paused &&
+                               memberLatest.phase == core::PlaybackPhase::Paused; }, 30000));
+  host.post(core::intent::Play{});
+  REQUIRE(waitFor([&] { return hostLatest.phase == core::PlaybackPhase::Playing &&
+                               memberLatest.phase == core::PlaybackPhase::Playing &&
+                               hostLatest.position.milliseconds() > 1'000; }, 30000));
+
+  // The member goes back to the library.
+  member.post(core::intent::Stop{});
+  REQUIRE(waitFor([&] { return memberLatest.phase == core::PlaybackPhase::Idle; }, 10000));
+  REQUIRE(memberLatest.group.has_value());
+  CHECK_FALSE(memberLatest.group->watching);
+  QTest::qWait(1500);
+  CHECK(hostLatest.phase == core::PlaybackPhase::Playing);
+  CHECK(hostLatest.group->state == core::GroupState::Playing);
+  CHECK(hostLatest.group->participants.size() == 2);
+
+  // A seek waits for everyone's Ready, but not for the member who left.
+  host.post(core::intent::Seek{*core::MediaTicks::fromMilliseconds(10'000)});
+  REQUIRE(waitFor([&] { return hostLatest.phase == core::PlaybackPhase::Playing &&
+                               hostLatest.group->state == core::GroupState::Playing &&
+                               hostLatest.position.milliseconds() >= 10'000; }, 15000));
+  CHECK(memberLatest.phase == core::PlaybackPhase::Idle);
+  QTest::qWait(1000);
+
+  // Back to the playback: where the room is, the room not paused for it.
+  watchHost = true;
+  const auto hostAt = hostLatest.position.milliseconds();
+  member.post(core::intent::ReturnToGroup{});
+  const bool back = waitFor([&] { return memberLatest.phase == core::PlaybackPhase::Playing &&
+                                         memberLatest.group && memberLatest.group->watching &&
+                                         memberLatest.position.milliseconds() > hostAt; }, 20000);
+  INFO("member phase " << static_cast<int>(memberLatest.phase) << " at " << memberLatest.position.milliseconds()
+                       << " ms, host at " << hostLatest.position.milliseconds() << " ms");
+  REQUIRE(back);
+  QTest::qWait(1500);
+  watchHost = false;
+  MESSAGE("member " << memberLatest.position.milliseconds() << " ms, host " << hostLatest.position.milliseconds()
+                    << " ms after returning");
+  CHECK(hostHeld == 0);
+  CHECK(std::abs(memberLatest.position.milliseconds() - hostLatest.position.milliseconds()) < 1'000);
+
+  bool left = false;
+  member.leaveBeforeExit([&] {
+    host.leaveBeforeExit([&] { left = true; });
+  });
+  REQUIRE(waitFor([&] { return left; }, 10000));
+}
+
 #ifndef JFD_SESSION_TEST_MPV
 namespace {
   bool forkServer() { return env("JFD_TEST_SERVER_FORK") == QLatin1String("1"); }

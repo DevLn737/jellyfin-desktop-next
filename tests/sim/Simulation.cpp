@@ -207,6 +207,7 @@ namespace jfd::sim {
                 [&](const intent::PreloadNext&) { return false; },
                 [&](const intent::SetAutoNext&) { return false; },
                 [&](const intent::OpenFailed&) { return false; },
+                [&](const intent::ReturnToGroup&) { return false; },
                 [&](const backend::Advanced&) { return true; },
                 [&](const group::Joined&) { return false; },
                 [&](const group::ClockSynced&) { return false; },
@@ -244,7 +245,8 @@ namespace jfd::sim {
                                       "ClockSynced", "Timer",      "Next",         "Previous",
                                       "SelectTrack", "AddTrack",   "Participants",
                                       "SyncCorrection", "PreloadNext", "Advanced",  "ClockLost",
-                                      "GroupRequestFailed", "SetAutoNext", "OpenFailed"};
+                                      "GroupRequestFailed", "SetAutoNext", "OpenFailed",
+                                      "ReturnToGroup"};
         static_assert(std::size(names) == std::variant_size_v<SessionInput>);
         std::string text = names[input.index()];
         std::visit(Overloaded{
@@ -902,6 +904,8 @@ namespace jfd::sim {
                 broadcast(GroupCommandType::Seek);
               },
               [&](const outgoing::RequestStop&) {},
+              // The simulated clients never leave the playback.
+              [&](const outgoing::IgnoreWait&) {},
               [&](const outgoing::RequestNextItem& next) {
                 if (next.playlistItem == item) changeItem();
               },
