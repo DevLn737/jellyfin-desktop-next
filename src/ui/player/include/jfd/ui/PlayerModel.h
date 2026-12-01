@@ -5,6 +5,7 @@
 #include <jfd/api/Models.h>
 #include <jfd/api/Playback.h>
 #include <jfd/core/SessionSnapshot.h>
+#include <jfd/playback/AttachmentFonts.h>
 #include <jfd/playback/PlaybackReporter.h>
 #include <jfd/playback/SegmentSkipper.h>
 #include <jfd/playback/TrackController.h>
@@ -68,7 +69,11 @@ namespace jfd::ui {
     Q_PROPERTY(bool muted READ muted WRITE setMuted NOTIFY volumeChanged)
     // The most the server may stream, in bits per second; 0 for no limit.
     // A file above it is transcoded down.
+    // Bits per second the viewer chose: 0 the original, AutoBitrate the
+    // measured link (autoBitrate).
     Q_PROPERTY(qint64 maxBitrate READ maxBitrate WRITE setMaxBitrate NOTIFY maxBitrateChanged)
+    // The limit "Auto" uses now: 0 for none (a fast link, or not measured yet).
+    Q_PROPERTY(qint64 autoBitrate READ autoBitrate NOTIFY maxBitrateChanged)
     // How the file plays: "DirectPlay", "DirectStream" or "Transcode".
     Q_PROPERTY(QString playMethod READ playMethod NOTIFY tracksChanged)
     // A Live TV channel: no end and no seeking, so `duration` is 0 and the
@@ -164,7 +169,14 @@ namespace jfd::ui {
     void setVolume(int volume);
     bool muted() const { return m_muted; }
     void setMuted(bool muted);
+    static constexpr qint64 AutoBitrate = -1;
     qint64 maxBitrate() const { return m_maxBitrate; }
+    qint64 autoBitrate() const { return m_autoBitrate; }
+    // The limit for the next file opened with "Auto" (see api::autoBitrateLimit);
+    // the playing file keeps its stream.
+    void setAutoBitrate(qint64 bitsPerSecond);
+    // The limit the server gets: the chosen one, or Auto's.
+    qint64 effectiveBitrate() const { return m_maxBitrate == AutoBitrate ? m_autoBitrate : m_maxBitrate; }
     // Reopens the playing file at the same position under the new limit.
     void setMaxBitrate(qint64 bitsPerSecond);
     QString playMethod() const;
@@ -274,6 +286,9 @@ namespace jfd::ui {
     // stop, quit, leaving full screen and picture-in-picture. Not owned;
     // must outlive this model or be cleared first.
     void setDisplayModeSwitcher(platform::DisplayModeSwitcher* switcher);
+    // Fetches a transcoded file's subtitle fonts before it opens; none: the
+    // fallback font draws its styled subtitles.
+    void setAttachmentFonts(playback::AttachmentFonts* fonts) { m_fonts = fonts; }
     void setRefreshRateSwitch(bool on);
     bool refreshRateSwitch() const { return m_refreshRateSwitch; }
     // The window the video is in, whose screen is switched while it is full
@@ -283,6 +298,10 @@ namespace jfd::ui {
     // display if it should, then calls `open`.
     void beforeOpen(const session::PlaybackLauncher::Request& request, const api::Item& item,
                     const api::MediaSource& source, std::function<void()> open);
+    // beforeOpen once the fonts are in place.
+    void openOnDisplay(const api::Item& item, const api::MediaSource& source, std::function<void()> open);
+    // mpv's sub-fonts-dir: a source's fonts, or mpv's own folder when empty.
+    void useFontsFolder(const QString& folder);
 
     // Creates the video item for this platform's renderer inside `host`,
     // filling it. The page calls it once; the item is the host's child and
@@ -381,6 +400,7 @@ namespace jfd::ui {
 
     api::DeviceProfileOptions m_profileOptions;
     qint64 m_maxBitrate = 0;
+    qint64 m_autoBitrate = 0;
     int m_volume = 100;
     bool m_muted = false;
     session::SessionHub::Subscription m_subscription;
@@ -435,6 +455,9 @@ namespace jfd::ui {
     std::optional<api::LiveTvProgram> m_program;
     QTimer m_liveTick;
     QPointer<platform::DisplayModeSwitcher> m_displayModes;
+    QPointer<playback::AttachmentFonts> m_fonts;
+    // mpv's sub-fonts-dir before a source's fonts replaced it.
+    std::optional<QByteArray> m_defaultFontsFolder;
     bool m_refreshRateSwitch = false;
     // A resolved file waits for the display to settle before it opens.
     bool m_waitingDisplay = false;

@@ -26,8 +26,8 @@ Rectangle {
     signal statsToggled()
 
     readonly property var speeds: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
-    // Bits per second; 0 is the original.
-    readonly property var qualities: [0, 20000000, 10000000, 6000000, 3000000, 1500000]
+    // Bits per second; 0 is the original, -1 Auto (the measured connection).
+    readonly property var qualities: [-1, 0, 20000000, 10000000, 6000000, 3000000, 1500000]
     // mpv's sub-font-size, as in the settings; -1 the default.
     readonly property var sizes: [
         { value: -1, label: qsTr("Default") },
@@ -38,6 +38,11 @@ Rectangle {
     ]
 
     function qualityText(bits) {
+        if (bits < 0) {
+            const auto = PlayerSession.autoBitrate
+            return auto > 0 ? qsTr("Auto (%1 Mbit/s)").arg(Number(auto / 1000000).toLocaleString(Qt.locale(), "f", 1))
+                            : qsTr("Auto")
+        }
         return bits === 0 ? qsTr("Original") : qsTr("%1 Mbit/s").arg(bits / 1000000)
     }
     function sizeText(size) {

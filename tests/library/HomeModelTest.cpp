@@ -16,8 +16,13 @@ namespace {
     bool resumeEmpty = false;
     int latestDelayMs = 0;
     QByteArray latestName = "Frieren";
+    // The user's LatestItemsExcludes, as JSON array items.
+    QByteArray latestExcludes;
 
     HttpResponse operator()(const HttpRequest& r) const {
+      if (r.path == QLatin1String("/Users/Me"))
+        return ok(R"({"Id": "user1", "Name": "alice", "Configuration": {"LatestItemsExcludes": [)" +
+                  latestExcludes + "]}}");
       if (r.path == QLatin1String("/UserViews"))
         return ok(page(R"({"Id": "shows", "Name": "Shows", "Type": "CollectionFolder",
                             "CollectionType": "tvshows"},
@@ -74,6 +79,20 @@ TEST_CASE("Home rows come in Jellyfin Web's order and empty rows are left out") 
   CHECK(image.path() == QStringLiteral("/Items/e5/Images/Primary"));
   CHECK(QUrlQuery(image).queryItemValue(QStringLiteral("fillWidth")) == QStringLiteral("540"));
   CHECK(QUrlQuery(image).queryItemValue(QStringLiteral("fillHeight")) == QStringLiteral("304"));
+}
+
+TEST_CASE("Libraries the user left out of Latest on the server have no Latest row") {
+  Server routes;
+  routes.latestExcludes = R"("movies")";
+  LibraryFixture f([&routes](const HttpRequest& r) { return routes(r); });
+  HomeModel home(f.client);
+  home.reload();
+  REQUIRE(waitFor([&] { return !home.loading(); }));
+  REQUIRE(home.count() == 2);
+  CHECK(home.data(home.index(1), HomeModel::TitleRole).toString() == QStringLiteral("Latest in Shows"));
+  CHECK(f.count(QStringLiteral("/Items/Latest")) == 1);
+  // The library itself stays.
+  CHECK(home.libraries()->count() == 3);
 }
 
 TEST_CASE("A reload keeps rows on screen and drops what became empty") {

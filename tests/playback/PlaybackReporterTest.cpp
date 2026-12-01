@@ -156,6 +156,24 @@ TEST_CASE("Progress is sent periodically while playing, not while paused") {
   CHECK(f.sink.reports.size() == paused);
 }
 
+TEST_CASE("A long pause still checks in, at the paused interval") {
+  Fixture f;
+  f.reporter.setProgressInterval(std::chrono::milliseconds(20));
+  f.reporter.setPausedInterval(std::chrono::milliseconds(200));
+  f.push(PlaybackPhase::Playing, 0);
+  f.push(PlaybackPhase::Paused, 1 * Second);
+  const auto paused = f.sink.reports.size();
+  REQUIRE(f.sink.events().back() == QStringLiteral("Pause"));
+  spin(100);
+  CHECK(f.sink.reports.size() == paused);
+  spinUntil([&] { return f.sink.reports.size() > paused; });
+  REQUIRE(f.sink.reports.size() == paused + 1);
+  const api::PlaybackProgress& checkIn = f.sink.reports.back().progress;
+  CHECK(checkIn.eventName == QStringLiteral("TimeUpdate"));
+  CHECK(checkIn.isPaused);
+  CHECK(checkIn.positionTicks == 1 * Second);
+}
+
 TEST_CASE("Stopped carries the final position and is sent once") {
   Fixture f;
   f.push(PlaybackPhase::Playing, 0);

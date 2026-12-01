@@ -577,6 +577,14 @@
         <translation>Качество</translation>
     </message>
     <message>
+        <source>Auto (%1 Mbit/s)</source>
+        <translation>Авто (%1 Мбит/с)</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Авто</translation>
+    </message>
+    <message>
         <source>Original</source>
         <translation>Исходное</translation>
     </message>

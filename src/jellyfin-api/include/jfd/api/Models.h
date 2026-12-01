@@ -6,6 +6,7 @@
 
 #include <QDateTime>
 #include <QHash>
+#include <QStringList>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
@@ -46,6 +47,13 @@ namespace jfd::api {
     // server's LiveTvManagement check passes for either).
     bool isAdministrator = false;
     bool enableLiveTvManagement = false;
+    // The user's own settings on the server (Configuration), as Web sets
+    // them. The server applies the rest itself (track languages and
+    // subtitle mode through the sources' defaults, library order and
+    // hidden libraries in UserViews, played items in Latest).
+    // Libraries left out of "Latest" on the home screen.
+    QStringList latestItemsExcludes;
+    bool enableNextEpisodeAutoPlay = true;
   };
 
   struct AuthenticationResult {
@@ -263,6 +271,18 @@ namespace jfd::api {
     std::optional<int> channels;
   };
 
+  // A file attached to the source's container (MKV fonts for its ASS
+  // subtitles). DeliveryUrl is server-relative.
+  struct MediaAttachment {
+    int index = -1;
+    QString codec;
+    QString fileName;
+    QString mimeType;
+    QString deliveryUrl;
+
+    bool isFont() const;
+  };
+
   struct MediaSource {
     QString id;
     // "File", "Http", ...
@@ -288,6 +308,7 @@ namespace jfd::api {
     // played directly.
     QJsonObject requiredHttpHeaders;
     QList<MediaStream> mediaStreams;
+    QList<MediaAttachment> attachments;
     // Live TV: the stream PlaybackInfo opened (AutoOpenLiveStream). Reports
     // name it, and the server closes it when the Stopped report does.
     QString liveStreamId;

@@ -132,6 +132,10 @@ namespace jfd::api::json {
     u.enableAudioPlaybackTranscoding = flag(policy, "EnableAudioPlaybackTranscoding");
     u.isAdministrator = flag(policy, "IsAdministrator");
     u.enableLiveTvManagement = flag(policy, "EnableLiveTvManagement");
+    const QJsonObject configuration = o.value(QLatin1String("Configuration")).toObject();
+    for (const QJsonValue& id : configuration.value(QLatin1String("LatestItemsExcludes")).toArray())
+      if (id.isString() && !id.toString().isEmpty()) u.latestItemsExcludes.append(id.toString());
+    u.enableNextEpisodeAutoPlay = flag(configuration, "EnableNextEpisodeAutoPlay", true);
     if (u.id.isEmpty()) return invalid(QStringLiteral("User has no Id"));
     return u;
   }
@@ -371,6 +375,16 @@ namespace jfd::api::json {
       if (!stream) return stream.error();
       m.mediaStreams.append(std::move(stream).value());
     }
+    for (const auto& value : o.value(QLatin1String("MediaAttachments")).toArray()) {
+      const QJsonObject a = value.toObject();
+      MediaAttachment attachment;
+      attachment.index = smallInteger(a, "Index").value_or(-1);
+      attachment.codec = text(a, "Codec");
+      attachment.fileName = text(a, "FileName");
+      attachment.mimeType = text(a, "MimeType");
+      attachment.deliveryUrl = text(a, "DeliveryUrl");
+      if (attachment.index >= 0 && !attachment.deliveryUrl.isEmpty()) m.attachments.append(attachment);
+    }
     return m;
   }
 
@@ -429,6 +443,16 @@ namespace jfd::api::json {
 } // namespace jfd::api::json
 
 namespace jfd::api {
+
+  bool MediaAttachment::isFont() const {
+    const QString mime = mimeType.toLower();
+    if (mime.contains(QLatin1String("font"))) return true;
+    const QString c = codec.toLower();
+    if (c == QLatin1String("ttf") || c == QLatin1String("otf") || c == QLatin1String("ttc")) return true;
+    const QString name = fileName.toLower();
+    return name.endsWith(QLatin1String(".ttf")) || name.endsWith(QLatin1String(".otf")) ||
+           name.endsWith(QLatin1String(".ttc"));
+  }
 
   std::optional<TrickplayFrame> trickplayFrame(const TrickplayInfo& info, std::int64_t positionMs) {
     const int perTile = info.thumbnailsPerTile();

@@ -4,8 +4,11 @@
 #include <jfd/session/GroupModel.h>
 
 #include <jfd/account/SignIn.h>
+#include <jfd/api/BitrateTest.h>
+#include <jfd/api/JellyfinClient.h>
 #include <jfd/platform/DisplayModeSwitcher.h>
 #include <jfd/platform/DisplayModes.h>
+#include <jfd/playback/AttachmentFonts.h>
 #include <jfd/playback/PlayerOptions.h>
 #include <jfd/session/SessionRuntime.h>
 #include <jfd/ui/HdrOutput.h>
@@ -18,13 +21,17 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
+#include <QLoggingCategory>
 #include <QFileInfo>
+#include <QStandardPaths>
 #include <QStringList>
 #include <QUrl>
 
 #include <algorithm>
 #include <deque>
 #include <iterator>
+#include <memory>
 
 namespace jfd::desktop {
 
@@ -427,7 +434,8 @@ namespace jfd::desktop {
     autoNext.defaultValue = true;
     autoNext.label = QT_TRANSLATE_NOOP("PlayerSettings", "Play the next episode automatically");
     autoNext.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings", "When an episode ends. In a group the group's queue decides.");
+        "PlayerSettings", "When an episode ends, unless it is turned off in your settings on the server (Web). In a "
+                          "group the group's queue decides.");
     section.settings.append(autoNext);
 
     settings::SettingDescriptor showClock;
@@ -572,12 +580,15 @@ namespace jfd::desktop {
     settings::SettingDescriptor maxBitrate;
     maxBitrate.key = QStringLiteral("maxBitrate");
     maxBitrate.type = settings::SettingType::Choice;
-    maxBitrate.defaultValue = QStringLiteral("0");
+    // "-1": Auto, the measured speed of the link to the server.
+    maxBitrate.defaultValue = QStringLiteral("-1");
     maxBitrate.label = QT_TRANSLATE_NOOP("PlayerSettings", "Quality");
     maxBitrate.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings", "The most the server may stream; a file above it is transcoded down. The player menu changes it "
-                          "for the session.");
-    maxBitrate.choices = {{QStringLiteral("0"), QT_TRANSLATE_NOOP("PlayerSettings", "Original")},
+        "PlayerSettings", "The most the server may stream; a file above it is transcoded down. Auto measures the "
+                          "connection to the server and sets no limit on a fast one, such as a home network. The player "
+                          "menu changes it for the session.");
+    maxBitrate.choices = {{QStringLiteral("-1"), QT_TRANSLATE_NOOP("PlayerSettings", "Auto")},
+                          {QStringLiteral("0"), QT_TRANSLATE_NOOP("PlayerSettings", "Original")},
                           {QStringLiteral("40000000"), QT_TRANSLATE_NOOP("PlayerSettings", "40 Mbit/s")},
                           {QStringLiteral("20000000"), QT_TRANSLATE_NOOP("PlayerSettings", "20 Mbit/s")},
                           {QStringLiteral("10000000"), QT_TRANSLATE_NOOP("PlayerSettings", "10 Mbit/s")},
@@ -605,6 +616,58 @@ namespace jfd::desktop {
     ui::HdrOutput::request(settings.value(HdrKey).toBool());
   }
 
+  namespace {
+    Q_LOGGING_CATEGORY(lcQuality, "jfd.app.quality")
+
+    // "Auto" quality: the link to the server is measured at sign-in, and
+    // again between files once the last measurement is old, never while a
+    // file plays (its own stream would halve the result).
+    class AutoQuality final : public QObject {
+    public:
+      AutoQuality(api::JellyfinClient& client, ui::PlayerModel& model) : QObject(&model), m_client(client), m_model(model) {
+        connect(&model, &ui::PlayerModel::stateChanged, this, [this] {
+          if (!m_model.active() && stale()) measure();
+        });
+        connect(&model, &ui::PlayerModel::maxBitrateChanged, this, [this] {
+          if (!m_measured.isValid() && !m_model.active()) measure();
+        });
+      }
+
+      void signedIn() {
+        m_measured.invalidate();
+        m_model.setAutoBitrate(0);
+        measure();
+      }
+
+    private:
+      static constexpr qint64 RemeasureAfterMs = 30 * 60 * 1000;
+
+      bool stale() const { return !m_measured.isValid() || m_measured.elapsed() > RemeasureAfterMs; }
+
+      void measure() {
+        if (m_running || m_model.maxBitrate() != ui::PlayerModel::AutoBitrate) return;
+        m_running = true;
+        api::measureBitrate(m_client, this, [this](std::optional<std::int64_t> measured) {
+          m_running = false;
+          if (!measured) {
+            qCInfo(lcQuality) << "the connection to the server could not be measured";
+            return;
+          }
+          m_measured.start();
+          const std::int64_t limit = api::autoBitrateLimit(*measured);
+          qCInfo(lcQuality) << "connection" << *measured / 1000 << "kbit/s; auto limit"
+                            << (limit > 0 ? QString::number(limit / 1000) + QStringLiteral(" kbit/s") : QStringLiteral("none"));
+          m_model.setAutoBitrate(limit);
+        });
+      }
+
+      api::JellyfinClient& m_client;
+      ui::PlayerModel& m_model;
+      QElapsedTimer m_measured;
+      bool m_running = false;
+    };
+  } // namespace
+
   void installPlayer(AppServices& services, QQmlEngine&) {
     Q_ASSERT(services.session && services.client != nullptr && services.navigator != nullptr);
     services.playerModel =
@@ -618,7 +681,13 @@ namespace jfd::desktop {
     model.setAutoSkip(settings.value(AutoSkipKey).toBool());
     model.setSubtitleSize(settings.value(SubtitleSection + QLatin1String("size")).toString().toInt());
     model.setSubtitlePlacement(settings.value(SubtitleSection + QLatin1String("placement")).toString());
-    model.setAutoNext(settings.value(AutoNextKey).toBool());
+    // On here and on the server: Web's "play the next episode
+    // automatically" is the user's choice too.
+    auto serverAutoNext = std::make_shared<bool>(true);
+    const auto applyAutoNext = [&model, &settings, serverAutoNext] {
+      model.setAutoNext(settings.value(AutoNextKey).toBool() && *serverAutoNext);
+    };
+    applyAutoNext();
     model.setShowClock(settings.value(ShowClockKey).toBool());
     model.setSeekStep(settings.value(SeekStepKey).toInt());
     model.setClickToPause(settings.value(ClickToPauseKey).toString());
@@ -648,10 +717,13 @@ namespace jfd::desktop {
                        });
     }
     model.setTrackDefaults(trackDefaults(settings));
+    model.setAttachmentFonts(new playback::AttachmentFonts(
+        *services.client,
+        QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/subtitle-fonts"), &model));
     model.setProfileOptions(profileOptions(settings));
     model.setMaxBitrate(settings.value(MaxBitrateKey).toString().toLongLong());
     QObject::connect(&settings, &settings::Settings::valueChanged, &model,
-                     [&model, &settings, player](const QString& key, const QVariant& value) {
+                     [&model, &settings, player, applyAutoNext](const QString& key, const QVariant& value) {
                        if (key == AutoSkipKey) model.setAutoSkip(value.toBool());
                        else if (isTranscodeKey(key))
                          model.setProfileOptions(profileOptions(settings));
@@ -659,7 +731,7 @@ namespace jfd::desktop {
                          model.setMaxBitrate(value.toString().toLongLong());
                        else if (key == AudioLanguageKey || key == SubtitleLanguageKey || key == SubtitleModeKey)
                          model.setTrackDefaults(trackDefaults(settings));
-                       else if (key == AutoNextKey) model.setAutoNext(value.toBool());
+                       else if (key == AutoNextKey) applyAutoNext();
                        else if (key == ShowClockKey) model.setShowClock(value.toBool());
                        else if (key == SeekStepKey) model.setSeekStep(value.toInt());
                        else if (key == ClickToPauseKey) model.setClickToPause(value.toString());
@@ -690,8 +762,23 @@ namespace jfd::desktop {
     // A video playing on (the picture-in-picture window outlives the page)
     // would go on as the next user.
     if (services.account)
-      services.account->scope().add(QStringLiteral("player"), account::UserScope::Player, &model, {},
-                                    [&model] { model.stop(); });
+    {
+      auto* autoQuality = new AutoQuality(*services.client, model);
+      api::JellyfinClient& client = *services.client;
+      services.account->scope().add(
+          QStringLiteral("player"), account::UserScope::Player, &model,
+          [autoQuality, &client, &model, serverAutoNext, applyAutoNext] {
+            autoQuality->signedIn();
+            *serverAutoNext = true;
+            applyAutoNext();
+            client.currentUser(&model, [serverAutoNext, applyAutoNext](api::Result<api::UserInfo> user) {
+              if (!user) return;
+              *serverAutoNext = user->enableNextEpisodeAutoPlay;
+              applyAutoNext();
+            });
+          },
+          [&model] { model.stop(); });
+    }
 
     ui::Navigator& navigator = *services.navigator;
     navigator.registerPage(QStringLiteral("player"), QUrl(QStringLiteral("qrc:/qt/qml/Jfd/Ui/Player/PlayerPage.qml")));

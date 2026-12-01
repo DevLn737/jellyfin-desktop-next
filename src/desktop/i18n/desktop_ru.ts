@@ -504,8 +504,8 @@
         <translation>Включать следующую серию автоматически</translation>
     </message>
     <message>
-        <source>When an episode ends. In a group the group&apos;s queue decides.</source>
-        <translation>Когда серия закончилась. В группе решает очередь группы.</translation>
+        <source>When an episode ends, unless it is turned off in your settings on the server (Web). In a group the group&apos;s queue decides.</source>
+        <translation>Когда серия закончилась, если это не выключено в ваших настройках на сервере (в веб-версии). В группе решает очередь группы.</translation>
     </message>
     <message>
         <source>Volume at start</source>
@@ -624,8 +624,12 @@
         <translation>Качество</translation>
     </message>
     <message>
-        <source>The most the server may stream; a file above it is transcoded down. The player menu changes it for the session.</source>
-        <translation>Наибольший поток с сервера; файл выше этого предела сервер перекодирует. Меню плеера меняет его до выхода из приложения.</translation>
+        <source>The most the server may stream; a file above it is transcoded down. Auto measures the connection to the server and sets no limit on a fast one, such as a home network. The player menu changes it for the session.</source>
+        <translation>Наибольший поток с сервера; файл выше этого предела сервер перекодирует. «Авто» измеряет скорость связи с сервером и на быстрой (например, в домашней сети) не ограничивает поток. Меню плеера меняет его до выхода из приложения.</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Авто</translation>
     </message>
     <message>
         <source>Original</source>

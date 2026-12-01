@@ -178,6 +178,9 @@ namespace jfd::library {
     api::JellyfinClient& m_client;
     Options m_options;
     ItemListModel m_libraries;
+    // Libraries the user left out of "Latest" on the server.
+    QStringList m_latestExcludes;
+    bool m_viewsFailed = false;
     ItemListModel m_featured;
     // Every row in display order, shown or not.
     std::vector<std::unique_ptr<Row>> m_rows;
