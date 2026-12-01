@@ -847,11 +847,6 @@ RoutePage {
             color: tab.selected ? Qt.alpha(Theme.text, 0.12) : tab.hovered ? Qt.alpha(Theme.text, 0.05) : "transparent"
             FocusFrame { shown: tab.visualFocus; inset: 0 }
         }
-        // The server's own name, when it says more than the number.
-        ToolTipLabel {
-            text: tab.name !== tab.label ? tab.name : ""
-            shown: tab.hovered && text.length > 0
-        }
     }
 
     // A site with the film or series: a small badge with the site's icon
