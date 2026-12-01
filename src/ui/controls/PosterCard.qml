@@ -23,6 +23,8 @@ T.AbstractButton {
     property string title
     property string subtitle
     property url imageSource
+    // A blurred picture of the image (its BlurHash) until the image is in.
+    property url placeholderSource
     property string shape: "poster"
     property real progress: 0
     property bool played: false
@@ -81,6 +83,18 @@ T.AbstractButton {
         Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
 
         Image {
+            id: placeholder
+            anchors.fill: parent
+            visible: image.status !== Image.Ready && source.toString().length > 0
+            source: card.placeholderSource
+            sourceSize.width: 32
+            sourceSize.height: Math.max(1, Math.round(32 / card.imageAspect))
+            fillMode: Image.Stretch
+            smooth: true
+            cache: true
+        }
+
+        Image {
             id: image
             anchors.fill: parent
             source: card.imageSource
@@ -95,7 +109,7 @@ T.AbstractButton {
         // Without an image: the title's initial on the placeholder.
         Text {
             anchors.centerIn: parent
-            visible: image.status !== Image.Ready
+            visible: image.status !== Image.Ready && placeholder.status !== Image.Ready
             text: card.title.length > 0 ? card.title.charAt(0).toUpperCase() : ""
             color: colors.textDisabled
             font.pixelSize: Theme.fontSizeHeadline

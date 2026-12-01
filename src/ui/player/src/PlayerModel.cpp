@@ -248,17 +248,17 @@ namespace jfd::ui {
     Q_EMIT delaysChanged();
   }
 
-  void PlayerModel::play(const QString& itemId, qint64 startTicks) {
+  void PlayerModel::play(const QString& itemId, qint64 startTicks, const QString& mediaSourceId) {
     // A new video opens in the player page (the caller shows it).
     if (m_pip) setPip(false);
     // Without a player (tests) nothing renders, so nothing to wait for.
     if (!m_videoReady && m_player) {
       // mpv opens its video output only once the render context exists.
-      m_waitingPlay = std::make_pair(itemId, startTicks);
+      m_waitingPlay = WaitingPlay{itemId, startTicks, mediaSourceId};
       Q_EMIT stateChanged();
       return;
     }
-    m_runtime.play(itemId, startTicks);
+    m_runtime.play(itemId, startTicks, mediaSourceId);
   }
 
   void PlayerModel::togglePause() {
@@ -709,7 +709,7 @@ namespace jfd::ui {
     }
     if (auto waiting = std::exchange(m_waitingOpen, nullptr)) waiting();
     if (auto waiting = std::exchange(m_waitingPlay, std::nullopt))
-      m_runtime.play(waiting->first, waiting->second);
+      m_runtime.play(waiting->itemId, waiting->startTicks, waiting->mediaSourceId);
   }
 
   void PlayerModel::videoFailed() {
@@ -724,7 +724,7 @@ namespace jfd::ui {
     m_videoReady = true;
     if (auto waiting = std::exchange(m_waitingOpen, nullptr)) waiting();
     if (auto waiting = std::exchange(m_waitingPlay, std::nullopt))
-      m_runtime.play(waiting->first, waiting->second);
+      m_runtime.play(waiting->itemId, waiting->startTicks, waiting->mediaSourceId);
   }
 
   void PlayerModel::onResolved(const session::PlaybackLauncher::Request& request, const api::Item& item,
@@ -1157,6 +1157,7 @@ namespace jfd::ui {
       entry.insert(QStringLiteral("isDefault"), track.isDefault);
       entry.insert(QStringLiteral("isForced"), track.isForced);
       entry.insert(QStringLiteral("isExternal"), track.isExternal);
+      entry.insert(QStringLiteral("isHearingImpaired"), track.isHearingImpaired);
       list.append(entry);
     }
     return list;

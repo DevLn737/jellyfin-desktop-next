@@ -37,6 +37,8 @@ namespace jfd::playback {
     bool isDefault = false;
     bool isForced = false;
     bool isExternal = false;
+    // Subtitles for the deaf and hard of hearing (SDH).
+    bool isHearingImpaired = false;
   };
 
   // A track as mpv lists it (track-list): its id, and the stream index in the

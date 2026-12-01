@@ -52,7 +52,8 @@ namespace jfd::session {
     void post(core::SessionInput input) { m_queue->post(std::move(input)); }
 
     // Plays an item alone (outside a group, or leaving the group's item).
-    void play(const QString& itemId, std::int64_t startTicks = 0);
+    // mediaSourceId: one version of the item; empty for the server's first.
+    void play(const QString& itemId, std::int64_t startTicks = 0, const QString& mediaSourceId = {});
 
     void createGroup(const QString& name);
     void joinGroup(const QString& groupId);

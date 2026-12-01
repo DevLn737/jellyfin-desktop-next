@@ -47,6 +47,7 @@ PosterCard {
         : (model.subtitle || "")
     // A downloaded item's own image is a file; others come from the server.
     imageSource: String(model.imageUrl || "").startsWith("file:") ? model.imageUrl : Library.image(model.imageUrl)
+    placeholderSource: Library.blurHash(model.imageBlurHash || "")
     played: model.played === true
     progress: model.progress || 0
     unplayedCount: model.unplayedCount || 0

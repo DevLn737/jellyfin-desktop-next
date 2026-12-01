@@ -106,8 +106,12 @@ namespace jfd::playback {
     case SubtitleMode::Off:
       return -1;
     case SubtitleMode::Always:
-      // Full subtitles before signs-only ones in that language.
       if (language.isEmpty()) return std::nullopt;
+      // Full subtitles before signs-only ones, and plain ones before those
+      // for the hard of hearing (SDH), in that language.
+      if (const auto full = inLanguage(source, type, language,
+                                       [](const api::MediaStream& s) { return !s.isForced && !s.isHearingImpaired; }))
+        return full;
       if (const auto full = inLanguage(source, type, language, [](const api::MediaStream& s) { return !s.isForced; }))
         return full;
       return inLanguage(source, type, language, [](const api::MediaStream&) { return true; });

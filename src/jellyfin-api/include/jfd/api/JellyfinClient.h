@@ -213,6 +213,9 @@ namespace jfd::api {
     // `types` limits it ("Movie", "Series").
     void suggestions(int limit, const QStringList& types, QObject* context, Callback<ItemPage> done);
     void similarItems(const QString& itemId, int limit, QObject* context, Callback<ItemPage> done);
+    // GET Items/{id}/LocalTrailers and Items/{id}/SpecialFeatures, trailers
+    // first. Fails when the trailers do; missing extras leave them out.
+    void extras(const QString& itemId, QObject* context, Callback<ItemPage> done);
     // GET Persons: actors, directors and other people whose name matches
     // `searchTerm`, as items of type Person.
     void persons(const QString& searchTerm, int limit, QObject* context, Callback<ItemPage> done);

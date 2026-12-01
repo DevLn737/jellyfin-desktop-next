@@ -62,7 +62,10 @@ namespace jfd::ui {
     // must not reach the services through the singleton, nor the loader
     // thread the image cache through the provider.
     if (m_ui) m_ui->attach({});
-    if (m_engine) m_engine->removeImageProvider(QLatin1String(LibraryImageProvider::Id));
+    if (m_engine) {
+      m_engine->removeImageProvider(QLatin1String(LibraryImageProvider::Id));
+      m_engine->removeImageProvider(QLatin1String(BlurHashImageProvider::Id));
+    }
   }
 
   void LibraryScreens::syncOnNow() {
@@ -92,6 +95,7 @@ namespace jfd::ui {
 
     engine.addImageProvider(QLatin1String(LibraryImageProvider::Id),
                             new LibraryImageProvider(m_images, m_textures));
+    engine.addImageProvider(QLatin1String(BlurHashImageProvider::Id), new BlurHashImageProvider);
 
     LibraryUi::Services services;
     services.client = &m_account.client();

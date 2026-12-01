@@ -64,7 +64,7 @@ namespace {
           QUrl(QStringLiteral("qrc:/qt/qml/Jfd/Ui/Shell/PlaceholderPage.qml")));
       REQUIRE(screens->install(engine, *navigator));
       screens->ui()->setPlayHandler(
-          [this](const QString& id, qint64 ticks) { played.append({id, ticks}); });
+          [this](const QString& id, qint64 ticks, const QString&) { played.append({id, ticks}); });
       navigator->reset(QStringLiteral("login"));
 
       engine.loadData(R"(

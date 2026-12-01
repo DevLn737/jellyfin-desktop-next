@@ -131,7 +131,7 @@ namespace {
       services.client = &client;
       services.home = &home;
       library->attach(services);
-      library->setPlayHandler([this](const QString& id, qint64) { played.append(id); });
+      library->setPlayHandler([this](const QString& id, qint64, const QString&) { played.append(id); });
     }
 
     ~Scene() {

@@ -401,6 +401,39 @@ RoutePage {
                     text: qsTr("From the beginning")
                     onClicked: page.details.play()
                 }
+                ActionButton {
+                    objectName: "trailerButton"
+                    implicitHeight: parent.buttonHeight
+                    font.pixelSize: Theme.fontSizeLarge - 1
+                    visible: page.details !== null && page.details.hasTrailer
+                    text: qsTr("Trailer")
+                    // A trailer on the server plays here; one on the web opens
+                    // in the browser.
+                    onClicked: if (!page.details.playTrailer()) Qt.openUrlExternally(page.details.remoteTrailerUrl)
+                }
+                ActionButton {
+                    id: versionButton
+                    objectName: "versionButton"
+                    implicitHeight: parent.buttonHeight
+                    font.pixelSize: Theme.fontSizeLarge - 1
+                    visible: page.details !== null && page.details.versions.length > 1
+                    readonly property string current: {
+                        if (!page.details) return ""
+                        const list = page.details.versions
+                        for (let i = 0; i < list.length; ++i)
+                            if (list[i].id === page.details.versionId) return list[i].name
+                        return list.length > 0 ? list[0].name : ""
+                    }
+                    text: qsTr("Version: %1").arg(current)
+                    onClicked: versionMenu.open()
+                    PopupMenu {
+                        id: versionMenu
+                        objectName: "versionMenu"
+                        anchorItem: versionButton
+                        entries: page.details ? page.details.versions.map(v => v.name) : []
+                        onActivated: (index) => page.details.versionId = page.details.versions[index].id
+                    }
+                }
                 IconButton {
                     objectName: "favoriteButton"
                     square: true
@@ -765,6 +798,16 @@ RoutePage {
                         }
                     }
                 }
+            }
+
+            CardRow {
+                objectName: "extrasRow"
+                width: parent.width
+                height: implicitHeight
+                visible: count > 0
+                title: qsTr("Trailers and extras")
+                model: page.details ? page.details.extras : null
+                delegate: ItemCard { playOnClick: true }
             }
 
             CardRow {

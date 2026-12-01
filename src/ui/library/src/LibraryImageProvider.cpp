@@ -1,5 +1,6 @@
 #include "jfd/ui/LibraryImageProvider.h"
 
+#include <jfd/library/BlurHash.h>
 #include <jfd/library/ImageCache.h>
 
 #include <QImage>
@@ -167,6 +168,27 @@ namespace jfd::ui {
     // The cache is gone: nothing will answer.
     if (!posted) fail();
     return response;
+  }
+
+  QImage BlurHashImageProvider::requestImage(const QString& id, QSize* size, const QSize& requestedSize) {
+    constexpr int LongSide = 32;
+    int width = LongSide;
+    int height = LongSide;
+    if (requestedSize.width() > 0 && requestedSize.height() > 0) {
+      if (requestedSize.width() >= requestedSize.height())
+        height = std::max(1, LongSide * requestedSize.height() / requestedSize.width());
+      else
+        width = std::max(1, LongSide * requestedSize.width() / requestedSize.height());
+    }
+    const QString hash = QString::fromLatin1(QByteArray::fromHex(id.toLatin1()));
+    QImage image = library::decodeBlurHash(hash, width, height);
+    if (size) *size = image.size();
+    return image;
+  }
+
+  QString BlurHashImageProvider::sourceFor(const QString& hash) {
+    if (hash.isEmpty()) return {};
+    return QStringLiteral("image://%1/%2").arg(QLatin1String(Id), QString::fromLatin1(hash.toLatin1().toHex()));
   }
 
 } // namespace jfd::ui

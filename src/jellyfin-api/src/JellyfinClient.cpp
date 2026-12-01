@@ -20,7 +20,8 @@ namespace jfd::api {
     // A detail page also needs trickplay and chapters for the seek bar,
     // and the people, studios, streams and episode count of its tables.
     const QString DetailFields =
-        ItemFields + QStringLiteral(",Trickplay,Chapters,People,Studios,MediaStreams,RecursiveItemCount,ProviderIds");
+        ItemFields + QStringLiteral(",Trickplay,Chapters,People,Studios,MediaStreams,RecursiveItemCount,ProviderIds,"
+                                    "MediaSources,RemoteTrailers,LocalTrailerCount,SpecialFeatureCount");
     const QString Fields = QStringLiteral("fields");
 
     QString joinNumbers(const QList<int>& numbers) {
@@ -759,6 +760,42 @@ namespace jfd::api {
     query.addQueryItem(Fields, ItemFields);
     sendJson(Method::Get, QStringLiteral("Items/%1/Similar").arg(itemId), query, std::nullopt,
              context, parsed<ItemPage>(std::move(done), json::itemPage));
+  }
+
+  void JellyfinClient::extras(const QString& itemId, QObject* context, Callback<ItemPage> done) {
+    // Trailers first, then the rest (behind the scenes, deleted scenes,
+    // ...), each list in the server's order.
+    auto trailers = std::make_shared<std::optional<Result<ItemPage>>>();
+    auto features = std::make_shared<std::optional<Result<ItemPage>>>();
+    auto finish = [trailers, features, done = std::move(done)] {
+      if (!*trailers || !*features) return;
+      if (!**trailers) {
+        done((**trailers).error());
+        return;
+      }
+      ItemPage page = std::move(**trailers).value();
+      if (**features) page.items.append((**features)->items);
+      page.totalRecordCount = static_cast<int>(page.items.size());
+      done(std::move(page));
+    };
+    const auto list = [this, context, itemId](const QString& path, auto slot, auto finished) {
+      send(Method::Get, path.arg(itemId), userQuery(), std::nullopt, context,
+           [slot, finished](Result<RawResponse> result) {
+             if (!result) {
+               slot->emplace(result.error());
+             } else {
+               const auto document = QJsonDocument::fromJson(result->body);
+               if (document.isArray())
+                 slot->emplace(json::itemArray(document.array()));
+               else
+                 slot->emplace(invalidResponse(QStringLiteral("Extras are not a JSON array")));
+             }
+             finished();
+           });
+    };
+    auto shared = std::make_shared<decltype(finish)>(std::move(finish));
+    list(QStringLiteral("Items/%1/LocalTrailers"), trailers, [shared] { (*shared)(); });
+    list(QStringLiteral("Items/%1/SpecialFeatures"), features, [shared] { (*shared)(); });
   }
 
   void JellyfinClient::persons(const QString& searchTerm, int limit, QObject* context,

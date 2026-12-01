@@ -29,6 +29,8 @@ Rectangle {
         else if (track.language.length > 0) parts.push(track.language)
         else parts.push(qsTr("Track %1").arg(track.index))
         if (track.isForced) parts.push(qsTr("forced"))
+        // The server's title often says so already.
+        if (track.isHearingImpaired && !/\bSDH\b/.test(track.title)) parts.push("SDH")
         if (track.isExternal) parts.push(qsTr("external"))
         return parts.join(" · ")
     }

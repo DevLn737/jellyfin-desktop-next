@@ -40,7 +40,8 @@ namespace jfd::playback {
       Entry entry;
       entry.info = {s.index,   *kind,       s.displayTitle.isEmpty() ? s.title : s.displayTitle,
                     s.language, s.codec,    s.isDefault,
-                    s.isForced, s.isExternal || s.deliveryMethod == QLatin1String("External")};
+                    s.isForced, s.isExternal || s.deliveryMethod == QLatin1String("External"),
+                    s.isHearingImpaired};
       entry.deliveryMethod = s.deliveryMethod;
       const auto& externals =
           *kind == TrackKind::Audio ? stream.externalAudio : stream.externalSubtitles;
