@@ -62,6 +62,15 @@ namespace jfd::remote {
     std::function<void(bool)> setShuffle;
     // Bits per second; 0 for no limit.
     std::function<void(qint64)> setMaxBitrate;
+    // DisplayContent: open the item's page (as chosen on the phone).
+    std::function<void(const QString& itemId, const QString& itemType)> displayContent;
+    // PlayTrailers: the item's trailer.
+    std::function<void(const QString& itemId)> playTrailers;
+    // The player's controls, its statistics overlay, and a screenshot of
+    // the frame on screen.
+    std::function<void()> toggleOsd;
+    std::function<void()> toggleStats;
+    std::function<void()> takeScreenshot;
   };
 
   // No Q_OBJECT: it has no signals, and moc of older Qt cannot parse core's

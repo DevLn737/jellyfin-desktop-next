@@ -226,6 +226,12 @@ void MpvPlayer::stop()
   command({"stop"});
 }
 
+void MpvPlayer::screenshotToFile(const QString& path)
+{
+  const QByteArray file = path.toUtf8();
+  command({"screenshot-to-file", file.constData(), "subtitles"});
+}
+
 QVariant MpvPlayer::property(const char* name) const
 {
   if (!m_mpv)

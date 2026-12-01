@@ -352,6 +352,7 @@ TEST_CASE("Capabilities are reported in full and remembered") {
   CHECK(body.value(QStringLiteral("SupportsMediaControl")).toBool());
   CHECK(body.value(QStringLiteral("SupportedCommands")).toArray() == QJsonArray{QStringLiteral("DisplayMessage")});
   CHECK(body.value(QStringLiteral("PlayableMediaTypes")).toArray().size() == 2);
+  CHECK(body.value(QStringLiteral("IconUrl")).toString().endsWith(QStringLiteral("/packaging/icons/jellyfin-desktop-next.png")));
   REQUIRE(client.capabilities());
   CHECK(client.capabilities()->supportsSyncPlayPlaybackRate);
 }

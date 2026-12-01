@@ -119,6 +119,10 @@ namespace jfd::account {
     // of what is playing (setBeforeSignOut) are answered.
     Q_INVOKABLE void signOut();
 
+    // Signs in another device (a TV or phone showing a Quick Connect code)
+    // as this user. Answers with deviceAuthorized.
+    Q_INVOKABLE void authorizeDevice(const QString& code);
+
     // Runs at sign-out while the token is still current: sends what has to
     // reach the server as this user (Stopped reports, leaving the group) and
     // calls done once they are answered or given up. Logout waits for it.
@@ -137,6 +141,8 @@ namespace jfd::account {
     void tokenSavedChanged();
     void signedIn();
     void signedOut();
+    // authorizeDevice's answer: done, or why not (translated).
+    void deviceAuthorized(bool ok, const QString& message);
 
   private:
     void setStep(Step step);

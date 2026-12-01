@@ -43,5 +43,21 @@
         <source>The session has ended. Sign in again.</source>
         <translation>Сеанс завершён. Войдите снова.</translation>
     </message>
+    <message>
+        <source>Sign in first.</source>
+        <translation>Сначала войдите.</translation>
+    </message>
+    <message>
+        <source>Done. The other device is signing in.</source>
+        <translation>Готово. Другое устройство входит.</translation>
+    </message>
+    <message>
+        <source>No device is waiting with this code. Check the code, or start Quick Connect on the device again.</source>
+        <translation>Ни одно устройство не ждёт с этим кодом. Проверьте код или запустите быстрое подключение на устройстве заново.</translation>
+    </message>
+    <message>
+        <source>Quick Connect is turned off on this server. An administrator can turn it on in the dashboard.</source>
+        <translation>Быстрое подключение выключено на этом сервере. Администратор может включить его в панели управления.</translation>
+    </message>
 </context>
 </TS>

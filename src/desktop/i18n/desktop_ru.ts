@@ -689,6 +689,28 @@
     </message>
 </context>
 <context>
+    <name>RemoteInstall</name>
+    <message>
+        <source>Screenshot saved to %1</source>
+        <translation>Снимок экрана сохранён в %1</translation>
+    </message>
+</context>
+<context>
+    <name>ServerNotices</name>
+    <message>
+        <source>The server is restarting. Reconnecting when it is back…</source>
+        <translation>Сервер перезапускается. Подключимся снова, когда он вернётся…</translation>
+    </message>
+    <message>
+        <source>The server is shutting down.</source>
+        <translation>Сервер выключается.</translation>
+    </message>
+    <message>
+        <source>Your account was removed from the server.</source>
+        <translation>Ваша учётная запись удалена с сервера.</translation>
+    </message>
+</context>
+<context>
     <name>SubtitleSettings</name>
     <message>
         <source>White</source>

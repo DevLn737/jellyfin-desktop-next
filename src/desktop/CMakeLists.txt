@@ -19,6 +19,7 @@ qt_add_executable(jellyfin-desktop WIN32 MACOSX_BUNDLE
   TvModeInstall.cpp
   PlayerInstall.cpp
   RemoteInstall.cpp
+  ServerNoticesInstall.cpp
   Logging.cpp Logging.h
   SmokeTest.cpp SmokeTest.h
   Translations.cpp Translations.h)

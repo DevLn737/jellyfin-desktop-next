@@ -45,6 +45,14 @@ namespace jfd::library {
     Q_PROPERTY(QVariant year READ year NOTIFY itemChanged)
     Q_PROPERTY(QStringList genres READ genres NOTIFY itemChanged)
     Q_PROPERTY(QVariant communityRating READ communityRating NOTIFY itemChanged)
+    // 0..100; empty when the server has none.
+    Q_PROPERTY(QVariant criticRating READ criticRating NOTIFY itemChanged)
+    // A series' years: "2019–2023" when it ended, "2019–" while it runs;
+    // other items: the year alone.
+    Q_PROPERTY(QString years READ years NOTIFY itemChanged)
+    // Series: "Continuing", "Ended" or empty.
+    Q_PROPERTY(QString seriesStatus READ seriesStatus NOTIFY itemChanged)
+    Q_PROPERTY(QString tagline READ tagline NOTIFY itemChanged)
     Q_PROPERTY(QString officialRating READ officialRating NOTIFY itemChanged)
     Q_PROPERTY(qint64 runTimeTicks READ runTimeTicks NOTIFY itemChanged)
     Q_PROPERTY(QString seriesId READ seriesId NOTIFY itemChanged)
@@ -125,6 +133,10 @@ namespace jfd::library {
     QVariant year() const;
     QStringList genres() const;
     QVariant communityRating() const;
+    QVariant criticRating() const;
+    QString years() const;
+    QString seriesStatus() const;
+    QString tagline() const;
     QString officialRating() const;
     qint64 runTimeTicks() const;
     QString seriesId() const;

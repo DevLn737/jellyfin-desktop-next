@@ -83,7 +83,7 @@ namespace jfd::remote {
 
     // The single list of general commands the client can carry out:
     // SupportedCommands is made from it, and handle() runs through it.
-    const std::array<GeneralHandler, 23> GeneralHandlers{{
+    const std::array<GeneralHandler, 31> GeneralHandlers{{
         {"SetVolume", hasVolume,
          [](const RemoteActions& a, const Arguments& args) {
            const auto volume = intArgument(args, QStringLiteral("Volume"));
@@ -155,6 +155,10 @@ namespace jfd::remote {
          [](const RemoteActions& a, const Arguments&) { return navigate(a, NavigationKey::Left); }},
         {"MoveRight", hasNavigate,
          [](const RemoteActions& a, const Arguments&) { return navigate(a, NavigationKey::Right); }},
+        {"PageUp", hasNavigate,
+         [](const RemoteActions& a, const Arguments&) { return navigate(a, NavigationKey::PageUp); }},
+        {"PageDown", hasNavigate,
+         [](const RemoteActions& a, const Arguments&) { return navigate(a, NavigationKey::PageDown); }},
         {"Select", hasNavigate,
          [](const RemoteActions& a, const Arguments&) { return navigate(a, NavigationKey::Select); }},
         {"Back", hasNavigate,
@@ -188,6 +192,47 @@ namespace jfd::remote {
              a.setShuffle(false);
            else
              return false;
+           return true;
+         }},
+        // Jellyfin Web's "Shuffle" / "Default" order for the queue.
+        {"SetPlaybackOrder", [](const RemoteActions& a) { return bool(a.setShuffle); },
+         [](const RemoteActions& a, const Arguments& args) {
+           const QString order = args.value(QStringLiteral("PlaybackOrder"));
+           if (order == QLatin1String("Shuffle"))
+             a.setShuffle(true);
+           else if (order == QLatin1String("Default"))
+             a.setShuffle(false);
+           else
+             return false;
+           return true;
+         }},
+        {"DisplayContent", [](const RemoteActions& a) { return bool(a.displayContent); },
+         [](const RemoteActions& a, const Arguments& args) {
+           const QString id = args.value(QStringLiteral("ItemId")).trimmed();
+           if (id.isEmpty()) return false;
+           a.displayContent(id, args.value(QStringLiteral("ItemType")).trimmed());
+           return true;
+         }},
+        {"PlayTrailers", [](const RemoteActions& a) { return bool(a.playTrailers); },
+         [](const RemoteActions& a, const Arguments& args) {
+           const QString id = args.value(QStringLiteral("ItemId")).trimmed();
+           if (id.isEmpty()) return false;
+           a.playTrailers(id);
+           return true;
+         }},
+        {"ToggleOsd", [](const RemoteActions& a) { return bool(a.toggleOsd); },
+         [](const RemoteActions& a, const Arguments&) {
+           a.toggleOsd();
+           return true;
+         }},
+        {"ToggleStats", [](const RemoteActions& a) { return bool(a.toggleStats); },
+         [](const RemoteActions& a, const Arguments&) {
+           a.toggleStats();
+           return true;
+         }},
+        {"TakeScreenshot", [](const RemoteActions& a) { return bool(a.takeScreenshot); },
+         [](const RemoteActions& a, const Arguments&) {
+           a.takeScreenshot();
            return true;
          }},
         {"SetMaxStreamingBitrate", [](const RemoteActions& a) { return bool(a.setMaxBitrate); },

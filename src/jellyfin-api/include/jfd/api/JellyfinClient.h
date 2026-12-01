@@ -41,6 +41,10 @@ namespace jfd::api {
     // Advertise only when the player really applies group rates.
     bool supportsSyncPlayPlaybackRate = false;
     QJsonObject deviceProfile;
+    // The picture the server's dashboard shows for this client under
+    // Devices and Activity (it loads it in the admin's browser).
+    QString iconUrl = QStringLiteral(
+        "https://raw.githubusercontent.com/DevLn737/jellyfin-desktop-next/main/packaging/icons/jellyfin-desktop-next.png");
   };
 
   struct ItemQuery {
@@ -147,6 +151,10 @@ namespace jfd::api {
     // POST Users/AuthenticateByName. On success the session is stored.
     void signIn(const QString& userName, const QString& password, QObject* context,
                 Callback<AuthenticationResult> done);
+    // POST QuickConnect/Authorize: signs in the device showing `code` (a TV
+    // or phone on its Quick Connect screen) as the signed-in user. 404: no
+    // device is waiting with that code.
+    void quickConnectAuthorize(const QString& code, QObject* context, Callback<Empty> done);
     // POST QuickConnect/Initiate: returns the code to show to the user.
     void quickConnectInitiate(QObject* context, Callback<QuickConnectState> done);
     // GET QuickConnect/Connect: poll until `authenticated`.

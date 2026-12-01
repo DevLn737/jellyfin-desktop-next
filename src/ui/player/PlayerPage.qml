@@ -466,6 +466,16 @@ RoutePage {
         function onStateChanged() {
             if (page.player.ended && !page.player.inGroup && !page.player.hasNext) page.leave()
         }
+        // The phone's remote: ToggleOsd and ToggleStats.
+        function onOsdToggleRequested() {
+            if (page.osdVisible) {
+                page.osdVisible = false
+                osdTimer.stop()
+            } else {
+                page.poke()
+            }
+        }
+        function onStatsToggleRequested() { page.statsShown = !page.statsShown }
     }
 
     Rectangle {

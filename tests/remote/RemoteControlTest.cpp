@@ -89,6 +89,13 @@ namespace {
       actions.setRepeatMode = [this](RepeatMode mode) { calls << QStringLiteral("repeat %1").arg(int(mode)); };
       actions.setShuffle = [this](bool on) { calls << QStringLiteral("shuffle %1").arg(on ? 1 : 0); };
       actions.setMaxBitrate = [this](qint64 bitrate) { calls << QStringLiteral("bitrate %1").arg(bitrate); };
+      actions.displayContent = [this](const QString& id, const QString& type) {
+        calls << QStringLiteral("display %1 %2").arg(id, type);
+      };
+      actions.playTrailers = [this](const QString& id) { calls << QStringLiteral("trailers ") + id; };
+      actions.toggleOsd = [this] { calls << QStringLiteral("osd"); };
+      actions.toggleStats = [this] { calls << QStringLiteral("stats"); };
+      actions.takeScreenshot = [this] { calls << QStringLiteral("screenshot"); };
       return actions;
     }
   };
@@ -121,6 +128,9 @@ namespace {
     if (name == QLatin1String("SendString")) return {{QStringLiteral("String"), QStringLiteral("dune")}};
     if (name == QLatin1String("SetRepeatMode")) return {{QStringLiteral("RepeatMode"), QStringLiteral("RepeatAll")}};
     if (name == QLatin1String("SetShuffleQueue")) return {{QStringLiteral("ShuffleMode"), QStringLiteral("Shuffle")}};
+    if (name == QLatin1String("SetPlaybackOrder")) return {{QStringLiteral("PlaybackOrder"), QStringLiteral("Shuffle")}};
+    if (name == QLatin1String("DisplayContent") || name == QLatin1String("PlayTrailers"))
+      return {{QStringLiteral("ItemId"), QStringLiteral("movie-1")}, {QStringLiteral("ItemType"), QStringLiteral("Movie")}};
     if (name == QLatin1String("SetMaxStreamingBitrate"))
       return {{QStringLiteral("MaxBitrate"), QStringLiteral("10000000")}};
     return {};
@@ -249,7 +259,8 @@ TEST_CASE("Every advertised command has a handler that acts; the rest are ignore
 TEST_CASE("Navigation is offered once the application connects it") {
   Fixture f(true);
   const QStringList supported = f.remote->supportedCommands();
-  for (const char* name : {"MoveUp", "MoveDown", "MoveLeft", "MoveRight", "Select", "Back", "SendString"})
+  for (const char* name :
+       {"MoveUp", "MoveDown", "MoveLeft", "MoveRight", "PageUp", "PageDown", "Select", "Back", "SendString"})
     CHECK(supported.contains(QString::fromLatin1(name)));
   CHECK(f.general(R"({"Name":"MoveLeft"})") == Outcome::Done);
   CHECK(f.recorder.calls.back() == QStringLiteral("navigate %1").arg(int(NavigationKey::Left)));
@@ -278,6 +289,15 @@ TEST_CASE("General commands carry their arguments") {
   CHECK(f.recorder.calls.back() == QStringLiteral("repeat %1").arg(int(RepeatMode::One)));
   f.general(R"({"Name":"SetShuffleQueue","Arguments":{"ShuffleMode":"Sorted"}})");
   CHECK(f.recorder.calls.back() == QStringLiteral("shuffle 0"));
+  f.general(R"({"Name":"SetPlaybackOrder","Arguments":{"PlaybackOrder":"Shuffle"}})");
+  CHECK(f.recorder.calls.back() == QStringLiteral("shuffle 1"));
+  // "Open on the computer" from the phone, as Jellyfin Web sends it.
+  f.general(R"({"Name":"DisplayContent","Arguments":{"ItemId":"s1","ItemType":"Series","ItemName":"A Show"}})");
+  CHECK(f.recorder.calls.back() == QStringLiteral("display s1 Series"));
+  f.general(R"({"Name":"PlayTrailers","Arguments":{"ItemId":"movie-1"}})");
+  CHECK(f.recorder.calls.back() == QStringLiteral("trailers movie-1"));
+  f.general(R"({"Name":"ToggleStats"})");
+  CHECK(f.recorder.calls.back() == QStringLiteral("stats"));
 
   // Unusable arguments change nothing.
   const auto calls = f.recorder.calls.size();
@@ -286,6 +306,9 @@ TEST_CASE("General commands carry their arguments") {
   CHECK(f.general(R"({"Name":"SetSubtitleStreamIndex","Arguments":{"Index":"-2"}})") == Outcome::Malformed);
   CHECK(f.general(R"({"Name":"DisplayMessage","Arguments":{"Header":" "}})") == Outcome::Malformed);
   CHECK(f.general(R"({"Name":"SetRepeatMode","Arguments":{"RepeatMode":"Sometimes"}})") == Outcome::Malformed);
+  CHECK(f.general(R"({"Name":"SetPlaybackOrder","Arguments":{"PlaybackOrder":"Random"}})") == Outcome::Malformed);
+  CHECK(f.general(R"({"Name":"DisplayContent","Arguments":{"ItemType":"Movie"}})") == Outcome::Malformed);
+  CHECK(f.general(R"({"Name":"PlayTrailers","Arguments":{}})") == Outcome::Malformed);
   CHECK(f.recorder.calls.size() == calls);
 }
 

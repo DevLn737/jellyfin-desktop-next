@@ -333,6 +333,10 @@ namespace jfd::ui {
     void failed(const QString& message);
     // The chosen external subtitles (or audio) could not be loaded.
     void trackLoadFailed(bool subtitles);
+    // From the phone (remote control): show or hide the controls, or the
+    // statistics overlay. The player page acts on them.
+    void osdToggleRequested();
+    void statsToggleRequested();
 
   private:
     struct Pending {

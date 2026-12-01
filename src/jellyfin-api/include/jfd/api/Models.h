@@ -182,8 +182,14 @@ namespace jfd::api {
     // Views only: "movies", "tvshows", "music", "boxsets", ...
     QString collectionType;
     std::optional<int> childCount;
-    // Series only: "Continuing" or "Ended".
+    // Series only: "Continuing" or "Ended", and when it ended (invalid:
+    // unknown or still running).
     QString status;
+    QDateTime endDate;
+    // Detail pages: the film's taglines, and the critics' score (0..100,
+    // Rotten Tomatoes on most servers).
+    QStringList taglines;
+    std::optional<double> criticRating;
     std::optional<double> primaryImageAspectRatio;
     // Image tags by type ("Primary", "Thumb", "Logo", "Banner"); backdrops
     // are a list of their own.

@@ -55,6 +55,30 @@ namespace jfd::library {
   QStringList ItemDetails::genres() const {
     return m_item ? m_item->genres : QStringList();
   }
+  QVariant ItemDetails::criticRating() const {
+    return m_item && m_item->criticRating ? QVariant(*m_item->criticRating) : QVariant();
+  }
+
+  QString ItemDetails::years() const {
+    if (!m_item || !m_item->productionYear) return {};
+    const QString start = QString::number(*m_item->productionYear);
+    if (m_item->type != QLatin1String("Series")) return start;
+    if (m_item->status == QLatin1String("Continuing")) return start + QStringLiteral("–");
+    if (m_item->status == QLatin1String("Ended") && m_item->endDate.isValid() &&
+        m_item->endDate.date().year() > *m_item->productionYear)
+      return start + QStringLiteral("–") + QString::number(m_item->endDate.date().year());
+    return start;
+  }
+
+  QString ItemDetails::seriesStatus() const {
+    if (!m_item || m_item->type != QLatin1String("Series")) return {};
+    return m_item->status;
+  }
+
+  QString ItemDetails::tagline() const {
+    return m_item && !m_item->taglines.isEmpty() ? m_item->taglines.first() : QString();
+  }
+
   QVariant ItemDetails::communityRating() const {
     return m_item && m_item->communityRating ? QVariant(*m_item->communityRating) : QVariant();
   }

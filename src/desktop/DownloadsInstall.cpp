@@ -179,6 +179,10 @@ namespace jfd::desktop {
                        if (services.signIn->step() == account::SignIn::Step::SignedIn) applyAccess(services);
                      });
 
+    // Downloading allowed or not in the dashboard: applies at once.
+    QObject::connect(services.socket, &api::SessionSocket::userUpdated, &downloads.queue,
+                     [&services](const api::UserInfo& user) { services.downloads->controller.applyUser(user); });
+
     QObject::connect(services.socket, &api::SessionSocket::stateChanged, &downloads.queue,
                      [&services](api::SessionSocket::State state) {
                        DownloadServices& d = *services.downloads;

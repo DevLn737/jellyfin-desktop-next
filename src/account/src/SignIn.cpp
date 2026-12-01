@@ -343,6 +343,31 @@ namespace jfd::account {
     return true;
   }
 
+  void SignIn::authorizeDevice(const QString& code) {
+    const QString digits = code.trimmed().remove(QLatin1Char(' '));
+    if (digits.isEmpty()) return;
+    if (m_step != Step::SignedIn) {
+      Q_EMIT deviceAuthorized(false, tr("Sign in first."));
+      return;
+    }
+    m_client.quickConnectAuthorize(digits, this, [this](api::Result<api::Empty> result) {
+      if (result) {
+        Q_EMIT deviceAuthorized(true, tr("Done. The other device is signing in."));
+        return;
+      }
+      const api::ApiError& error = result.error();
+      if (error.kind == api::ApiError::Kind::Canceled) return;
+      QString message;
+      if (error.kind == api::ApiError::Kind::Http && error.httpStatus == 404)
+        message = tr("No device is waiting with this code. Check the code, or start Quick Connect on the device again.");
+      else if (error.kind == api::ApiError::Kind::Http && error.httpStatus == 401)
+        message = tr("Quick Connect is turned off on this server. An administrator can turn it on in the dashboard.");
+      else
+        message = describe(error);
+      Q_EMIT deviceAuthorized(false, message);
+    });
+  }
+
   void SignIn::signOut() {
     if (m_step != Step::SignedIn) return;
     ++m_attempt;

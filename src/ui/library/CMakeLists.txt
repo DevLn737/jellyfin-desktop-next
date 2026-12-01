@@ -43,6 +43,7 @@ qt_add_qml_module(jfd_ui_library
     LiveTvPage.qml
     LoginPage.qml
     PersonPage.qml
+    QuickConnectPage.qml
     RecordingsPage.qml
     RecordMenu.qml
     SearchPage.qml

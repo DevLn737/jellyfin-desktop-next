@@ -6,6 +6,7 @@
 #include <jfd/account/SignIn.h>
 #include <jfd/api/BitrateTest.h>
 #include <jfd/api/JellyfinClient.h>
+#include <jfd/api/SessionSocket.h>
 #include <jfd/platform/DisplayModeSwitcher.h>
 #include <jfd/platform/DisplayModes.h>
 #include <jfd/playback/AttachmentFonts.h>
@@ -778,6 +779,13 @@ namespace jfd::desktop {
             });
           },
           [&model] { model.stop(); });
+      // "Play next episode automatically" changed in Web: at once.
+      if (services.socket != nullptr)
+        QObject::connect(services.socket, &api::SessionSocket::userUpdated, &model,
+                       [serverAutoNext, applyAutoNext](const api::UserInfo& user) {
+                         *serverAutoNext = user.enableNextEpisodeAutoPlay;
+                         applyAutoNext();
+                       });
     }
 
     ui::Navigator& navigator = *services.navigator;

@@ -21,7 +21,7 @@ namespace jfd::api {
     // and the people, studios, streams and episode count of its tables.
     const QString DetailFields =
         ItemFields + QStringLiteral(",Trickplay,Chapters,People,Studios,MediaStreams,RecursiveItemCount,ProviderIds,"
-                                    "MediaSources,RemoteTrailers,LocalTrailerCount,SpecialFeatureCount");
+                                    "MediaSources,RemoteTrailers,LocalTrailerCount,SpecialFeatureCount,Taglines");
     const QString Fields = QStringLiteral("fields");
 
     QString joinNumbers(const QList<int>& numbers) {
@@ -464,6 +464,14 @@ namespace jfd::api {
              });
   }
 
+  void JellyfinClient::quickConnectAuthorize(const QString& code, QObject* context, Callback<Empty> done) {
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("code"), code);
+    if (!m_userId.isEmpty()) query.addQueryItem(UserId, m_userId);
+    sendNoContent(Method::Post, QStringLiteral("QuickConnect/Authorize"), query, std::nullopt, context,
+                  std::move(done));
+  }
+
   void JellyfinClient::quickConnectInitiate(QObject* context, Callback<QuickConnectState> done) {
     sendJson(Method::Post, QStringLiteral("QuickConnect/Initiate"), {}, std::nullopt, context,
              parsed<QuickConnectState>(std::move(done), json::quickConnectState));
@@ -539,6 +547,7 @@ namespace jfd::api {
         {QStringLiteral("SupportsPersistentIdentifier"), true}};
     if (!capabilities.deviceProfile.isEmpty())
       body.insert(QStringLiteral("DeviceProfile"), capabilities.deviceProfile);
+    if (!capabilities.iconUrl.isEmpty()) body.insert(QStringLiteral("IconUrl"), capabilities.iconUrl);
     sendNoContent(Method::Post, QStringLiteral("Sessions/Capabilities/Full"), {},
                   QJsonDocument(body), context, std::move(done));
   }

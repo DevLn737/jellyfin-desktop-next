@@ -9,13 +9,23 @@
 #include <jfd/session/GroupModel.h>
 #include <jfd/session/SessionRuntime.h>
 #include <jfd/ui/InputRouter.h>
+#include <jfd/ui/LibraryUi.h>
 #include <jfd/ui/Navigator.h>
 #include <jfd/ui/PlayerModel.h>
+
+#include <MpvPlayer.h>
+
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDesktopServices>
+#include <QDir>
+#include <QStandardPaths>
 
 #include <QLoggingCategory>
 #include <QPointer>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QRegularExpression>
 
 #include <algorithm>
 
@@ -139,6 +149,54 @@ namespace jfd::desktop {
       group.playInGroup(request.itemIds, request.startIndex, request.startPositionTicks);
     }
 
+    bool signedIn(const AppServices& services) {
+      return services.signIn != nullptr && services.signIn->step() == account::SignIn::Step::SignedIn;
+    }
+
+    // PlayTrailers: the item's own trailer in the player, else its first
+    // trailer on the web (YouTube) in the browser.
+    void playTrailers(AppServices& services, const QString& itemId) {
+      if (!services.client || !signedIn(services)) return;
+      services.client->extras(itemId, services.client, [&services, itemId](api::Result<api::ItemPage> page) {
+        if (page) {
+          for (const api::Item& extra : page->items) {
+            if (extra.extraType != QLatin1String("Trailer") || !services.playerModel) continue;
+            services.playerModel->play(extra.id, 0);
+            if (services.navigator != nullptr) services.navigator->navigate(QStringLiteral("player"));
+            return;
+          }
+        }
+        services.client->item(itemId, services.client, [](api::Result<api::Item> item) {
+          if (!item || item->remoteTrailers.isEmpty()) {
+            qCInfo(lcRemote) << "PlayTrailers: the item has no trailer";
+            return;
+          }
+          QDesktopServices::openUrl(QUrl(item->remoteTrailers.first()));
+        });
+      });
+    }
+
+    // TakeScreenshot: Pictures/Jellyfin Desktop Next/<title> <time>.png.
+    void takeScreenshot(AppServices& services, RemoteServices& remote) {
+      if (!services.player || !playing(services)) return;
+      const QString pictures = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+      if (pictures.isEmpty()) return;
+      const QString folder = QDir(pictures).filePath(QStringLiteral("Jellyfin Desktop Next"));
+      if (!QDir().mkpath(folder)) {
+        qCWarning(lcRemote) << "TakeScreenshot: cannot create" << folder;
+        return;
+      }
+      QString title = services.session ? QString::fromStdString(services.session->snapshot().title) : QString();
+      static const QRegularExpression unsafe(QStringLiteral(R"([\\/:*?"<>|\x00-\x1f])"));
+      title = title.replace(unsafe, QStringLiteral(" ")).simplified().left(80);
+      if (title.isEmpty()) title = QStringLiteral("Screenshot");
+      const QString file = QDir(folder).filePath(
+          title + QLatin1Char(' ') + QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH-mm-ss")) +
+          QStringLiteral(".png"));
+      services.player->screenshotToFile(file);
+      callShell(remote.window.data(), "showMessage", QCoreApplication::translate("RemoteInstall", "Screenshot saved to %1").arg(QDir::toNativeSeparators(folder)));
+    }
+
     platform::InputAction inputAction(remote::NavigationKey key) {
       switch (key) {
       case remote::NavigationKey::Up: return platform::InputAction::Up;
@@ -206,6 +264,19 @@ namespace jfd::desktop {
       a.setMaxBitrate = [&services](qint64 bitrate) {
         if (services.playerModel) services.playerModel->setMaxBitrate(bitrate);
       };
+      // "Open on this computer" from the phone: the item's page.
+      a.displayContent = [&services](const QString& itemId, const QString& itemType) {
+        if (services.navigator == nullptr || services.libraryUi == nullptr || !signedIn(services)) return;
+        services.navigator->navigate(services.libraryUi->routeFor(itemId, itemType));
+      };
+      a.playTrailers = [&services](const QString& itemId) { playTrailers(services, itemId); };
+      a.toggleOsd = [&services] {
+        if (services.playerModel && playing(services)) Q_EMIT services.playerModel->osdToggleRequested();
+      };
+      a.toggleStats = [&services] {
+        if (services.playerModel && playing(services)) Q_EMIT services.playerModel->statsToggleRequested();
+      };
+      a.takeScreenshot = [&services, &remote] { takeScreenshot(services, remote); };
       // MoveUp ... Back as the gamepad's keys; SendString into the focused
       // field (with TV mode's on-screen keyboard open too).
       a.navigate = [&remote](remote::NavigationKey key) {

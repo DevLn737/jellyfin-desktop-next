@@ -6,6 +6,8 @@
 
 #include <QSignalSpy>
 
+#include <memory>
+
 using namespace jfd;
 using jfd::library::ItemDetails;
 using jfd::library::ItemListModel;
@@ -123,7 +125,8 @@ TEST_CASE("A film's versions, trailers and extras") {
   LibraryFixture f([](const HttpRequest& r) -> HttpResponse {
     const QString p = r.path;
     if (p == QLatin1String("/Items/m2"))
-      return ok(R"({"Id": "m2", "Name": "Film", "Type": "Movie", "RunTimeTicks": 100,
+      return ok(R"({"Id": "m2", "Name": "Film", "Type": "Movie", "RunTimeTicks": 100, "ProductionYear": 2021,
+                    "Taglines": ["Fear is the mind-killer."], "CriticRating": 83,
                     "MediaSources": [{"Id": "v1", "Name": "1080p"}, {"Id": "v2", "Name": "2160p"}],
                     "RemoteTrailers": [{"Url": "https://www.youtube.com/watch?v=abc"}],
                     "LocalTrailerCount": 1, "SpecialFeatureCount": 1,
@@ -143,6 +146,10 @@ TEST_CASE("A film's versions, trailers and extras") {
   film.setItemId(QStringLiteral("m2"));
   REQUIRE(waitFor([&] { return film.loaded() && !film.loading() && film.extras()->count() == 2; }));
   CHECK(film.quality() == QStringLiteral("4K · Dolby Vision · HEVC · Dolby Atmos · 7.1"));
+  CHECK(film.tagline() == QStringLiteral("Fear is the mind-killer."));
+  CHECK(film.criticRating().toInt() == 83);
+  CHECK(film.years() == QStringLiteral("2021"));
+  CHECK(film.seriesStatus().isEmpty());
   CHECK(film.hasTrailer());
   CHECK(film.remoteTrailerUrl() == QUrl(QStringLiteral("https://www.youtube.com/watch?v=abc")));
   REQUIRE(film.versions().size() == 2);
@@ -159,6 +166,32 @@ TEST_CASE("A film's versions, trailers and extras") {
   film.playExtra(1);
   REQUIRE(play.size() == 3);
   CHECK(play.at(2).at(0).toString() == QStringLiteral("x1"));
+}
+
+TEST_CASE("A series shows its years and whether it still runs") {
+  QByteArray series;
+  LibraryFixture f([&series](const HttpRequest& r) -> HttpResponse {
+    if (r.path == QLatin1String("/Items/s9")) return ok(series);
+    if (r.path.endsWith(QLatin1String("/Similar"))) return ok(page(""));
+    if (r.path.endsWith(QLatin1String("/Seasons"))) return ok(page(""));
+    return {404, {}, {}, 0};
+  });
+  const auto load = [&](const char* json) {
+    series = QByteArray(json);
+    auto details = std::make_unique<ItemDetails>(f.client);
+    details->setItemId(QStringLiteral("s9"));
+    REQUIRE(waitFor([&] { return details->loaded() && !details->loading(); }));
+    return details;
+  };
+  auto ended = load(R"({"Id": "s9", "Name": "Show", "Type": "Series", "ProductionYear": 2019,
+                        "Status": "Ended", "EndDate": "2023-05-01T00:00:00.0000000Z"})");
+  CHECK(ended->years() == QStringLiteral("2019–2023"));
+  CHECK(ended->seriesStatus() == QStringLiteral("Ended"));
+  CHECK_FALSE(ended->criticRating().isValid());
+  auto running = load(R"({"Id": "s9", "Name": "Show", "Type": "Series", "ProductionYear": 2019,
+                          "Status": "Continuing"})");
+  CHECK(running->years() == QStringLiteral("2019–"));
+  CHECK(running->seriesStatus() == QStringLiteral("Continuing"));
 }
 
 TEST_CASE("Favorite and watched toggles reach every model through the updates") {

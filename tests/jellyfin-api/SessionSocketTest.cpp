@@ -164,6 +164,37 @@ TEST_CASE("ForceKeepAlive starts keep-alives and SyncPlay messages are routed") 
   socket.stop();
 }
 
+TEST_CASE("User changes and server shutdowns come as their own signals") {
+  Fixture f;
+  SessionSocket socket(f.client);
+  QSignalSpy ready(&socket, &SessionSocket::ready);
+  QSignalSpy goingDown(&socket, &SessionSocket::serverGoingDown);
+  QSignalSpy deleted(&socket, &SessionSocket::userDeleted);
+  QList<jfd::api::UserInfo> users;
+  QObject::connect(&socket, &SessionSocket::userUpdated, &socket,
+                   [&users](const jfd::api::UserInfo& user) { users.append(user); });
+  socket.start();
+  REQUIRE(waitFor([&] { return ready.count() == 1; }));
+  QWebSocket* server = f.sockets.front();
+
+  sendFromServer(server, R"({"MessageType": "UserUpdated", "Data": {"Id": "u1", "Name": "Ann",
+    "Policy": {"EnableContentDownloading": true, "SyncPlayAccess": "None"},
+    "Configuration": {"EnableNextEpisodeAutoPlay": false}}})");
+  sendFromServer(server, R"({"MessageType": "UserDeleted", "Data": "u2"})");
+  sendFromServer(server, R"({"MessageType": "ServerRestarting"})");
+  sendFromServer(server, R"({"MessageType": "ServerShuttingDown"})");
+  REQUIRE(waitFor([&] { return goingDown.count() == 2; }));
+  REQUIRE(users.size() == 1);
+  CHECK(users.front().enableContentDownloading);
+  CHECK(users.front().syncPlayAccess == QStringLiteral("None"));
+  CHECK_FALSE(users.front().enableNextEpisodeAutoPlay);
+  REQUIRE(deleted.count() == 1);
+  CHECK(deleted.at(0).at(0).toString() == QStringLiteral("u2"));
+  CHECK(goingDown.at(0).at(0).toBool());
+  CHECK_FALSE(goingDown.at(1).at(0).toBool());
+  socket.stop();
+}
+
 TEST_CASE("A connection that goes silent is aborted after 2.5 keep-alive intervals and reconnects") {
   Fixture f;
   BlackHoleProxy proxy(static_cast<quint16>(f.server.url().port()));

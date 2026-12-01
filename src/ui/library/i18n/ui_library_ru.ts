@@ -646,6 +646,18 @@
 <context>
     <name>ItemPage</name>
     <message>
+        <source>Continuing</source>
+        <translation>Продолжается</translation>
+    </message>
+    <message>
+        <source>Ended</source>
+        <translation>Завершён</translation>
+    </message>
+    <message>
+        <source>Critics %1%</source>
+        <translation>Критики %1%</translation>
+    </message>
+    <message>
         <source>Film</source>
         <translation>Фильм</translation>
     </message>
@@ -1110,6 +1122,29 @@
     </message>
 </context>
 <context>
+    <name>QuickConnectPage</name>
+    <message>
+        <source>Sign in another device</source>
+        <translation>Вход на другом устройстве</translation>
+    </message>
+    <message>
+        <source>On the TV or phone, choose Quick Connect on its sign-in screen and type the code it shows here. It signs in as you, without your password.</source>
+        <translation>На телевизоре или телефоне выберите «Быстрое подключение» (Quick Connect) на экране входа и введите здесь код, который он покажет. Устройство войдёт под вашей учётной записью без пароля.</translation>
+    </message>
+    <message>
+        <source>Code</source>
+        <translation>Код</translation>
+    </message>
+    <message>
+        <source>Signing in…</source>
+        <translation>Подключаем…</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>Войти</translation>
+    </message>
+</context>
+<context>
     <name>RecordMenu</name>
     <message>
         <source>Cancel recording</source>
@@ -1244,6 +1279,10 @@
 </context>
 <context>
     <name>Sidebar</name>
+    <message>
+        <source>Sign in another device</source>
+        <translation>Вход на другом устройстве</translation>
+    </message>
     <message>
         <source>Live TV</source>
         <translation>Эфир</translation>
