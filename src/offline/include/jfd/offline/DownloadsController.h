@@ -79,6 +79,9 @@ namespace jfd::offline {
     // online, asks the server for the user's download permission.
     void setUser(const QString& serverId, const QString& userId);
     void setOnline(bool online);
+    // The user changed on the server (UserUpdated): downloading allowed or
+    // not, at once.
+    void applyUser(const api::UserInfo& user);
     // The "Download quality" setting ("original" or a video preset id):
     // what the next prepare() plans.
     void setQuality(const QString& quality) { m_quality = quality; }

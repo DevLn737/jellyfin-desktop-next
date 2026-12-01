@@ -175,6 +175,14 @@ namespace jfd::api {
       Q_EMIT syncPlayCommand(data.toObject());
     else if (type == QLatin1String("SyncPlayGroupUpdate"))
       Q_EMIT syncPlayGroupUpdate(data.toObject());
+    else if (type == QLatin1String("UserUpdated")) {
+      if (auto user = json::user(data.toObject())) Q_EMIT userUpdated(*user);
+    } else if (type == QLatin1String("UserDeleted")) {
+      if (data.isString()) Q_EMIT userDeleted(data.toString());
+    } else if (type == QLatin1String("ServerRestarting"))
+      Q_EMIT serverGoingDown(true);
+    else if (type == QLatin1String("ServerShuttingDown"))
+      Q_EMIT serverGoingDown(false);
   }
 
   void SessionSocket::send(const QString& messageType, const QJsonValue& data) {

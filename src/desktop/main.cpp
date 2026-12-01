@@ -330,6 +330,7 @@ int main(int argc, char* argv[]) {
     ui::FocusFollowsMouse focusFollowsMouse(*services.settings);
     desktop::startIntegrations(services, *window, !options.smoke);
     desktop::startRemote(services, *window);
+    desktop::startServerNotices(services, *window);
     // Started from the Discord card's "Join" link.
     desktop::openJoinLink(services, *window, app.arguments());
     desktop::installInput(services, engine, *window);

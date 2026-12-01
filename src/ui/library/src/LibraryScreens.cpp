@@ -119,6 +119,13 @@ namespace jfd::ui {
                        if (state == State::Reconnecting) ui->setOnline(false);
                        else if (state == State::Ready) ui->setOnline(true);
                      });
+    // Changed in the server's dashboard: rows left out of "Latest", and
+    // the right to record Live TV, apply without signing in again.
+    QObject::connect(&m_account.socket(), &api::SessionSocket::userUpdated, m_ui,
+                     [this](const api::UserInfo& user) {
+                       m_home.applyUser(user);
+                       m_recorder.checkAvailable();
+                     });
 
     navigator.registerPage(QStringLiteral("login"), page("LoginPage"));
     navigator.registerPage(QStringLiteral("home"), page("HomePage"));
@@ -133,6 +140,19 @@ namespace jfd::ui {
     discordPrivacy.name = QStringLiteral("discordPrivacy");
     discordPrivacy.page = page("DiscordPrivacyPage");
     navigator.registerRoute(discordPrivacy);
+
+    // "Sign in another device": Quick Connect for a TV or phone, from the
+    // account menu.
+    RouteSpec quickConnect;
+    quickConnect.name = QStringLiteral("quickConnect");
+    quickConnect.page = page("QuickConnectPage");
+    quickConnect.hasSidebarEntry = true;
+    quickConnect.sidebar.icon = QStringLiteral("link");
+    quickConnect.sidebar.text = QString::fromUtf8(QT_TRANSLATE_NOOP("Sidebar", "Sign in another device"));
+    quickConnect.sidebar.translationContext = "Sidebar";
+    quickConnect.sidebar.order = 920;
+    quickConnect.sidebar.placement = RouteSpec::Placement::AccountMenu;
+    navigator.registerRoute(quickConnect);
 
     // Live TV: listed only when the server has it for this user.
     RouteSpec liveTv;

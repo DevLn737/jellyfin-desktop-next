@@ -57,6 +57,9 @@ public:
   void setProperties(const QList<QPair<QByteArray, QByteArray>>& properties);
   // Stops playback; the core stays alive until destruction.
   void stop();
+  // The frame on screen with its subtitles, as a PNG or JPEG by the
+  // file's extension (asynchronous; a failure only reaches the log).
+  void screenshotToFile(const QString& path);
 
   struct AudioDevice
   {

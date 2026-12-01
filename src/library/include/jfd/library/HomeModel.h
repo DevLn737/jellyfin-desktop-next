@@ -133,6 +133,9 @@ namespace jfd::library {
     Q_INVOKABLE void reload();
     // Reloads after the update delay, once however often it is called.
     void reloadSoon();
+    // The user changed on the server (UserUpdated): reloads when the
+    // libraries left out of "Latest" changed.
+    void applyUser(const api::UserInfo& user);
 
   Q_SIGNALS:
     void loadingChanged();

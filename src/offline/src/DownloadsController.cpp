@@ -135,6 +135,11 @@ namespace jfd::offline {
     Q_EMIT permissionChanged();
   }
 
+  void DownloadsController::applyUser(const api::UserInfo& user) {
+    ++m_permissionAttempt;
+    setPermission(true, user.enableContentDownloading);
+  }
+
   void DownloadsController::askPermission() {
     if (m_client == nullptr || !signedIn() || !m_online) return;
     const quint64 attempt = ++m_permissionAttempt;

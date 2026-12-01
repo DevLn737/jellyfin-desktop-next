@@ -1,5 +1,7 @@
 #pragma once
 
+#include <jfd/api/Models.h>
+
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QObject>
@@ -58,6 +60,14 @@ namespace jfd::api {
     // SyncPlay messages, raw. The syncplay module parses them.
     void syncPlayCommand(const QJsonObject& data);
     void syncPlayGroupUpdate(const QJsonObject& data);
+    // An administrator (or the user in Web) changed this user: rights
+    // (Policy) and settings (Configuration) as they are now.
+    void userUpdated(const jfd::api::UserInfo& user);
+    // This user was deleted on the server.
+    void userDeleted(const QString& userId);
+    // ServerRestarting (true) or ServerShuttingDown (false): the connection
+    // is about to drop.
+    void serverGoingDown(bool restarting);
 
   private:
     void open();

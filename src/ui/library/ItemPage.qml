@@ -263,7 +263,9 @@ RoutePage {
                     if (!d)
                         return []
                     const out = []
-                    if (d.year) out.push(String(d.year))
+                    if (d.years.length > 0) out.push(d.years)
+                    if (d.seriesStatus === "Continuing") out.push(qsTr("Continuing"))
+                    else if (d.seriesStatus === "Ended") out.push(qsTr("Ended"))
                     if (page.isSeries && d.seasons.count > 0) out.push(qsTr("%n season(s)", "", d.seasons.count))
                     if (page.hasEpisodes && d.episodeCount > 0) out.push(qsTr("%n episode(s)", "", d.episodeCount))
                     const runTime = Library.formatRunTime(d.runTimeTicks)
@@ -318,6 +320,18 @@ RoutePage {
                         font.weight: Font.DemiBold
                     }
                 }
+                Text {
+                    objectName: "itemCriticRating"
+                    visible: page.details && page.details.criticRating !== undefined
+                    height: qualityChip.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: page.details && page.details.criticRating !== undefined
+                          ? qsTr("Critics %1%").arg(Math.round(page.details.criticRating)) : ""
+                    color: Theme.text
+                    opacity: 0.88
+                    font.pixelSize: Theme.fontSizeLarge
+                    font.weight: Font.DemiBold
+                }
                 Rectangle {
                     id: qualityChip
                     objectName: "itemQuality"
@@ -345,6 +359,18 @@ RoutePage {
                     color: Theme.textSecondary
                     font.pixelSize: Theme.fontSizeLarge
                 }
+            }
+
+            Text {
+                objectName: "itemTagline"
+                width: Math.min(parent.width, Theme.tvMode ? 1100 : 760)
+                visible: text.length > 0
+                text: page.details ? page.details.tagline : ""
+                color: Theme.text
+                opacity: 0.9
+                font.pixelSize: Theme.fontSizeBody + 1
+                font.italic: true
+                wrapMode: Text.Wrap
             }
 
             Text {

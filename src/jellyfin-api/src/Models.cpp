@@ -184,6 +184,9 @@ namespace jfd::api::json {
     i.collectionType = text(o, "CollectionType");
     i.childCount = smallInteger(o, "ChildCount");
     i.status = text(o, "Status");
+    i.endDate = json::serverDate(o.value(QLatin1String("EndDate")));
+    i.taglines = strings(o, "Taglines");
+    i.criticRating = number(o, "CriticRating");
     i.primaryImageAspectRatio = number(o, "PrimaryImageAspectRatio");
     const QJsonObject tags = o.value(QLatin1String("ImageTags")).toObject();
     for (auto tag = tags.begin(); tag != tags.end(); ++tag)

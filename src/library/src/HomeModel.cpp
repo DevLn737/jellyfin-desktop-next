@@ -51,6 +51,12 @@ namespace jfd::library {
     }
   }
 
+  void HomeModel::applyUser(const api::UserInfo& user) {
+    if (user.latestItemsExcludes == m_latestExcludes) return;
+    m_latestExcludes = user.latestItemsExcludes;
+    reloadSoon();
+  }
+
   void HomeModel::reloadSoon() {
     if (!m_reloadSoon.isActive()) m_reloadSoon.start();
   }
