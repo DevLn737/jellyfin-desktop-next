@@ -75,8 +75,11 @@ namespace jfd::api {
         subtitle("smi", "External"), subtitle("pgssub", "Embed"), subtitle("dvdsub", "Embed"),
         subtitle("dvbsub", "Embed"), subtitle("pgs", "Embed")};
 
+    // Both limits are explicit: the server's DeviceProfile defaults a missing
+    // one to 8 Mbit/s, which would transcode most files ("Original" quality).
     return QJsonObject{{QStringLiteral("Name"), QStringLiteral("Jellyfin Desktop Next")},
                        {QStringLiteral("MaxStaticBitrate"), 1'000'000'000},
+                       {QStringLiteral("MaxStreamingBitrate"), 1'000'000'000},
                        {QStringLiteral("MusicStreamingTranscodingBitrate"), 1'280'000},
                        {QStringLiteral("TimelineOffsetSeconds"), 5},
                        {QStringLiteral("TranscodingProfiles"), transcoding},

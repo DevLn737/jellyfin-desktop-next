@@ -85,6 +85,9 @@ TEST_CASE("Device profile allows direct play of everything by default") {
   CHECK(video.value(QStringLiteral("VideoCodec")).toString() ==
         QStringLiteral("h264,mpeg4,mpeg2video"));
   CHECK(video.value(QStringLiteral("MaxAudioChannels")).toString() == QStringLiteral("6"));
+  // Without it the server assumes 8 Mbit/s and transcodes anything above.
+  CHECK(profile.value(QStringLiteral("MaxStreamingBitrate")).toDouble() == 1'000'000'000);
+  CHECK(profile.value(QStringLiteral("MaxStaticBitrate")).toDouble() == 1'000'000'000);
 }
 
 TEST_CASE("Device profile options narrow direct play as in the 2.x client") {
