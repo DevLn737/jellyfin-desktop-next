@@ -14,6 +14,7 @@
 
 #include <jfd/platform/DisplayModeSwitcher.h>
 
+#include <QDir>
 #include <QLoggingCategory>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -303,25 +304,34 @@ namespace jfd::ui {
 
   void PlayerModel::applyDeviceProfile() {
     QJsonObject profile = api::buildDeviceProfile(m_profileOptions);
-    if (m_maxBitrate > 0) {
+    if (const qint64 limit = effectiveBitrate(); limit > 0) {
       // The server's StreamBuilder reads the streaming limit for video and
       // the static one for direct play.
-      profile.insert(QStringLiteral("MaxStreamingBitrate"), static_cast<double>(m_maxBitrate));
-      profile.insert(QStringLiteral("MaxStaticBitrate"), static_cast<double>(m_maxBitrate));
+      profile.insert(QStringLiteral("MaxStreamingBitrate"), static_cast<double>(limit));
+      profile.insert(QStringLiteral("MaxStaticBitrate"), static_cast<double>(limit));
     }
     m_runtime.setDeviceProfile(profile);
   }
 
   void PlayerModel::setMaxBitrate(qint64 bitsPerSecond) {
-    bitsPerSecond = std::max<qint64>(0, bitsPerSecond);
+    bitsPerSecond = bitsPerSecond < 0 ? AutoBitrate : bitsPerSecond;
     if (bitsPerSecond == m_maxBitrate) return;
+    const qint64 before = effectiveBitrate();
     m_maxBitrate = bitsPerSecond;
     applyDeviceProfile();
     Q_EMIT maxBitrateChanged();
-    if (m_current && m_epoch) {
+    if (effectiveBitrate() != before && m_current && m_epoch) {
       const auto subtitle = m_tracks.table().selected(TrackKind::Subtitle);
       reopen(playback::command::Reopen{m_tracks.table().selected(TrackKind::Audio), subtitle.value_or(-1)});
     }
+  }
+
+  void PlayerModel::setAutoBitrate(qint64 bitsPerSecond) {
+    bitsPerSecond = std::max<qint64>(0, bitsPerSecond);
+    if (bitsPerSecond == m_autoBitrate) return;
+    m_autoBitrate = bitsPerSecond;
+    applyDeviceProfile();
+    Q_EMIT maxBitrateChanged();
   }
 
   QString PlayerModel::playMethod() const {
@@ -569,6 +579,27 @@ namespace jfd::ui {
       };
       return;
     }
+    if (m_player && item.mediaType != QLatin1String("Audio")) {
+      if (m_fonts && playback::AttachmentFonts::needed(source)) {
+        m_fonts->fetch(source, [this, item, source, open = std::move(open)](const QString& folder) mutable {
+          useFontsFolder(folder);
+          openOnDisplay(item, source, std::move(open));
+        });
+        return;
+      }
+      useFontsFolder({});
+    }
+    openOnDisplay(item, source, std::move(open));
+  }
+
+  void PlayerModel::useFontsFolder(const QString& folder) {
+    if (!m_player) return;
+    if (!m_defaultFontsFolder) m_defaultFontsFolder = m_player->property("sub-fonts-dir").toString().toUtf8();
+    const QByteArray value = folder.isEmpty() ? *m_defaultFontsFolder : QDir::toNativeSeparators(folder).toUtf8();
+    m_player->setStringProperty("sub-fonts-dir", value);
+  }
+
+  void PlayerModel::openOnDisplay(const api::Item& item, const api::MediaSource& source, std::function<void()> open) {
     const std::optional<double> frameRate = videoFrameRate(source);
     const std::optional<QString> screen = fullscreenScreen();
     if (!m_displayModes || !m_refreshRateSwitch || item.mediaType == QLatin1String("Audio") || !frameRate ||

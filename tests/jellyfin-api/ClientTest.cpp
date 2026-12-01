@@ -2,6 +2,7 @@
 
 #include "../support/FakeServer.h"
 
+#include <jfd/api/BitrateTest.h>
 #include <jfd/api/JellyfinClient.h>
 #include <jfd/api/SyncPlayApi.h>
 
@@ -514,4 +515,46 @@ TEST_CASE("Raw requests pass any answer through with the session's authorization
 
   client.setServerUrl(QUrl(QStringLiteral("http://127.0.0.1:1")));
   CHECK(raw(JellyfinClient::Method::Get, QStringLiteral("/GetUtcTime"), {}).status == 0);
+}
+
+TEST_CASE("The bitrate test grows while downloads are quick and reports bits per second") {
+  QStringList sizes;
+  FakeServer server([&sizes](const HttpRequest& r) -> HttpResponse {
+    if (r.path != QLatin1String("/Playback/BitrateTest")) return {404, {}, {}, 0};
+    const QString size = r.query.queryItemValue(QStringLiteral("size"));
+    sizes.append(size);
+    // The largest download is slow: the test stops there.
+    return {200, QByteArray(size.toInt(), 'x'), "application/octet-stream", size == QLatin1String("4000000") ? 1100 : 0};
+  });
+  JellyfinClient client(identity());
+  client.setServerUrl(server.url());
+  QObject context;
+  std::optional<std::optional<std::int64_t>> result;
+  measureBitrate(client, &context, [&result](std::optional<std::int64_t> bits) { result.emplace(bits); });
+  REQUIRE(waitFor([&] { return result.has_value(); }, 10000));
+  CHECK(sizes == QStringList{QStringLiteral("1000000"), QStringLiteral("4000000")});
+  REQUIRE(result->has_value());
+  // 32 Mbit in a little over 1.1 s.
+  CHECK(**result > 15'000'000);
+  CHECK(**result < 29'100'000);
+}
+
+TEST_CASE("A bitrate test the server does not answer reports nothing") {
+  FakeServer server([](const HttpRequest&) -> HttpResponse { return {404, {}, {}, 0}; });
+  JellyfinClient client(identity());
+  client.setServerUrl(server.url());
+  QObject context;
+  std::optional<std::optional<std::int64_t>> result;
+  measureBitrate(client, &context, [&result](std::optional<std::int64_t> bits) { result.emplace(bits); });
+  REQUIRE(waitFor([&] { return result.has_value(); }));
+  CHECK_FALSE(result->has_value());
+}
+
+TEST_CASE("Auto sets no limit on a fast link and keeps a margin on a slow one") {
+  CHECK(autoBitrateLimit(0) == 0);
+  CHECK(autoBitrateLimit(500'000'000) == 0);
+  CHECK(autoBitrateLimit(AutoUnlimitedFrom) == 0);
+  CHECK(autoBitrateLimit(50'000'000) == 40'000'000);
+  CHECK(autoBitrateLimit(10'000'000) == 8'000'000);
+  CHECK(autoBitrateLimit(300'000) == AutoMinimumLimit);
 }

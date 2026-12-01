@@ -1,4 +1,5 @@
 add_library(jfd_jellyfin_api STATIC
+  src/BitrateTest.cpp
   src/ClientIdentity.cpp
   src/DeviceProfile.cpp
   src/Downloads.cpp
@@ -13,6 +14,7 @@ add_library(jfd_jellyfin_api STATIC
   src/ServerVersion.cpp
   src/SessionSocket.cpp
   src/SyncPlayApi.cpp
+  include/jfd/api/BitrateTest.h
   include/jfd/api/ClientIdentity.h
   include/jfd/api/Recommendations.h
   include/jfd/api/DeviceProfile.h

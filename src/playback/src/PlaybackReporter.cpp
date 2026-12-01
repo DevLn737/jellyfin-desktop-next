@@ -57,7 +57,12 @@ namespace jfd::playback {
       : QObject(parent), m_sink(sink) {
     m_timer.setInterval(std::chrono::seconds(10));
     connect(&m_timer, &QTimer::timeout, this, [this] {
-      if (m_phase == Phase::Playing) send(QStringLiteral("TimeUpdate"));
+      if (m_phase == Phase::Playing) {
+        send(QStringLiteral("TimeUpdate"));
+      } else if (m_progress.isPaused && m_sinceReport.isValid() &&
+                 m_sinceReport.elapsed() >= m_pausedInterval.count()) {
+        send(QStringLiteral("TimeUpdate"));
+      }
     });
   }
 
@@ -65,6 +70,10 @@ namespace jfd::playback {
 
   void PlaybackReporter::setProgressInterval(std::chrono::milliseconds interval) {
     m_timer.setInterval(interval);
+  }
+
+  void PlaybackReporter::setPausedInterval(std::chrono::milliseconds interval) {
+    m_pausedInterval = interval;
   }
 
   void PlaybackReporter::begin(core::MediaEpoch epoch, const api::PlaybackStream& stream,
@@ -109,6 +118,7 @@ namespace jfd::playback {
     if (!m_started || m_ended) return;
     m_progress.eventName = eventName;
     m_seekPending = false;
+    m_sinceReport.start();
     m_sink.progress(m_progress);
   }
 
@@ -182,6 +192,7 @@ namespace jfd::playback {
       m_started = true;
       m_progress.eventName.clear();
       m_sink.started(m_progress);
+      m_sinceReport.start();
       m_timer.start();
       return;
     }

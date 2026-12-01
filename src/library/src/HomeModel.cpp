@@ -6,6 +6,7 @@
 #include <jfd/library/RecommendationRows.h>
 
 #include <algorithm>
+#include <memory>
 
 namespace jfd::library {
 
@@ -143,14 +144,30 @@ namespace jfd::library {
     if (m_recommendations != nullptr) m_recommendations->refresh();
     const quint64 generation = ++m_generation;
     const bool wasLoading = loading();
-    m_pending = 1;
+    m_pending = 2;
     if (!wasLoading) Q_EMIT loadingChanged();
     setError({});
-    m_client.views(this, [this, generation](api::Result<api::ItemPage> result) {
+    // The user's server settings beside the libraries: libraries left out
+    // of "Latest" in Web stay out here too. Without an answer the last ones
+    // stay. The rows wait for both.
+    auto waiting = std::make_shared<int>(2);
+    const auto both = [this, generation, waiting] {
+      if (--*waiting == 0 && generation == m_generation && !m_viewsFailed) loadRows(generation);
+    };
+    m_viewsFailed = false;
+    m_client.currentUser(this, [this, generation, both](api::Result<api::UserInfo> user) {
+      if (generation != m_generation) return;
+      if (user) m_latestExcludes = user->latestItemsExcludes;
+      both();
+      requestDone();
+    });
+    m_client.views(this, [this, generation, both](api::Result<api::ItemPage> result) {
       if (generation != m_generation) return;
       if (!result) {
+        m_viewsFailed = true;
         setError(library::errorText(result.error()));
         requestDone();
+        both();
         return;
       }
       const QSize pixels =
@@ -159,7 +176,7 @@ namespace jfd::library {
       for (const api::Item& view : result->items)
         libraries.append({view, cardImageUrl(m_client, view, CardShape::Thumb, pixels)});
       m_libraries.setEntries(std::move(libraries));
-      loadRows(generation);
+      both();
       requestDone();
     });
   }
@@ -180,7 +197,7 @@ namespace jfd::library {
     int latestOrder = 100;
     for (int i = 0; i < m_libraries.count(); ++i) {
       const api::Item& view = m_libraries.entry(i)->item;
-      if (hasLatestRow(view.collectionType)) {
+      if (hasLatestRow(view.collectionType) && !m_latestExcludes.contains(view.id)) {
         specs.append({QStringLiteral("latest/") + view.id, QStringLiteral("latest"), view.id,
                       tr("Latest in %1").arg(view.name), CardShape::Poster, latestOrder});
         latestOrder += 10;
@@ -567,6 +584,7 @@ namespace jfd::library {
     m_syncing = false;
     m_external.clear();
     m_libraries.setEntries({});
+    m_latestExcludes.clear();
     if (m_pending != 0) {
       m_pending = 0;
       Q_EMIT loadingChanged();

@@ -140,7 +140,8 @@ if(TARGET jfd_jellyfin_api)
 
   jfd_add_qt_test(jfd_playback_tests playback/TrackTableTest.cpp playback/PlaybackReporterTest.cpp
     playback/StreamPlanTest.cpp playback/TrackControllerTest.cpp
-    playback/SegmentSkipperTest.cpp playback/TrackPreferenceTest.cpp playback/PlayerOptionsTest.cpp)
+    playback/SegmentSkipperTest.cpp playback/TrackPreferenceTest.cpp playback/PlayerOptionsTest.cpp
+    playback/AttachmentFontsTest.cpp)
   target_link_libraries(jfd_playback_tests PRIVATE jfd::playback jfd_test_support)
 
   if(TARGET jfd_integrations)

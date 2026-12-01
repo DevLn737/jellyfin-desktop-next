@@ -1,6 +1,7 @@
 # Playback logic between the session and the server: which mpv track is which
 # Jellyfin stream, playback reports, media segments. No UI, no mpv.
 add_library(jfd_playback STATIC
+  src/AttachmentFonts.cpp
   src/PlaybackReporter.cpp
   src/SegmentSkipper.cpp
   src/StreamPlan.cpp
@@ -8,6 +9,7 @@ add_library(jfd_playback STATIC
   src/TrackPreference.cpp
   src/PlayerOptions.cpp
   src/TrackTable.cpp
+  include/jfd/playback/AttachmentFonts.h
   include/jfd/playback/PlaybackReporter.h
   include/jfd/playback/SegmentSkipper.h
   include/jfd/playback/StreamPlan.h

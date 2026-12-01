@@ -59,6 +59,10 @@ namespace jfd::playback {
     void setVolume(int level, bool muted);
 
     void setProgressInterval(std::chrono::milliseconds interval);
+    // How often a paused file is reported. The server ends a session's
+    // playback after a few minutes without reports (about 8 on 12.2), so a
+    // long pause still checks in. Checked on the progress interval's ticks.
+    void setPausedInterval(std::chrono::milliseconds interval);
 
     void snapshotChanged(const core::SessionSnapshot& snapshot) override;
     void notify(const core::SessionNotice&) override {}
@@ -70,6 +74,9 @@ namespace jfd::playback {
     ReportSink& m_sink;
     QTimer m_timer;
     QElapsedTimer m_sincePosition;
+    // Since the last report sent to the server.
+    QElapsedTimer m_sinceReport;
+    std::chrono::milliseconds m_pausedInterval{std::chrono::minutes(1)};
 
     std::optional<core::MediaEpoch> m_epoch;
     api::PlaybackProgress m_progress;
