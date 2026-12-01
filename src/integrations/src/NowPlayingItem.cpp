@@ -22,6 +22,7 @@ namespace jfd::integrations {
   NowPlayingDetails nowPlayingDetails(const api::Item& item, const api::JellyfinClient& client) {
     NowPlayingDetails details;
     details.item = core::ItemId(item.id.toStdString());
+    details.name = item.name;
     details.year = item.productionYear.value_or(0);
     details.genres = item.genres;
     details.rating = item.communityRating;

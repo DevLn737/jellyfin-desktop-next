@@ -104,6 +104,7 @@ namespace jfd::integrations {
     if (details) {
       info.kind = details->kind;
       info.seriesName = details->seriesName;
+      info.episodeName = details->name;
       info.artist = details->artist;
       info.album = details->album;
       info.season = details->season;
