@@ -75,11 +75,14 @@ namespace jfd::api {
         subtitle("smi", "External"), subtitle("pgssub", "Embed"), subtitle("dvdsub", "Embed"),
         subtitle("dvbsub", "Embed"), subtitle("pgs", "Embed")};
 
-    // Both limits are explicit: the server's DeviceProfile defaults a missing
-    // one to 8 Mbit/s, which would transcode most files ("Original" quality).
+    // The streaming limit is explicit: the server's DeviceProfile defaults a
+    // missing one to 8 Mbit/s, which transcodes most files at "Original"
+    // quality. 200 Mbit/s is above any UHD Blu-ray remux; it is also the
+    // bitrate a transcode of a source without a known bitrate gets, and from
+    // about 400 Mbit/s 12.2 overflows building the HLS playlist (HTTP 500).
     return QJsonObject{{QStringLiteral("Name"), QStringLiteral("Jellyfin Desktop Next")},
                        {QStringLiteral("MaxStaticBitrate"), 1'000'000'000},
-                       {QStringLiteral("MaxStreamingBitrate"), 1'000'000'000},
+                       {QStringLiteral("MaxStreamingBitrate"), 200'000'000},
                        {QStringLiteral("MusicStreamingTranscodingBitrate"), 1'280'000},
                        {QStringLiteral("TimelineOffsetSeconds"), 5},
                        {QStringLiteral("TranscodingProfiles"), transcoding},

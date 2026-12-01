@@ -86,7 +86,7 @@ TEST_CASE("Device profile allows direct play of everything by default") {
         QStringLiteral("h264,mpeg4,mpeg2video"));
   CHECK(video.value(QStringLiteral("MaxAudioChannels")).toString() == QStringLiteral("6"));
   // Without it the server assumes 8 Mbit/s and transcodes anything above.
-  CHECK(profile.value(QStringLiteral("MaxStreamingBitrate")).toDouble() == 1'000'000'000);
+  CHECK(profile.value(QStringLiteral("MaxStreamingBitrate")).toDouble() == 200'000'000);
   CHECK(profile.value(QStringLiteral("MaxStaticBitrate")).toDouble() == 1'000'000'000);
 }
 
