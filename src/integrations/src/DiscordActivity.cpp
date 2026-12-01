@@ -16,7 +16,7 @@ namespace jfd::integrations {
   namespace {
     // Kept at this path on the main branch of the public repository.
     const QString Logo = QStringLiteral(
-        "https://raw.githubusercontent.com/DevLn737/jellyfin-desktop-next/main/packaging/icons/jellyfin-desktop-next.png");
+        "https://raw.githubusercontent.com/DevLn737/jellyfin-desktop-next/83cdca40ecc3fb7d868938970999971ff8aac390/packaging/icons/jellyfin-desktop-next.png");
     // Discord refuses longer image addresses; links may be twice as long.
     constexpr int MaxUrl = 256;
     constexpr int MaxLinkUrl = 512;
@@ -303,24 +303,34 @@ namespace jfd::integrations {
       // Not known yet what it is: only the title.
     } else if (episode) {
       QStringList number;
-      if (info.season) number << QStringLiteral("S%1").arg(*info.season, 2, 10, QLatin1Char('0'));
+      if (info.season) number << QStringLiteral("S%1").arg(*info.season);
       if (info.episode) {
-        QString e = QStringLiteral("E%1").arg(*info.episode, 2, 10, QLatin1Char('0'));
-        if (info.episodeEnd && *info.episodeEnd > *info.episode)
-          e += QStringLiteral("–%1").arg(*info.episodeEnd, 2, 10, QLatin1Char('0'));
+        QString e = QStringLiteral("E%1").arg(*info.episode);
+        if (info.episodeEnd && *info.episodeEnd > *info.episode) e += QStringLiteral("–%1").arg(*info.episodeEnd);
         number << e;
       }
       QStringList line;
       line << (number.isEmpty() ? QCoreApplication::translate("DiscordActivity", "Series") : number.join(QLatin1Char(' ')));
-      // The episode's own name, unless it only repeats the series or the number.
-      const QString name = info.title.simplified();
+      // The episode's own name, unless it only repeats the series. The
+      // playing title can be "Series – Episode", so it is used only when the
+      // item's own name is not known.
+      QString name = info.episodeName.simplified();
+      if (name.isEmpty() && !info.seriesName.isEmpty()) {
+        name = info.title.simplified();
+        const QString series = info.seriesName.simplified();
+        for (const QString& dash : {QStringLiteral(" – "), QStringLiteral(" — "), QStringLiteral(" - ")})
+          if (name.startsWith(series + dash)) {
+            name = name.mid(series.size() + dash.size()).trimmed();
+            break;
+          }
+      }
       if (!name.isEmpty() && name != title && !info.seriesName.isEmpty()) line << name;
       head = line.join(Separator);
+      // The picture's tooltip: where the episode is in its season.
       if (info.episode && info.seasonEpisodeCount > 0 && *info.episode <= info.seasonEpisodeCount)
-        largeText += Separator + QCoreApplication::translate("DiscordActivity", "Episode %1 of %2")
-                                     .arg(*info.episode)
-                                     .arg(info.seasonEpisodeCount);
-      if (!info.genres.isEmpty()) largeText += Separator + info.genres.mid(0, 2).join(QStringLiteral(", "));
+        largeText = QCoreApplication::translate("DiscordActivity", "Episode %1 of %2")
+                        .arg(*info.episode)
+                        .arg(info.seasonEpisodeCount);
     } else if (music || audiobook || musicVideo) {
       QStringList line;
       if (!info.artist.trimmed().isEmpty()) line << info.artist;

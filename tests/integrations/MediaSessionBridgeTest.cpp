@@ -32,6 +32,7 @@ namespace {
     details.item = ItemId("episode-1");
     details.kind = PresenceInfo::Kind::Episode;
     details.seriesName = QStringLiteral("Show");
+    details.name = QStringLiteral("Pilot");
     details.season = 1;
     details.episode = 2;
     details.artUrl = QUrl(QStringLiteral("https://media.example.org/Items/s/Images/Primary"));
@@ -143,6 +144,7 @@ TEST_CASE("Presence follows the phase and is removed when nothing plays") {
   CHECK_FALSE(info->playing);
   CHECK(info->buffering);
   CHECK(info->seriesName == QStringLiteral("Show"));
+  CHECK(info->episodeName == QStringLiteral("Pilot"));
   CHECK(info->episode == 2);
   CHECK(info->poster == details.publicPoster);
   CHECK(info->groupSize == 0);

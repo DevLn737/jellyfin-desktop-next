@@ -138,10 +138,10 @@ TEST_CASE("Episodes show the series, season, episode and its name, and the group
   info.playing = true;
   QJsonObject activity = buildActivity(info, 1800000000);
   CHECK(activity.value(QStringLiteral("details")).toString() == QStringLiteral("A Series"));
-  CHECK(state(activity) == QStringLiteral("S00 E01–02 · Pilot"));
+  CHECK(state(activity) == QStringLiteral("S0 E1–2 · Pilot"));
   info.groupSize = 3;
   activity = buildActivity(info, 1800000000);
-  CHECK(state(activity) == QStringLiteral("S00 E01–02 · Pilot · Watching together"));
+  CHECK(state(activity) == QStringLiteral("S0 E1–2 · Pilot · Watching together"));
   // Alone in a group is not "together".
   info.groupSize = 1;
   info.season.reset();
@@ -498,6 +498,28 @@ TEST_CASE("The card names the opening, the credits and a movie's chapter while t
   CHECK(presencePart(info) == QStringLiteral("Recap"));
 }
 
+TEST_CASE("An episode's second line has its own name, not the playing \"Series – Episode\" title") {
+  PresenceInfo info;
+  info.detailsKnown = true;
+  info.kind = PresenceInfo::Kind::Episode;
+  info.title = QStringLiteral("A Series – Pilot");
+  info.seriesName = QStringLiteral("A Series");
+  info.season = 1;
+  info.episode = 4;
+  info.playing = true;
+  // Only the playing title is known: the series part is taken off.
+  QJsonObject activity = buildActivity(info, 1800000000);
+  CHECK(activity.value(QStringLiteral("details")).toString() == QStringLiteral("A Series"));
+  CHECK(state(activity) == QStringLiteral("S1 E4 · Pilot"));
+  // The item's own name wins.
+  info.episodeName = QStringLiteral("The Pilot");
+  CHECK(state(buildActivity(info, 1800000000)) == QStringLiteral("S1 E4 · The Pilot"));
+  // No name of its own: only the number.
+  info.episodeName.clear();
+  info.title = QStringLiteral("A Series");
+  CHECK(state(buildActivity(info, 1800000000)) == QStringLiteral("S1 E4"));
+}
+
 TEST_CASE("The poster's tooltip counts the season's episodes") {
   PresenceInfo info;
   info.kind = PresenceInfo::Kind::Episode;
@@ -510,12 +532,12 @@ TEST_CASE("The poster's tooltip counts the season's episodes") {
   auto largeText = [](const QJsonObject& activity) {
     return activity.value(QStringLiteral("assets")).toObject().value(QStringLiteral("large_text")).toString();
   };
-  CHECK(largeText(buildActivity(info, 1)) == QStringLiteral("Show · Drama"));
+  CHECK(largeText(buildActivity(info, 1)) == QStringLiteral("Show"));
   info.seasonEpisodeCount = 12;
-  CHECK(largeText(buildActivity(info, 1)) == QStringLiteral("Show · Episode 5 of 12 · Drama"));
+  CHECK(largeText(buildActivity(info, 1)) == QStringLiteral("Episode 5 of 12"));
   // A number past the count (specials, a wrong count): not said.
   info.episode = 13;
-  CHECK(largeText(buildActivity(info, 1)) == QStringLiteral("Show · Drama"));
+  CHECK(largeText(buildActivity(info, 1)) == QStringLiteral("Show"));
 }
 
 TEST_CASE("A room is a Discord party; the Join button is opt-in and carries only ids") {
@@ -723,7 +745,7 @@ TEST_CASE("Text limits: characters, not bytes; at least two; the tail of the sta
   episode.positionMs = 65'000;
   const QString line = state(buildActivity(episode, 1));
   CHECK(line.size() <= 128);
-  CHECK(line.startsWith(QStringLiteral("S01 E02 · ")));
+  CHECK(line.startsWith(QStringLiteral("S1 E2 · ")));
   CHECK(line.endsWith(QStringLiteral(" · Watching together · Paused · 1:05")));
 }
 

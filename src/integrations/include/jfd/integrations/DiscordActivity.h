@@ -51,6 +51,7 @@ namespace jfd::integrations {
     QString itemId; // Tells two items with the same title apart.
     QString title;      // Movie, episode, track or channel name.
     QString seriesName; // Episodes: shown as the main line.
+    QString episodeName; // Episodes: the episode's own name, on the second line.
     QString artist;     // Music: the artist(s); album is the line after it.
     QString album;
     QString program; // Live TV: what is on now.

@@ -32,6 +32,7 @@ namespace jfd::integrations {
     core::ItemId item; // The details apply only while this item plays.
     PresenceInfo::Kind kind = PresenceInfo::Kind::Movie;
     QString seriesName;
+    QString name; // The item's own name (an episode's, not "Series – Episode").
     QString artist; // Music.
     QString album;
     std::optional<int> season;
