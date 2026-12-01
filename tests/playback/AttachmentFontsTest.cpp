@@ -81,7 +81,8 @@ TEST_CASE("Fonts are fetched once into the source's folder, with safe names") {
   fonts.fetch(transcodedAnime(), [&folder](const QString& f) { folder = f; });
   REQUIRE(waitFor([&] { return folder.has_value(); }));
   REQUIRE_FALSE(folder->isEmpty());
-  const QStringList files = QDir(*folder).entryList(QDir::Files);
+  // Fonts only: the folder also holds its "recently used" marker.
+  const QStringList files = QDir(*folder).entryList({QStringLiteral("*.ttf")}, QDir::Files);
   CHECK(files == QStringList{QStringLiteral("3-Fancy_Font.ttf")});
   QFile file(QDir(*folder).filePath(files.value(0)));
   REQUIRE(file.open(QIODevice::ReadOnly));
