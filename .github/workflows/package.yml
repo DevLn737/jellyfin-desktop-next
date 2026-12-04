@@ -1,10 +1,10 @@
 name: Package
 
-# Builds the Windows installer (MSI) and the Linux AppImage from the pinned
-# dependencies in deps/versions.json, installs and runs them, and keeps them as
-# workflow artifacts. Every file is signed with minisign (sign job). A tag
-# v<version>[-<pre-release>] publishes the signed AppImage as a GitHub
-# pre-release (release job); nothing else is published.
+# Builds the Windows installer (MSI), the Linux AppImage and the Ubuntu .deb
+# from the pinned dependencies in deps/versions.json, installs and runs them,
+# and keeps them as workflow artifacts. Every file is signed with minisign
+# (sign job). A tag v<version>[-<pre-release>] publishes the signed packages as
+# a GitHub pre-release (release job); nothing else is published.
 
 on:
   push:
@@ -231,11 +231,26 @@ jobs:
           appimage=$(ls build/package/*.AppImage)
           APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1920x1080x24" timeout 120 "$appimage" --smoke
 
+      # The same deployment (build-appimage.sh's AppDir) as a .deb for Ubuntu
+      # 24.04 and newer: Qt and libmpv inside, the rest from Ubuntu's packages.
+      - name: Build .deb
+        run: |
+          packaging/linux/build-deb.sh build/package/work/AppDir "${{ steps.pins.outputs.version }}" build/deb
+          ls -la build/deb
+
       - name: Upload AppImage
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APP_PACKAGE }}-linux-appimage
           path: build/package/*.AppImage
+          if-no-files-found: error
+          retention-days: 5
+
+      - name: Upload .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP_PACKAGE }}-linux-deb
+          path: build/deb/*.deb
           if-no-files-found: error
           retention-days: 5
 
@@ -259,8 +274,29 @@ jobs:
           chmod +x appimage/*.AppImage
           bash packaging/linux/smoke-appimage.sh appimage/*.AppImage
 
-  # After the AppImage ran on every distribution: nothing that failed there
-  # is signed, and so nothing is published (release needs sign).
+  # Installed with apt on clean Ubuntu containers, the oldest supported and the
+  # newest release: X11 and Wayland, then removed.
+  deb-smoke:
+    name: .deb on ${{ matrix.image }}
+    needs: appimage
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:24.04', 'ubuntu:rolling']
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.APP_PACKAGE }}-linux-deb
+          path: deb
+      - name: Install, smoke test (X11 and Wayland, Mesa llvmpipe) and remove
+        run: bash packaging/linux/smoke-deb.sh deb/*.deb
+
+  # After the AppImage ran on every distribution and the .deb on Ubuntu:
+  # nothing that failed there is signed, and so nothing is published (release
+  # needs sign).
   #
   # The release key is used only by release runs (RELEASE_TAG set: a pushed
   # v* tag, or a manual run on main with a tag). Pull requests and plain
@@ -272,7 +308,7 @@ jobs:
   # is moved.
   sign:
     name: Sign packages
-    needs: [msi, appimage, appimage-smoke]
+    needs: [msi, appimage, appimage-smoke, deb-smoke]
     runs-on: ubuntu-24.04
     # The same condition as RELEASE_TAG (env is not available here).
     environment: ${{ (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.tag != '')) && 'release' || '' }}
@@ -350,7 +386,10 @@ jobs:
           mv "$(ls *.AppImage | head -1)" "$APP_PACKAGE-$VERSION-x86_64.AppImage"
           [ "$(ls *.msi | head -1)" = "$APP_PACKAGE-$VERSION-x64.msi" ] \
             || mv "$(ls *.msi | head -1)" "$APP_PACKAGE-$VERSION-x64.msi"
-          for file in *.msi *.AppImage; do
+          # build-deb.sh names it the Debian way (0.0.1~beta.1); GitHub
+          # release assets cannot keep the "~".
+          mv "$(ls *.deb | head -1)" "$APP_PACKAGE-$VERSION-amd64.deb"
+          for file in *.msi *.AppImage *.deb; do
             # The client accepts a signature only when the trusted comment
             # names the file (ReleaseSignature.cpp).
             minisign -S -s <(printf '%s\n' "$SECRET_KEY") -m "$file" -t "file:$file"
@@ -366,7 +405,7 @@ jobs:
             exit 1
           fi
           rm tampered tampered.minisig
-          sha256sum *.msi *.AppImage > SHA256SUMS
+          sha256sum *.msi *.AppImage *.deb > SHA256SUMS
           cp ../release.pub minisign.pub
           ls -la
 
@@ -378,8 +417,9 @@ jobs:
           if-no-files-found: error
           retention-days: 5
 
-  # A tag v<version>[-<pre-release>] publishes the AppImage, its signature and
-  # the checksums as a GitHub pre-release. Only with the real key.
+  # A tag v<version>[-<pre-release>] publishes the AppImage, the .deb, the MSI,
+  # their signatures and the checksums as a GitHub pre-release. Only with the
+  # real key.
   release:
     name: Publish pre-release
     needs: sign
@@ -476,13 +516,15 @@ jobs:
           cd packages
           name="$APP_PACKAGE-$VERSION-x86_64.AppImage"
           msi="$APP_PACKAGE-$VERSION-x64.msi"
-          grep -E " ($name|$msi)\$" SHA256SUMS > SHA256SUMS.txt
+          deb="$APP_PACKAGE-$VERSION-amd64.deb"
+          grep -E " ($name|$msi|$deb)\$" SHA256SUMS > SHA256SUMS.txt
           # A release made from the tag by hand (gh release create) gets the files.
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release edit "$RELEASE_TAG" --prerelease --title "Jellyfin Desktop $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
-            gh release upload "$RELEASE_TAG" --clobber "$name" "$name.minisig" "$msi" "$msi.minisig" SHA256SUMS.txt minisign.pub
+            gh release upload "$RELEASE_TAG" --clobber "$name" "$name.minisig" "$deb" "$deb.minisig" "$msi" "$msi.minisig" \
+              SHA256SUMS.txt minisign.pub
           else
             gh release create "$RELEASE_TAG" --prerelease --target "$GITHUB_SHA" \
               --title "Jellyfin Desktop $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
-              "$name" "$name.minisig" "$msi" "$msi.minisig" SHA256SUMS.txt minisign.pub
+              "$name" "$name.minisig" "$deb" "$deb.minisig" "$msi" "$msi.minisig" SHA256SUMS.txt minisign.pub
           fi
