@@ -2,6 +2,9 @@
 # Runs the AppImage's smoke test inside a distribution container: installs what
 # a desktop system has (Mesa, X11, audio and VA-API client libraries), starts
 # Xvfb and runs --smoke (opens the window, visits every page, exits with 0).
+# On Ubuntu it runs once more under Wayland (a headless Weston) with a Russian
+# locale, as a desktop starts it; libopengl0, which a desktop Ubuntu does not
+# have, stays uninstalled there.
 #
 #   packaging/linux/smoke-appimage.sh APPIMAGE        (inside the container)
 set -euo pipefail
@@ -13,15 +16,17 @@ case "$ID" in
   ubuntu|debian)
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq
-    apt-get install -y -qq --no-install-recommends xvfb libgl1 libegl1 libopengl0 libgl1-mesa-dri libglx-mesa0 \
+    apt-get install -y -qq --no-install-recommends xvfb weston locales libgl1 libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 \
       libfontconfig1 libfreetype6 libharfbuzz0b libx11-xcb1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
       libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 \
       libwayland-client0 libwayland-cursor0 libwayland-egl1 libdbus-1-3 \
       libva2 libva-drm2 libva-x11-2 libva-wayland2 libdrm2 libgbm1 libpulse0 libpipewire-0.3-0t64 libasound2t64 \
       libgnutls30t64 ca-certificates >/dev/null
+    sed -i 's/^# *ru_RU.UTF-8/ru_RU.UTF-8/' /etc/locale.gen
+    locale-gen >/dev/null
     ;;
   fedora)
-    dnf install -y -q xorg-x11-server-Xvfb mesa-dri-drivers mesa-libEGL mesa-libGL libglvnd-opengl mesa-libgbm \
+    dnf install -y -q xorg-x11-server-Xvfb mesa-dri-drivers mesa-libEGL mesa-libGL mesa-libgbm \
       fontconfig freetype harfbuzz libxkbcommon libxkbcommon-x11 xcb-util-cursor xcb-util-wm xcb-util-image \
       xcb-util-keysyms xcb-util-renderutil libwayland-client libwayland-cursor libwayland-egl dbus-libs \
       libva libdrm pulseaudio-libs pipewire-libs alsa-lib gnutls ca-certificates >/dev/null
@@ -67,4 +72,23 @@ timeout 120 "$appimage" --smoke
 # Gamepads (SDL) must start without udev too, as in containers and some
 # minimal systems: SDL then scans /dev/input itself.
 SDL_JOYSTICK_DISABLE_UDEV=1 SDL_HIDAPI_UDEV=0 timeout 120 "$appimage" --smoke
+
+# Wayland: Qt Quick draws through the bundled wayland-egl plugin, in the
+# user's locale (libmpv needs numbers in the C format all the same).
+if [[ "$ID" == ubuntu ]]; then
+  export XDG_RUNTIME_DIR=$(mktemp -d)
+  weston --backend=headless --renderer=gl --socket=wayland-smoke --idle-time=0 >"$XDG_RUNTIME_DIR/weston.log" 2>&1 &
+  weston=$!
+  trap 'kill $xvfb $weston 2>/dev/null || true' EXIT
+  for _ in $(seq 50); do [[ -e "$XDG_RUNTIME_DIR/wayland-smoke" ]] && break; sleep 0.2; done
+  log=$(mktemp)
+  # No DISPLAY: a fallback to X11 would hide a broken Wayland start.
+  env -u DISPLAY -u QT_QPA_PLATFORM WAYLAND_DISPLAY=wayland-smoke LC_ALL=ru_RU.UTF-8 \
+    timeout 120 "$appimage" --smoke 2>&1 | tee "$log"
+  test "${PIPESTATUS[0]}" -eq 0
+  if grep -q 'Failed to load client buffer integration' "$log"; then
+    echo "Wayland: the wayland-egl plugin did not load" >&2
+    exit 1
+  fi
+fi
 echo "smoke test passed on $PRETTY_NAME"

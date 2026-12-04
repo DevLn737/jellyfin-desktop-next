@@ -78,6 +78,12 @@ export LD_LIBRARY_PATH="$mpv_prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export QML_SOURCES_PATHS="$qml"
 # Wayland is first-class on Linux (KDE Plasma and GNOME); X11 comes by default.
 export EXTRA_PLATFORM_PLUGINS="libqwayland.so"
+# The Wayland platform plugin draws OpenGL through wayland-graphics-integration-
+# client (wayland-egl); the Qt plugin deploys only the shell and decoration
+# plugins with it, and without wayland-egl Qt Quick aborts at its first frame
+# ("Failed to load client buffer integration"). Its "waylandcompositor"
+# module deploys the client's graphics plugins too (not the compositor).
+export EXTRA_QT_MODULES="waylandcompositor"
 export LDAI_OUTPUT="$output/$package-x86_64.AppImage"
 export LINUXDEPLOY_OUTPUT_VERSION="${JFD_PACKAGE_VERSION:-dev}"
 cd "$work"
@@ -138,6 +144,16 @@ if readelf -d "$exe" | grep -q 'NEEDED.*libmpv\.so'; then
   test -n "$(find "$appdir/usr/lib" -name 'libmpv.so*' -print -quit)"
 fi
 test -n "$(find "$appdir/usr/lib" -name 'libfribidi.so*' -print -quit)"
+# OpenGL under Wayland.
+test -f "$appdir/usr/plugins/wayland-graphics-integration-client/libqt-plugin-wayland-egl.so"
+# The GLVND libraries beyond libGL and libEGL are not on every desktop
+# (Ubuntu does not install libopengl0); nothing in the image may need them.
+for file in "$appdir/usr/bin/$name" $(find "$appdir/usr/lib" "$appdir/usr/plugins" -name '*.so*' -type f); do
+  if readelf -d "$file" | grep -qE 'NEEDED.*\[(libOpenGL\.so\.0|libGLX\.so\.0)\]'; then
+    echo "$file needs libOpenGL.so.0 or libGLX.so.0, which desktops do not always have" >&2
+    exit 1
+  fi
+done
 # Gamepads: the pinned SDL is inside the executable (static), never a system
 # libSDL3, and libudev stays the system's.
 if grep -q -a 'SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS' "$exe"; then
