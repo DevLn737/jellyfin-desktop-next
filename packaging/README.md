@@ -192,8 +192,11 @@ For Ubuntu 24.04 and newer, built in the AppImage job from the same deployment.
    versions; every other library in the AppDir came from an Ubuntu package of
    the build system, so it is dropped and the package depends on it instead
    (`dpkg-shlibdeps` over every executable, library, Qt plugin and QML
-   module). A library that is neither kept nor in an Ubuntu package stops the
-   build. Building on 24.04, the oldest supported release, keeps the minimum
+   module). Two libraries of the build system stay in all the same, libunibreak
+   and dav1d: only the pinned libmpv stack uses them and Ubuntu renames their
+   packages between releases (`libunibreak5` in 24.04, `libunibreak7` in
+   26.10); their Debian copyright files go with them. A library that is
+   neither kept nor in an Ubuntu package stops the build. Building on 24.04, the oldest supported release, keeps the minimum
    versions satisfiable on every newer one.
 2. `/usr/bin/jellyfin-desktop-next` starts it (`/usr/bin/jellyfin-desktop`
    belongs to the 2.x client, which can be installed alongside); the desktop

@@ -12,7 +12,10 @@
 # (with its ICU), libmpv and its FFmpeg, libplacebo and libass. Every other
 # library in the AppDir came from an Ubuntu package of the build system: it is
 # left out, and the package depends on it instead (dpkg-shlibdeps over every
-# executable, library and plugin). Run it on Ubuntu 24.04, the oldest system
+# executable, library and plugin), except the few that only the pinned libmpv
+# stack uses and whose sonames Ubuntu moves between releases (libunibreak5 in
+# 24.04 is libunibreak7 in 26.10): those stay in, with their Debian copyright
+# files. Run it on Ubuntu 24.04, the oldest system
 # the package supports, with the build dependencies installed.
 #
 # Layout: /opt/jellyfin-desktop-next (bin, lib, plugins, qml, translations, as
@@ -55,11 +58,23 @@ bundled() {
   esac
   return 1
 }
+# From the build system, kept: their package names change between releases.
+from_system() {
+  case "$1" in
+    libunibreak.so*|libdav1d.so*) return 0 ;;
+  esac
+  return 1
+}
+mkdir -p "$doc/system"
 unowned=()
 while IFS= read -r lib; do
   base=$(basename "$lib")
   bundled "$base" && continue
-  if dpkg -S "*/$base" 2>/dev/null | grep -qv '^diversion'; then
+  owner=$(dpkg -S "*/$base" 2>/dev/null | grep -v '^diversion' | head -n 1 | cut -d: -f1 || true)
+  if [[ -n "$owner" ]] && from_system "$base"; then
+    cp -L "/usr/share/doc/$owner/copyright" "$doc/system/$owner.copyright"
+    echo "$base: $owner $(dpkg-query -W -f='${Version}' "$owner")" >> "$doc/system/README.txt"
+  elif [[ -n "$owner" ]]; then
     rm "$lib"
   else
     unowned+=("$base")
@@ -95,6 +110,8 @@ install -m 644 "$root/LICENSE" "$root/LICENSES.md" "$root"/packaging/licenses/*.
   echo "or later (LICENSE, LICENSES.md). The libraries in /opt/$package/lib"
   echo "(Qt, ICU, libmpv, FFmpeg, libplacebo, libass) are listed with their"
   echo "licences in THIRD-PARTY-NOTICES.txt; the licence texts are next to it."
+  echo "Libraries taken from Ubuntu 24.04 are listed in system/README.txt, with"
+  echo "their packages' copyright files."
 } > "$doc/copyright"
 
 # Dependencies: every library the ELF files need that the package does not

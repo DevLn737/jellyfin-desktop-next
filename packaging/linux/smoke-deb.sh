@@ -24,7 +24,7 @@ echo "$PRETTY_NAME: $(dpkg-query -W -f='${Package} ${Version}' "$package")"
 # Every library the program, its libraries, Qt's plugins and QML modules need
 # must be on the system: in the package or one of its dependencies.
 missing=$(find "/opt/$package" -type f -name '*.so*' -print0 -o -type f -perm -u+x -print0 |
-  xargs -0 -r ldd 2>/dev/null | awk '/not found/ {print $1}' | sort -u)
+  { xargs -0 -r ldd 2>/dev/null || true; } | awk '/not found/ {print $1}' | sort -u)
 if [[ -n "$missing" ]]; then
   echo "libraries missing after installing the package: $(echo $missing)" >&2
   exit 1
