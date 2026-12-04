@@ -2,6 +2,7 @@
 
 #include <jfd/account/Account.h>
 #include "IntegrationServices.h"
+#include <MpvPlayer.h>
 #include "LegacyInstall.h"
 #include "Logging.h"
 #include "FlowCheck.h"
@@ -41,9 +42,16 @@
 #include <QTemporaryDir>
 #include <QtQml/qqmlextensionplugin.h>
 
+#include <QOpenGLContext>
+
+#include <clocale>
 #include <cstdio>
 #include <memory>
 #include <optional>
+
+#if defined(Q_OS_LINUX)
+#  include <unistd.h>
+#endif
 
 // The QML modules are static libraries linked into the executable.
 Q_IMPORT_QML_PLUGIN(Jfd_Ui_ThemePlugin)
@@ -114,6 +122,28 @@ namespace {
     // Other modules: ok = <module>::registerSettings(registry) && ok;
     return ok;
   }
+
+#if defined(Q_OS_LINUX)
+  // Under Wayland, Qt Quick needs OpenGL on Wayland surfaces (EGL); when the
+  // system cannot give it a context, the first frame aborts the program. A
+  // context that cannot be made here starts the program again on XWayland,
+  // once, which has worked wherever X11 does. QT_QPA_PLATFORM set by the user
+  // is left alone.
+  void leaveWaylandWithoutOpenGl(char* argv[]) {
+    static constexpr char Retried[] = "JFD_WAYLAND_GL_RETRIED";
+    if (QGuiApplication::platformName() != QLatin1String("wayland") || qEnvironmentVariableIsSet(Retried) ||
+        qEnvironmentVariableIsSet("QT_QPA_PLATFORM") || qEnvironmentVariableIsEmpty("DISPLAY")) {
+      return;
+    }
+    QOpenGLContext context;
+    if (context.create()) return;
+    std::fprintf(stderr, "OpenGL is not available on Wayland here; starting again on X11 (XWayland)\n");
+    qputenv(Retried, "1");
+    qputenv("QT_QPA_PLATFORM", "xcb");
+    execv("/proc/self/exe", argv);
+    std::fprintf(stderr, "Could not start again on X11; start with QT_QPA_PLATFORM=xcb\n");
+  }
+#endif
 
   // `--command <name>`: hands the command to the running app and exits,
   // before any settings or log file are touched. 0: delivered; 1: the app
@@ -203,6 +233,13 @@ int main(int argc, char* argv[]) {
   desktop::requestHdrOutput(*services.settings);
 
   QGuiApplication app(argc, argv);
+  // QGuiApplication took the system's locale for the C library; numbers stay
+  // in the C format, which libmpv requires (it does not start otherwise:
+  // "Non-C locale detected"). Qt's own QLocale is not affected.
+  std::setlocale(LC_NUMERIC, "C");
+#if defined(Q_OS_LINUX)
+  leaveWaylandWithoutOpenGl(argv);
+#endif
   QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/jellyfin-desktop-next.png")));
 
   QCommandLineParser parser;
@@ -291,6 +328,13 @@ int main(int argc, char* argv[]) {
     desktop::installLibrary(services, engine);
     desktop::installLegacy(services, legacy, !options.smoke);
     desktop::installSession(services);
+    // A package that cannot play (libmpv missing or refusing to start) fails
+    // the smoke test.
+    if (options.smoke && !services.player->isValid()) {
+      std::fprintf(stderr, "FAILED: mpv did not start\n");
+      desktop::stopLogFile();
+      return 4;
+    }
     desktop::installDownloads(services);
     desktop::installPlayer(services, engine);
     desktop::installIntegrations(services, engine);
