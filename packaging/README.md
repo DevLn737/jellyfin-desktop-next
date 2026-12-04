@@ -47,7 +47,8 @@ output) and refuses other pre-release names; `release_version_check` tests it.
 Betas up to beta.8 were all built as 0.0.1 and are upgraded by any later one.
 
 A release is published only after the AppImage passed its smoke test on every
-distribution (`sign` needs `appimage-smoke`) and the commit's CI, App and
+distribution and the .deb on Ubuntu (`sign` needs `appimage-smoke` and
+`deb-smoke`) and the commit's CI, App and
 Session runs on main succeeded (the `release` job checks them).
 
 To publish, run the Package workflow by hand on main with the tag
@@ -178,6 +179,41 @@ new version by hand once.
    system and is missing, so one run shows them all.
 
 Build dependencies on Ubuntu 24.04 are in [linux/build-deps.txt](linux/build-deps.txt).
+
+## Ubuntu .deb
+
+For Ubuntu 24.04 and newer, built in the AppImage job from the same deployment.
+
+1. [linux/build-deb.sh](linux/build-deb.sh) takes the AppDir that
+   build-appimage.sh made and moves its `bin`, `lib`, `plugins`, `qml` and
+   `translations` to `/opt/jellyfin-desktop-next` (its `qt.conf` and `$ORIGIN`
+   runpaths find them there). It keeps Qt with its ICU and the pinned libmpv,
+   FFmpeg, libplacebo and libass, which Ubuntu does not have in these
+   versions; every other library in the AppDir came from an Ubuntu package of
+   the build system, so it is dropped and the package depends on it instead
+   (`dpkg-shlibdeps` over every executable, library, Qt plugin and QML
+   module). Two libraries of the build system stay in all the same, libunibreak
+   and dav1d: only the pinned libmpv stack uses them and Ubuntu renames their
+   packages between releases (`libunibreak5` in 24.04, `libunibreak7` in
+   26.10); their Debian copyright files go with them. A library that is
+   neither kept nor in an Ubuntu package stops the build. Building on 24.04, the oldest supported release, keeps the minimum
+   versions satisfiable on every newer one.
+2. `/usr/bin/jellyfin-desktop-next` starts it (`/usr/bin/jellyfin-desktop`
+   belongs to the 2.x client, which can be installed alongside); the desktop
+   entry, icons and AppStream metadata go to `/usr/share`, the licences of the
+   bundled libraries to `/usr/share/doc/jellyfin-desktop-next`.
+3. The version is the release's with `~` before the pre-release
+   (`0.0.1~beta.22`, so the release sorts above its betas); the `sign` job
+   renames the file to `jellyfin-desktop-next-<version>-amd64.deb` for the
+   release, as GitHub asset names cannot hold `~`.
+4. [linux/smoke-deb.sh](linux/smoke-deb.sh) installs it with apt (and its
+   recommended packages) in clean `ubuntu:24.04` and `ubuntu:rolling`
+   containers, checks that every library resolves, runs the smoke test on X11
+   (Xvfb) and on Wayland (a headless Weston, no `QT_QPA_PLATFORM`, Russian
+   locale), and removes it, checking nothing is left.
+
+The client does not update a .deb itself (`AppImageUpdater` works only inside
+an AppImage): its update check links to the release page.
 
 ## Not covered by CI
 

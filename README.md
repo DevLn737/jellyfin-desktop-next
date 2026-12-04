@@ -36,11 +36,13 @@ Get the newest build from the **[Releases page](https://github.com/DevLn737/jell
 | System | File | How to install |
 | --- | --- | --- |
 | Windows 10 (1903) or newer, 64-bit | `jellyfin-desktop-next-<version>-x64.msi` | Run it. It installs for your user, without administrator rights. The installer is not code-signed, so SmartScreen warns on first run: **More info → Run anyway**. |
+| Ubuntu 24.04 or newer (and its flavours: Kubuntu, Xubuntu, Linux Mint 22, Pop!_OS 24.04) | `jellyfin-desktop-next-<version>-amd64.deb` | `sudo apt install ./jellyfin-desktop-next-<version>-amd64.deb`, then start it from the applications menu. |
 | Linux (glibc 2.39+: Ubuntu 24.04, Fedora 40, Debian 13, Arch and newer) | `jellyfin-desktop-next-x86_64.AppImage` | `chmod +x jellyfin-desktop-next-x86_64.AppImage`, then run it. |
 
 After that the app updates itself. It checks for new releases, checks the
 download's signature against the release key built into the app, and offers
-**Restart and update** once nothing is playing.
+**Restart and update** once nothing is playing. The `.deb` is updated by
+installing the newer `.deb` the same way; the app tells you when one is out.
 
 The client is tested against Jellyfin server 12.2. Changing the speed for the
 whole room needs the server fork listed under [Related repositories](#related-repositories).
@@ -193,6 +195,13 @@ they are built.
   Arch and newer. It carries Qt and the same libmpv build (mpv commit, FFmpeg)
   as Windows; graphics drivers, VA-API, PipeWire/PulseAudio and GnuTLS come
   from the system. Make it executable and run it. Flatpak comes later.
+- **Ubuntu:** `jellyfin-desktop-next-<version>-amd64.deb`, for Ubuntu 24.04
+  and newer. It carries Qt and the same libmpv build as the AppImage in
+  `/opt/jellyfin-desktop-next`; everything else comes from Ubuntu's packages,
+  which apt installs with it. It adds the `jellyfin-desktop-next` command and
+  an entry in the applications menu, and runs on Wayland and X11. Remove it
+  with `sudo apt remove jellyfin-desktop-next` (settings stay in your home
+  folder).
 
 **Updates.** Both builds check for a newer release (Settings, Integrations)
 and update themselves. The client downloads the release file and its
@@ -202,6 +211,8 @@ you are not in a SyncPlay group; if the download or the check fails, the toast
 links to the release page instead.
 
 - **Linux:** the AppImage is replaced in place (the folder must be writable).
+  The `.deb` does not replace itself: the toast links to the release page,
+  and the new `.deb` is installed with apt.
   The old file is kept until the new version confirms its start; if it exits
   or hangs within 60 seconds, the old file is put back and started, and it
   reports that the new version did not start.
@@ -224,10 +235,14 @@ links to the release page instead.
 - **Windows.** Скачайте `.msi` и запустите. Права администратора не нужны.
   При первом запуске SmartScreen предупредит: нажмите «Подробнее» →
   «Выполнить в любом случае».
-- **Linux.** Скачайте `.AppImage`, сделайте его исполняемым (`chmod +x`) и
-  запустите.
+- **Ubuntu 24.04 и новее.** Скачайте `.deb` и установите командой
+  `sudo apt install ./jellyfin-desktop-next-<версия>-amd64.deb`. Приложение
+  появится в меню. Новую версию ставят так же, приложение подскажет, когда она
+  выйдет.
+- **Другой Linux.** Скачайте `.AppImage`, сделайте его исполняемым
+  (`chmod +x`) и запустите.
 
-Дальше приложение обновляется само.
+Дальше приложение (MSI и AppImage) обновляется само.
 
 **Что умеет.**
 
