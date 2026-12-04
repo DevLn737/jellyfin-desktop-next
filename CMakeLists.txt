@@ -34,6 +34,14 @@ target_include_directories(nlohmann_json SYSTEM INTERFACE ${PROJECT_SOURCE_DIR}/
 
 include(cmake/JfdModules.cmake)
 
+# Qt's OpenGL dependency is CMake's OpenGL::GL, which with GLVND means
+# libOpenGL.so.0 and libGLX.so.0 in every executable linking Qt6::OpenGL. A
+# desktop Ubuntu does not install libopengl0, so the AppImage did not start
+# there; libGL.so.1 (which Qt Gui needs anyway) is on every desktop.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  set(OpenGL_GL_PREFERENCE LEGACY)
+endif()
+
 add_subdirectory(src/core)
 add_subdirectory(src/syncplay)
 add_subdirectory(src/diagnostics)

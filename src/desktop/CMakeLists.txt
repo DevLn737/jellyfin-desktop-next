@@ -60,13 +60,6 @@ target_link_libraries(jellyfin-desktop PRIVATE
   jfd_ui_player jfd_ui_playerplugin
   jfd_ui_music jfd_ui_musicplugin)
 jfd_add_translations(jellyfin-desktop PLURALS)
-# Qt6::OpenGL brings the GLVND libraries libOpenGL.so.0 and libGLX.so.0 along;
-# the executable calls none of them (Qt resolves GL itself), and a desktop
-# Ubuntu does not install libopengl0, so the AppImage did not start there.
-# Only the libraries the executable really uses are recorded.
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  target_link_options(jellyfin-desktop PRIVATE "LINKER:--as-needed")
-endif()
 
 # Qt's own strings (network errors, standard buttons) in the interface
 # language: Qt's .qm files are embedded next to ours as :/i18n/qtbase_ru.qm
