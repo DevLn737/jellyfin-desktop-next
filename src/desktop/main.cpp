@@ -2,6 +2,7 @@
 
 #include <jfd/account/Account.h>
 #include "IntegrationServices.h"
+#include <MpvPlayer.h>
 #include "LegacyInstall.h"
 #include "Logging.h"
 #include "FlowCheck.h"
