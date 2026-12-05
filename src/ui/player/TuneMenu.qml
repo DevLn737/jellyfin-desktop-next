@@ -8,7 +8,7 @@ import Jfd.Ui.Controls
 import Jfd.Ui.Player
 
 // The player's settings: a list of rows with their values (quality, speed,
-// the subtitles' look and delay, the audio delay), the automatic skip of
+// the subtitles' size, position and delay, the audio delay), the automatic skip of
 // intros and credits, and the statistics. A row with a value opens its
 // choices in place, under a header that goes back. Only what the player
 // can change now is listed.
@@ -56,7 +56,7 @@ Rectangle {
     function pageTitle() {
         return section === "quality" ? qsTr("Quality")
             : section === "speed" ? qsTr("Speed")
-            : section === "subtitles" ? qsTr("Subtitles: look and delay")
+            : section === "subtitles" ? qsTr("Subtitles")
             : section === "audio" ? qsTr("Audio delay")
             : qsTr("Player settings")
     }
@@ -163,20 +163,20 @@ Rectangle {
 
                 SettingRow {
                     objectName: "tuneQuality"
-                    text: PlayerSession.playMethod === "Transcode" ? qsTr("Quality (converted by the server)") : qsTr("Quality")
+                    text: qsTr("Quality")
                     value: menu.qualityText(PlayerSession.maxBitrate)
                     onClicked: menu.show("quality", visualFocus)
                 }
                 SettingRow {
                     objectName: "tuneSpeed"
                     visible: menu.speedAvailable
-                    text: PlayerSession.inGroup ? qsTr("Speed (for everyone)") : qsTr("Speed")
+                    text: qsTr("Speed")
                     value: PlayerSession.baseRate + "×"
                     onClicked: menu.show("speed", visualFocus)
                 }
                 SettingRow {
                     objectName: "tuneSubtitles"
-                    text: qsTr("Subtitles: look and delay")
+                    text: qsTr("Subtitles")
                     value: menu.sizeText(PlayerSession.subtitleSize)
                     onClicked: menu.show("subtitles", visualFocus)
                 }
@@ -188,7 +188,7 @@ Rectangle {
                 }
                 SettingRow {
                     objectName: "tuneAutoSkip"
-                    text: qsTr("Skip intros and credits")
+                    text: qsTr("Skip intros")
                     toggle: true
                     checked: PlayerSession.autoSkip
                     onClicked: PlayerSession.autoSkip = !PlayerSession.autoSkip
@@ -198,7 +198,7 @@ Rectangle {
                     // The mouse has the video's right-click menu and the
                     // keyboard I; a gamepad or TV mode has only this row.
                     visible: Theme.focusDriven
-                    text: menu.statsShown ? qsTr("Hide stats for nerds") : qsTr("Stats for nerds")
+                    text: menu.statsShown ? qsTr("Hide stats") : qsTr("Stats")
                     value: "I"
                     chevron: false
                     onClicked: menu.statsToggled()
@@ -221,6 +221,13 @@ Rectangle {
                         onClicked: PlayerSession.maxBitrate = modelData
                     }
                 }
+                Hint {
+                    visible: PlayerSession.playMethod === "Transcode"
+                    text: qsTr("The server converts this video.")
+                    leftPadding: Theme.spacing
+                    rightPadding: Theme.spacing
+                    topPadding: Theme.spacingSmall
+                }
             }
 
             // Speed.
@@ -238,6 +245,13 @@ Rectangle {
                         selected: Math.abs(PlayerSession.baseRate - modelData) < 0.001
                         onClicked: PlayerSession.setRate(modelData)
                     }
+                }
+                Hint {
+                    visible: PlayerSession.inGroup
+                    text: qsTr("Changes the speed for everyone in the room.")
+                    leftPadding: Theme.spacing
+                    rightPadding: Theme.spacing
+                    topPadding: Theme.spacingSmall
                 }
             }
 
@@ -286,12 +300,8 @@ Rectangle {
                     value: PlayerSession.subtitleDelay
                     onAdjusted: (value) => PlayerSession.subtitleDelay = value
                 }
-                Text {
-                    width: parent.width
+                Hint {
                     text: qsTr("Size and position apply to plain subtitles (SRT, VTT); more in Settings.")
-                    color: Overlay.textSecondary
-                    font.pixelSize: Theme.fontSizeSmall
-                    wrapMode: Text.Wrap
                 }
             }
 
@@ -386,6 +396,14 @@ Rectangle {
         color: Overlay.textSecondary
         font.pixelSize: Theme.fontSizeSmall
         font.weight: Theme.fontWeightBold
+    }
+
+    // A short note under a page.
+    component Hint: Text {
+        width: parent.width
+        color: Overlay.textSecondary
+        font.pixelSize: Theme.fontSizeSmall
+        wrapMode: Text.Wrap
     }
 
     component DelayRow: Row {

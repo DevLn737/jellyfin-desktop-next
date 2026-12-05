@@ -6,7 +6,7 @@ import Jfd.Ui.Controls
 
 // Audio and subtitles in one panel: the audio tracks beside the subtitles
 // (with "Off"), each with its codec on the right and a check on the one
-// playing, and at the bottom the subtitles' look and delay (the player
+// playing, and at the bottom the subtitle settings (the player
 // settings). `tracks` lists are PlayerSession track entries. `focusSubtitles`
 // puts the focus on the subtitles part first (opened as Subtitles).
 Rectangle {
@@ -131,7 +131,7 @@ Rectangle {
         ListItem {
             objectName: "subtitleTune"
             width: footer.width
-            text: qsTr("Subtitle size, position and delay")
+            text: qsTr("Subtitle settings")
             trailingText: "›"
             onClicked: menu.tuneRequested()
         }

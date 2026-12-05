@@ -101,6 +101,14 @@
         <translation>В комнате пауза — кнопкой воспроизведения или пробелом</translation>
     </message>
     <message>
+        <source>Hide stats</source>
+        <translation>Скрыть статистику</translation>
+    </message>
+    <message>
+        <source>Stats</source>
+        <translation>Статистика</translation>
+    </message>
+    <message>
         <source>Playback failed: %1</source>
         <translation>Не удалось воспроизвести: %1</translation>
     </message>
@@ -203,14 +211,6 @@
     <message>
         <source>Commercial</source>
         <translation>Реклама</translation>
-    </message>
-    <message>
-        <source>Hide stats for nerds</source>
-        <translation>Скрыть статистику для сисадминов</translation>
-    </message>
-    <message>
-        <source>Stats for nerds</source>
-        <translation>Статистика для сисадминов</translation>
     </message>
     <message>
         <source>Loading subtitles from the server…</source>
@@ -498,8 +498,8 @@
         <translation>Субтитры</translation>
     </message>
     <message>
-        <source>Subtitle size, position and delay</source>
-        <translation>Размер, положение и задержка субтитров</translation>
+        <source>Subtitle settings</source>
+        <translation>Настройки субтитров</translation>
     </message>
 </context>
 <context>
@@ -509,36 +509,12 @@
         <translation>с</translation>
     </message>
     <message>
-        <source>Subtitles: look and delay</source>
-        <translation>Субтитры: вид и задержка</translation>
-    </message>
-    <message>
         <source>Player settings</source>
         <translation>Настройки плеера</translation>
     </message>
     <message>
         <source>Back</source>
         <translation>Назад</translation>
-    </message>
-    <message>
-        <source>Quality (converted by the server)</source>
-        <translation>Качество (сервер перекодирует)</translation>
-    </message>
-    <message>
-        <source>Speed (for everyone)</source>
-        <translation>Скорость (для всех)</translation>
-    </message>
-    <message>
-        <source>Skip intros and credits</source>
-        <translation>Пропускать заставки и титры</translation>
-    </message>
-    <message>
-        <source>Hide stats for nerds</source>
-        <translation>Скрыть статистику для сисадминов</translation>
-    </message>
-    <message>
-        <source>Stats for nerds</source>
-        <translation>Статистика для сисадминов</translation>
     </message>
     <message>
         <source>Size</source>
@@ -613,8 +589,32 @@
         <translation>%1 Мбит/с</translation>
     </message>
     <message>
+        <source>Subtitles</source>
+        <translation>Субтитры</translation>
+    </message>
+    <message>
         <source>Audio delay</source>
         <translation>Задержка звука</translation>
+    </message>
+    <message>
+        <source>Skip intros</source>
+        <translation>Пропуск заставок</translation>
+    </message>
+    <message>
+        <source>Hide stats</source>
+        <translation>Скрыть статистику</translation>
+    </message>
+    <message>
+        <source>Stats</source>
+        <translation>Статистика</translation>
+    </message>
+    <message>
+        <source>The server converts this video.</source>
+        <translation>Сервер перекодирует это видео.</translation>
+    </message>
+    <message>
+        <source>Changes the speed for everyone in the room.</source>
+        <translation>Меняет скорость для всех в комнате.</translation>
     </message>
 </context>
 </TS>
