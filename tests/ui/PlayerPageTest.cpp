@@ -116,6 +116,20 @@ namespace {
       source.defaultAudioStreamIndex = 2;
       source.mediaStreams = {stream(0, "Subtitle", true), stream(1, "Video"), stream(2, "Audio"),
                              stream(3, "Audio"), stream(4, "Subtitle")};
+      // Names as rips give them: a long dub list after a separator, and the
+      // server's display title with the language and codec once more.
+      api::MediaStream& dub = source.mediaStreams[3];
+      dub.title = QStringLiteral("|Студия «Полный дубляж» / Александр Головчанский, Иван Петров, "
+                                 "Мария Сидорова");
+      dub.displayTitle = dub.title + QStringLiteral(" - Rus - AC3 - 5.1");
+      dub.language = QStringLiteral("rus");
+      dub.codec = QStringLiteral("ac3");
+      dub.channels = 6;
+      api::MediaStream& subs = source.mediaStreams[4];
+      subs.title = QStringLiteral("full_old");
+      subs.displayTitle = QStringLiteral("full_old - English - SUBRIP");
+      subs.language = QStringLiteral("eng");
+      subs.codec = QStringLiteral("subrip");
       api::PlaybackStream played;
       played.url = QUrl(QStringLiteral("https://srv/Videos/episode/stream"));
       played.method = method;
@@ -312,6 +326,20 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   CHECK(find(menu, "audioTrack_2") == nullptr);
   CHECK(find(menu, "subtitleTrack_2") != nullptr);
   CHECK(find(menu, "subtitleTune") != nullptr);
+  {
+    // The whole name, without the separator in front, over as many lines as
+    // it needs; language and channels under it, not the codec twice.
+    QQuickItem* dub = find(menu, "audioTrack_1");
+    CHECK(dub->property("text").toString() ==
+          QStringLiteral("Студия «Полный дубляж» / Александр Головчанский, Иван Петров, Мария Сидорова"));
+    CHECK(dub->property("subtitle").toString() == QStringLiteral("Russian · 5.1"));
+    QQuickItem* first = find(menu, "audioTrack_0");
+    CHECK(waitFor([&] { return dub->height() > first->height() + 20; }, 2000));
+    QQuickItem* subs = find(menu, "subtitleTrack_2");
+    CHECK(subs->property("text").toString() == QStringLiteral("full_old"));
+    CHECK(subs->property("subtitle").toString() == QStringLiteral("English"));
+    CHECK(subs->property("trailingText").toString() == QStringLiteral("SUBRIP"));
+  }
   shoot("player-1280-tracks");
 
   // "Size, position and delay" opens the player settings at the subtitles,

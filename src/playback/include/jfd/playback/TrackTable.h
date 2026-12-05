@@ -39,6 +39,11 @@ namespace jfd::playback {
     bool isExternal = false;
     // Subtitles for the deaf and hard of hearing (SDH).
     bool isHearingImpaired = false;
+    // The stream's own name (Title), without the language and codec the
+    // server adds to `title` (DisplayTitle); empty when it has none.
+    QString name;
+    // Audio channels (6 for 5.1), when the server knows them.
+    std::optional<int> channels;
   };
 
   // A track as mpv lists it (track-list): its id, and the stream index in the

@@ -22,15 +22,25 @@ Rectangle {
     signal subtitleChosen(int streamIndex)
     signal tuneRequested()
 
+    // The track's own name on the first line, whole (a long one takes more
+    // lines), and its language, channels and kind under it.
     function label(track) {
         if (track.off) return qsTr("Off")
+        if (track.name.length > 0) return track.name
+        if (track.languageName.length > 0) return track.languageName
+        return qsTr("Track %1").arg(track.index)
+    }
+    function details(track) {
+        if (track.off) return ""
         const parts = []
-        if (track.title.length > 0) parts.push(track.title)
-        else if (track.language.length > 0) parts.push(track.language)
-        else parts.push(qsTr("Track %1").arg(track.index))
+        const name = track.name.toLowerCase()
+        // The name often says so already ("full - Russian").
+        if (track.name.length > 0 && track.languageName.length > 0
+                && name.indexOf(track.languageName.toLowerCase()) < 0)
+            parts.push(track.languageName)
+        if (track.channels.length > 0) parts.push(track.channels)
         if (track.isForced) parts.push(qsTr("forced"))
-        // The server's title often says so already.
-        if (track.isHearingImpaired && !/\bSDH\b/.test(track.title)) parts.push("SDH")
+        if (track.isHearingImpaired && !/\bSDH\b/i.test(track.name)) parts.push("SDH")
         if (track.isExternal) parts.push(qsTr("external"))
         return parts.join(" · ")
     }
@@ -47,9 +57,14 @@ Rectangle {
     // The room the page has for the menu.
     property real availableWidth: 1000
     readonly property bool narrow: availableWidth < 2 * 300 + 3 * Theme.spacing
-    readonly property real columnWidth: narrow ? 340 : 300
+    // Wider columns where the window has room, so long names take fewer lines.
+    readonly property real columnWidth: narrow
+        ? Math.min(380, availableWidth - 2 * Theme.spacing)
+        : Math.min(380, (availableWidth - 3 * Theme.spacing) / 2)
     width: (narrow ? columnWidth : 2 * columnWidth + Theme.spacing) + 2 * Theme.spacing
-    height: Math.min(body.implicitHeight + footer.height + 3 * Theme.spacing, 520)
+    // The height the page has for the menu: long names take more lines.
+    property real availableHeight: 520
+    height: Math.min(body.implicitHeight + footer.height + 3 * Theme.spacing, Math.max(320, availableHeight))
     radius: Theme.radiusLarge
     color: Overlay.surface
     border.color: Overlay.border
@@ -85,6 +100,7 @@ Rectangle {
                         objectName: "audioTrack_" + index
                         width: audioColumn.width
                         text: menu.label(modelData)
+                        subtitle: menu.details(modelData)
                         selected: modelData.index === menu.audioIndex
                         onClicked: menu.audioChosen(modelData.index)
                     }
@@ -111,6 +127,7 @@ Rectangle {
                         objectName: "subtitleTrack_" + index
                         width: subtitleColumn.width
                         text: menu.label(modelData)
+                        subtitle: menu.details(modelData)
                         selected: modelData.index === menu.subtitleIndex
                         onClicked: menu.subtitleChosen(modelData.index)
                     }
@@ -160,6 +177,7 @@ Rectangle {
         trailingText: modelData.off ? "" : (modelData.codec || "").toUpperCase()
         iconSource: selected ? Icons.check : ""
         reserveIcon: true
+        wrapText: true
         highlighted: selected
     }
 }
