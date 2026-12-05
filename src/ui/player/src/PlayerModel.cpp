@@ -15,6 +15,7 @@
 #include <jfd/platform/DisplayModeSwitcher.h>
 
 #include <QDir>
+#include <QLocale>
 #include <QLoggingCategory>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -96,6 +97,36 @@ namespace jfd::ui {
                          failed();
                          Q_EMIT model->failed(message);
                        }, Qt::QueuedConnection);
+    }
+    // The stream's own name as the track menu shows it: rips often begin
+    // or end names with a separator ("|Студия / Актёры").
+    QString trackName(const QString& name) {
+      static const QString separators = QStringLiteral("|/\\-_\u00b7");
+      qsizetype first = 0;
+      qsizetype last = name.size();
+      while (first < last && (name.at(first).isSpace() || separators.contains(name.at(first))))
+        ++first;
+      while (last > first && (name.at(last - 1).isSpace() || separators.contains(name.at(last - 1))))
+        --last;
+      return name.mid(first, last - first);
+    }
+
+    // "rus", "ru" or "ru-RU" as "Russian"; a code Qt does not know as it is,
+    // nothing for an undetermined one.
+    QString languageName(const QString& code) {
+      if (code.isEmpty() || code.compare(QLatin1String("und"), Qt::CaseInsensitive) == 0)
+        return {};
+      const qsizetype dash = code.indexOf(QLatin1Char('-'));
+      const QLocale::Language language =
+          QLocale::codeToLanguage(QStringView(code).left(dash < 0 ? code.size() : dash));
+      return language == QLocale::AnyLanguage ? code : QLocale::languageToString(language);
+    }
+
+    // 6 channels as "5.1", 2 as "2.0".
+    QString channelLayout(const std::optional<int>& channels) {
+      if (!channels || *channels <= 0) return {};
+      if (*channels >= 6) return QStringLiteral("%1.1").arg(*channels - 1);
+      return QStringLiteral("%1.0").arg(*channels);
     }
   } // namespace
 
@@ -1152,7 +1183,10 @@ namespace jfd::ui {
       QVariantMap entry;
       entry.insert(QStringLiteral("index"), track.streamIndex);
       entry.insert(QStringLiteral("title"), track.title);
+      entry.insert(QStringLiteral("name"), trackName(track.name));
       entry.insert(QStringLiteral("language"), track.language);
+      entry.insert(QStringLiteral("languageName"), languageName(track.language));
+      entry.insert(QStringLiteral("channels"), channelLayout(track.channels));
       entry.insert(QStringLiteral("codec"), track.codec);
       entry.insert(QStringLiteral("isDefault"), track.isDefault);
       entry.insert(QStringLiteral("isForced"), track.isForced);
