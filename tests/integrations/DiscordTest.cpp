@@ -1022,3 +1022,46 @@ TEST_CASE("Presence: an item without details waits, and a hidden kind never flas
   CHECK(shown.value(QStringLiteral("details")).toString() == QStringLiteral("Holiday"));
   CHECK_FALSE(shown.contains(QStringLiteral("state")));
 }
+
+TEST_CASE("A computer clock that is off: the timer uses the server's time") {
+  const QString prefix = uniquePrefix();
+  QLocalServer server;
+  REQUIRE(server.listen(prefix + QLatin1Char('0')));
+  DiscordPresence presence({prefix + QLatin1Char('0')});
+  qint64 now = 1800000000;
+  std::optional<qint64> correction;
+  presence.setClock([&] { return now * 1000; });
+  presence.setClockCorrection([&] { return correction; });
+  presence.configure(true, AppId);
+  REQUIRE(waitFor([&] { return server.hasPendingConnections(); }));
+  std::unique_ptr<QLocalSocket> peer(server.nextPendingConnection());
+  CHECK_FALSE(readJson(peer.get()).isEmpty());
+  ready(peer.get());
+  auto next = [&] {
+    const QJsonObject request = readJson(peer.get());
+    acknowledge(peer.get(), request);
+    return request.value(QStringLiteral("args")).toObject().value(QStringLiteral("activity"));
+  };
+  CHECK(next().isNull());
+
+  // Not measured yet: the computer's clock.
+  PresenceInfo info = movie();
+  info.positionMs = 600'000;
+  presence.update(info);
+  CHECK(std::abs(start(next().toObject()) - double(now - 600)) <= 10);
+
+  // The computer runs two hours ahead of the server: the start moves back
+  // by two hours, so Discord does not see a start in the future (00:00).
+  correction = -2 * 3600 * 1000;
+  info.title = QStringLiteral("Another movie");
+  info.itemId = QStringLiteral("another");
+  presence.update(info);
+  CHECK(std::abs(start(next().toObject()) - double(now - 2 * 3600 - 600)) <= 10);
+
+  // A few seconds apart is noise: the computer's clock is used.
+  correction = 4000;
+  info.title = QStringLiteral("A third movie");
+  info.itemId = QStringLiteral("third");
+  presence.update(info);
+  CHECK(std::abs(start(next().toObject()) - double(now - 600)) <= 10);
+}
