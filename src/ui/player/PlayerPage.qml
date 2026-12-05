@@ -561,7 +561,7 @@ RoutePage {
             id: contextMenu
             objectName: "videoContextMenu"
             anchorItem: contextAnchor
-            entries: [page.statsShown ? qsTr("Hide stats for nerds") : qsTr("Stats for nerds")]
+            entries: [page.statsShown ? qsTr("Hide stats") : qsTr("Stats")]
             onActivated: page.statsShown = !page.statsShown
         }
     }

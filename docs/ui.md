@@ -369,9 +369,10 @@ intro/credits sits above the bar on the right.
 
 - **TracksMenu**: audio and subtitles side by side (one column in a narrow
   window), and a row that opens the settings at the subtitles.
-- **TuneMenu** (gear): rows with their values (quality, speed, subtitles' look
-  and delay, audio delay), the automatic skip switch and Stats for nerds. A
-  row opens its choices in place under a header with Back. Subtitle size and
+- **TuneMenu** (gear): short rows with their values (Quality, Speed,
+  Subtitles, Audio delay), the Skip intros switch and Stats. A row opens its
+  choices in place under a header with Back; a note under Speed says it
+  changes the room's speed, one under Quality that the server converts. Subtitle size and
   position are `PlayerSession.subtitleSize` / `subtitlePlacement`, the same
   values as the `subtitles/size` and `subtitles/placement` settings (the
   application keeps them in step).
