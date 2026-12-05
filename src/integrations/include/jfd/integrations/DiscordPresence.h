@@ -75,10 +75,20 @@ namespace jfd::integrations {
 
     // Milliseconds since the epoch; replaced in tests.
     void setClock(std::function<qint64()> nowMs) { m_now = std::move(nowMs); }
+    // The true time minus this computer's clock, in milliseconds, when
+    // known (the server's clock, measured in a room). Discord compares the
+    // timer's start with the viewer's clock, so a computer clock that is
+    // off by an hour shows 00:00 or a wrong time to everybody.
+    void setClockCorrection(std::function<std::optional<qint64>()> offsetMs) {
+      m_clockCorrection = std::move(offsetMs);
+    }
+    // Smaller differences are measurement noise, not a wrong clock.
+    static constexpr qint64 ClockCorrectionMinimumMs = 30'000;
 
   private:
     void publish();
     void clear();
+    qint64 clockCorrection();
 
     DiscordIpc m_ipc;
     QTimer m_refresh;
@@ -93,6 +103,8 @@ namespace jfd::integrations {
     qint64 m_pausedSince = 0;  // Milliseconds since the epoch; 0 while it plays.
     qint64 m_unknownSince = 0; // Since when the item plays without details; 0 when known.
     std::function<qint64()> m_now = [] { return QDateTime::currentMSecsSinceEpoch(); };
+    std::function<std::optional<qint64>()> m_clockCorrection;
+    qint64 m_loggedCorrection = 0;
   };
 
 } // namespace jfd::integrations

@@ -1,6 +1,7 @@
 #include <jfd/integrations/DiscordPresence.h>
 
 #include <QCoreApplication>
+#include <QLoggingCategory>
 
 #include <cmath>
 #include <cstdlib>
@@ -8,6 +9,8 @@
 namespace jfd::integrations {
 
   namespace {
+    Q_LOGGING_CATEGORY(lcPresence, "jfd.integrations.discord")
+
     // A position this far from the expected one is a seek.
     constexpr qint64 SeekThresholdMs = 1500;
 
@@ -146,6 +149,16 @@ namespace jfd::integrations {
     publish();
   }
 
+  qint64 DiscordPresence::clockCorrection() {
+    const std::optional<qint64> offset = m_clockCorrection ? m_clockCorrection() : std::nullopt;
+    const qint64 applied = offset && std::abs(*offset) >= ClockCorrectionMinimumMs ? *offset : 0;
+    if (applied != 0 && std::abs(applied - m_loggedCorrection) >= ClockCorrectionMinimumMs)
+      qCInfo(lcPresence) << "This computer's clock is off by" << applied / 1000
+                         << "s from the server's; the Discord timer uses the server's time";
+    m_loggedCorrection = applied;
+    return applied;
+  }
+
   void DiscordPresence::publish() {
     if (!m_info) {
       m_ipc.setActivity({});
@@ -160,7 +173,7 @@ namespace jfd::integrations {
       now.externalPoster = QUrl();
     }
     const qint64 nowMs = m_now();
-    m_start = presenceStart(m_start, now.positionMs, now.playing, nowMs, rate);
+    m_start = presenceStart(m_start, now.positionMs, now.playing, nowMs + clockCorrection(), rate);
     const bool paused = !now.playing && !now.buffering;
     if (!paused)
       m_pausedSince = 0;
