@@ -1,5 +1,6 @@
 # mpv playback, its core::MediaBackend adapter and the Qt Quick video items.
 qt_add_library(jfd_media_backend STATIC
+  ChapterFrames.cpp ChapterFrames.h
   MpvHandle.h
   MpvMediaBackend.cpp MpvMediaBackend.h
   MpvPlayer.cpp MpvPlayer.h

@@ -34,6 +34,7 @@ namespace jfd::api {
   class JellyfinClient;
 }
 namespace jfd::media {
+  class ChapterFrames;
   class MpvPlayer;
 }
 namespace jfd::session {
@@ -138,6 +139,9 @@ namespace jfd::ui {
     // empty when it has none or one only. imageSource is the server's
     // chapter picture (image://jfd/...), empty when it has none.
     Q_PROPERTY(QVariantList chapters READ chapters NOTIFY chaptersChanged)
+    // Pictures for those chapters made from the video itself (file URLs, ""
+    // where there is none yet), by chapter index; see requestChapterFrames.
+    Q_PROPERTY(QVariantList chapterFrames READ chapterFrames NOTIFY chapterFramesChanged)
 
   public:
     // `sink` takes the playback reports (the app's sends them through the
@@ -204,6 +208,15 @@ namespace jfd::ui {
     QString segment() const;
     QVariantList segments() const;
     QVariantList chapters() const;
+    QVariantList chapterFrames() const { return m_chapterFrameFiles; }
+    // When the chapters are shown: for a file whose server has neither
+    // chapter images nor trickplay, takes a frame of each chapter from the
+    // file (its original on the server, read in a few small pieces, or the
+    // downloaded copy) and keeps them on disk. Does nothing when it is off.
+    Q_INVOKABLE void requestChapterFrames();
+    // Who takes the frames (the app's; none in tests: never), and the setting.
+    void setChapterFrames(media::ChapterFrames* frames);
+    void setChapterFramesFromVideo(bool on) { m_chapterFramesOn = on; }
     // The name of the chapter playing at `seconds`, or "".
     Q_INVOKABLE QString chapterAt(double seconds) const;
     bool autoSkip() const { return m_skipper.autoSkip(); }
@@ -328,6 +341,7 @@ namespace jfd::ui {
     void leftPip();
     void trickplayChanged();
     void chaptersChanged();
+    void chapterFramesChanged();
     void liveInfoChanged();
     // A play request could not be resolved, or the renderer failed.
     void failed(const QString& message);
@@ -431,6 +445,12 @@ namespace jfd::ui {
     QHash<QString, QList<api::TrickplayInfo>> m_trickplay;
     QList<api::ItemChapter> m_chapters;
     std::optional<api::TrickplayInfo> m_trickplayInfo;
+    QPointer<media::ChapterFrames> m_chapterFrames;
+    bool m_chapterFramesOn = true;
+    // The file the frames are for, and the frames by chapter index.
+    QString m_chapterFramesKey;
+    QVariantList m_chapterFrameFiles;
+    void clearChapterFrames();
     bool m_videoReady = false;
     bool m_pip = false;
     bool m_videoSuspended = false;

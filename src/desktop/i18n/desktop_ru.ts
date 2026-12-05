@@ -604,6 +604,14 @@
         <translation>Кроме комнат</translation>
     </message>
     <message>
+        <source>Chapter pictures from the video</source>
+        <translation>Картинки глав из кадров видео</translation>
+    </message>
+    <message>
+        <source>When the server has no pictures for the chapters, the app takes a frame of each chapter from the video when you open the chapters, and keeps them. Reads a few megabytes per chapter.</source>
+        <translation>Если на сервере нет картинок для глав, приложение берёт кадр каждой главы из самого видео, когда вы открываете главы, и сохраняет их. Читает несколько мегабайт на главу.</translation>
+    </message>
+    <message>
         <source>Always</source>
         <translation>Всегда</translation>
     </message>

@@ -910,10 +910,13 @@ RoutePage {
         width: Math.min(page.width - 2 * (Theme.spacing + page.safeX), item ? item.implicitWidth : 0)
         anchors.bottomMargin: bottomBar.height + Theme.spacingSmall
         active: page.openMenu === "chapters"
+        // Chapters without pictures get frames from the video, once.
+        onLoaded: page.player.requestChapterFrames()
         sourceComponent: ChaptersStrip {
             chapters: page.player.chapters
             position: page.player.position
             frameAt: page.player.hasTrickplay ? (seconds) => page.player.trickplayFrame(seconds) : null
+            grabbed: page.player.chapterFrames
             onChosen: (start) => {
                 page.player.seek(start)
                 page.openMenu = ""
