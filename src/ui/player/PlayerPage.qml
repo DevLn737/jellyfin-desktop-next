@@ -936,6 +936,7 @@ RoutePage {
         id: trackMenu
         TracksMenu {
             availableWidth: page.width - 2 * (Theme.spacing + page.safeX)
+            availableHeight: Math.min(680, page.height - menuLoader.anchors.bottomMargin - topBar.height)
             audioTracks: page.player.audioTracks
             subtitleTracks: page.player.subtitleTracks
             audioIndex: page.player.audioIndex
