@@ -9,9 +9,11 @@
 #include <jfd/integrations/NowPlayingItem.h>
 #include <jfd/integrations/ReleaseSignature.h>
 #include <jfd/session/GroupModel.h>
+#include <jfd/session/SessionRuntime.h>
 #include <jfd/ui/Navigator.h>
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QStandardPaths>
 #include <QLoggingCategory>
@@ -192,6 +194,16 @@ namespace jfd::desktop {
     integrations.bridge->addControls(integrations.mediaControls.get());
     integrations.bridge->setSleepInhibitor(integrations.sleepInhibitor.get());
     integrations.bridge->setPresence(&integrations.presence);
+    // Server minus system clock from SyncPlay's TimeSync measurement: a
+    // computer clock that is off would show Discord's timer at 00:00.
+    integrations.presence.setClockCorrection([&services]() -> std::optional<qint64> {
+      if (!services.session) return std::nullopt;
+      const auto offset = services.session->group().clockOffset();
+      if (!offset) return std::nullopt;
+      constexpr qint64 TicksPerMs = 10'000;
+      const qint64 serverNowMs = offset->toServer(services.session->clock().now()).sinceOrigin().count() / TicksPerMs;
+      return serverNowMs - QDateTime::currentMSecsSinceEpoch();
+    });
 
     settings::Settings& settings = *services.settings;
     integrations.presence.setShowPoster(settings.value(integrations::keys::DiscordPoster).toBool());
