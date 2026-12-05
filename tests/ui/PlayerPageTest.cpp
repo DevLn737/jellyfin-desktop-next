@@ -1252,7 +1252,7 @@ TEST_CASE("Right-click on the video shows the statistics; I hides them; a transc
   QTest::mouseMove(&f.window, middle);
   QTest::mouseClick(&f.window, Qt::RightButton, Qt::NoModifier, middle);
   REQUIRE(waitFor([&] { return menu->property("visible").toBool(); }, 2000));
-  CHECK(menu->property("entries").toStringList() == QStringList{QStringLiteral("Stats for nerds")});
+  CHECK(menu->property("entries").toStringList() == QStringList{QStringLiteral("Stats")});
   QMetaObject::invokeMethod(menu, "close");
   QMetaObject::invokeMethod(menu, "activated", Q_ARG(int, 0));
   REQUIRE(waitFor([&] { return f.page->property("statsShown").toBool() && find(f.page, "statsGrid") != nullptr; }, 2000));
@@ -1289,7 +1289,7 @@ TEST_CASE("Right-click on the video shows the statistics; I hides them; a transc
   CHECK(find(f.page, "statsGrid") == nullptr);
   press(Qt::Key_I);
   CHECK(f.page->property("statsShown").toBool());
-  CHECK(menu->property("entries").toStringList() == QStringList{QStringLiteral("Hide stats for nerds")});
+  CHECK(menu->property("entries").toStringList() == QStringList{QStringLiteral("Hide stats")});
 }
 
 TEST_CASE("The player settings show the focus frame only after keys, not after the mouse") {
@@ -1323,6 +1323,11 @@ TEST_CASE("The player settings show the focus frame only after keys, not after t
   QQuickItem* tune = nullptr;
   REQUIRE(waitFor([&] { return (tune = find(f.page, "tuneMenu")) != nullptr; }, 2000));
   CHECK(framed(tune).isEmpty());
+  // JFD_UI_SCREENSHOTS=<dir> keeps a picture of the menu for review.
+  if (const QString dir = qEnvironmentVariable("JFD_UI_SCREENSHOTS"); !dir.isEmpty()) {
+    QTest::qWait(300);
+    f.window.grabWindow().save(dir + QStringLiteral("/player-tune.png"));
+  }
   // Discord's switch lives in the main settings; the statistics, with a
   // mouse, in the video's right-click menu (and I).
   CHECK(find(tune, "tuneDiscordHidden") == nullptr);
