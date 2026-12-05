@@ -18,6 +18,7 @@
 #include <jfd/ui/PlayerModel.h>
 #include <jfd/ui/PlayerSession.h>
 
+#include <ChapterFrames.h>
 #include <MpvPlayer.h>
 
 #include <QCoreApplication>
@@ -44,6 +45,7 @@ namespace jfd::desktop {
     const QString ShowClockKey = QStringLiteral("playback/showClock");
     const QString SeekStepKey = QStringLiteral("playback/seekStep");
     const QString ClickToPauseKey = QStringLiteral("playback/clickToPause");
+    const QString ChapterFramesKey = QStringLiteral("playback/chapterFramesFromVideo");
     const QString HwdecKey = QStringLiteral("playback/hardwareDecoding");
     const QString RefreshRateSwitchKey = QStringLiteral("playback/refreshRateSwitch");
     const QString RefreshRateSettleKey = QStringLiteral("playback/refreshRateSettleMs");
@@ -477,6 +479,17 @@ namespace jfd::desktop {
     };
     section.settings.append(clickToPause);
 
+    settings::SettingDescriptor chapterFrames;
+    chapterFrames.key = QStringLiteral("chapterFramesFromVideo");
+    chapterFrames.type = settings::SettingType::Bool;
+    chapterFrames.defaultValue = true;
+    chapterFrames.label = QT_TRANSLATE_NOOP("PlayerSettings", "Chapter pictures from the video");
+    chapterFrames.description = QT_TRANSLATE_NOOP(
+        "PlayerSettings",
+        "When the server has no pictures for the chapters, the app takes a frame of each chapter from the video "
+        "when you open the chapters, and keeps them. Reads a few megabytes per chapter.");
+    section.settings.append(chapterFrames);
+
     settings::SettingDescriptor volume;
     volume.key = QStringLiteral("defaultVolume");
     volume.type = settings::SettingType::Int;
@@ -692,6 +705,13 @@ namespace jfd::desktop {
     model.setShowClock(settings.value(ShowClockKey).toBool());
     model.setSeekStep(settings.value(SeekStepKey).toInt());
     model.setClickToPause(settings.value(ClickToPauseKey).toString());
+    {
+      auto* frames = new media::ChapterFrames(
+          QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/chapter-frames"), &model);
+      frames->prune();
+      model.setChapterFrames(frames);
+      model.setChapterFramesFromVideo(settings.value(ChapterFramesKey).toBool());
+    }
     model.setVolume(settings.value(VolumeKey).toInt());
     media::MpvPlayer* player = services.player.get();
     if (player != nullptr) {
@@ -736,6 +756,7 @@ namespace jfd::desktop {
                        else if (key == ShowClockKey) model.setShowClock(value.toBool());
                        else if (key == SeekStepKey) model.setSeekStep(value.toInt());
                        else if (key == ClickToPauseKey) model.setClickToPause(value.toString());
+                       else if (key == ChapterFramesKey) model.setChapterFramesFromVideo(value.toBool());
                        else if (key == RefreshRateSwitchKey) model.setRefreshRateSwitch(value.toBool());
                        else if (player == nullptr) return;
                        else if (key == HwdecKey) player->setStringProperty("hwdec", value.toString().toUtf8());

@@ -6,6 +6,7 @@
 #include <jfd/library/ItemListModel.h>
 #include <jfd/ui/LibraryImageProvider.h>
 
+#include <ChapterFrames.h>
 #include <MpvPlayer.h>
 #include <MpvVideoItem.h>
 #ifdef JFD_HAVE_D3D11_VIDEO
@@ -491,6 +492,67 @@ namespace jfd::ui {
     return out;
   }
 
+  void PlayerModel::setChapterFrames(media::ChapterFrames* frames) {
+    if (m_chapterFrames) disconnect(m_chapterFrames, nullptr, this, nullptr);
+    m_chapterFrames = frames;
+    if (!frames) return;
+    connect(frames, &media::ChapterFrames::frameReady, this,
+            [this](const QString& key, int index, const QString& file) {
+              if (key != m_chapterFramesKey || index < 0 || index >= m_chapterFrameFiles.size()) return;
+              m_chapterFrameFiles[index] = QUrl::fromLocalFile(file).toString();
+              Q_EMIT chapterFramesChanged();
+            });
+    connect(frames, &media::ChapterFrames::failed, this, [](const QString&, const QString& error) {
+      qCInfo(lcPlayer) << "no chapter frames from the video:" << error;
+    });
+  }
+
+  void PlayerModel::clearChapterFrames() {
+    if (m_chapterFrames && !m_chapterFramesKey.isEmpty()) m_chapterFrames->cancel();
+    m_chapterFramesKey.clear();
+    if (m_chapterFrameFiles.isEmpty()) return;
+    m_chapterFrameFiles.clear();
+    Q_EMIT chapterFramesChanged();
+  }
+
+  void PlayerModel::requestChapterFrames() {
+    // The server's pictures come first, then its trickplay thumbnails.
+    if (!m_chapterFrames || !m_chapterFramesOn || !m_current || m_trickplayInfo || m_chapters.size() < 2) return;
+    if (m_current->request.itemId != m_trickplayItem || m_current->stream.isLive) return;
+    const bool local = m_current->stream.url.isLocalFile();
+    // Whatever plays (a transcode too), the frames come from the original:
+    // the server sends it as is, no transcoding for them.
+    const QString source =
+        local ? m_current->stream.url.toLocalFile()
+              : api::staticStreamUrl(m_client.streamContext(), m_current->request.itemId, m_current->source)
+                    .toString(QUrl::FullyEncoded);
+    // No source to read (a remote one that needs headers): what is cached.
+    const QString key = m_current->request.itemId + QLatin1Char('/') + m_current->source.id;
+    if (key != m_chapterFramesKey) {
+      clearChapterFrames();
+      m_chapterFramesKey = key;
+      for (qsizetype i = 0; i < m_chapters.size(); ++i)
+        m_chapterFrameFiles.append(QString());
+      Q_EMIT chapterFramesChanged();
+    }
+    // From the chapter playing on, then the ones before it.
+    const double now = position();
+    qsizetype current = 0;
+    for (qsizetype i = 0; i < m_chapters.size(); ++i)
+      if (double(m_chapters[i].startTicks) / TicksPerSecond <= now) current = i;
+    QList<media::ChapterFrames::Chapter> wanted;
+    for (qsizetype n = 0; n < m_chapters.size(); ++n) {
+      const qsizetype i = (current + n) % m_chapters.size();
+      if (!m_chapters[i].imageTag.isEmpty()) continue;
+      media::ChapterFrames::Chapter chapter;
+      chapter.index = int(i);
+      chapter.start = double(m_chapters[i].startTicks) / TicksPerSecond;
+      chapter.end = i + 1 < m_chapters.size() ? double(m_chapters[i + 1].startTicks) / TicksPerSecond : duration();
+      wanted.append(chapter);
+    }
+    m_chapterFrames->request(key, source, wanted);
+  }
+
   QString PlayerModel::chapterAt(double seconds) const {
     if (m_chapters.size() < 2) return {};
     QString name;
@@ -853,6 +915,7 @@ namespace jfd::ui {
     if (itemId == m_trickplayItem) return;
     m_trickplayItem = itemId;
     m_trickplay.clear();
+    clearChapterFrames();
     if (!m_chapters.isEmpty()) {
       m_chapters.clear();
       Q_EMIT chaptersChanged();

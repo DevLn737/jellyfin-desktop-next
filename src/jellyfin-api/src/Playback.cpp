@@ -93,6 +93,20 @@ namespace jfd::api {
     return {};
   }
 
+  QUrl staticStreamUrl(const StreamContext& context, const QString& itemId, const MediaSource& source) {
+    if (source.isLive() || itemId.isEmpty()) return {};
+    if (source.protocol == QLatin1String("Http"))
+      return source.requiredHttpHeaders.isEmpty() && isHttpUrl(source.path) ? QUrl(source.path) : QUrl();
+    if (source.protocol != QLatin1String("File")) return {};
+    QUrl url = resolveOnServer(context.serverUrl, QStringLiteral("/Videos/%1/stream").arg(percent(itemId)));
+    QUrlQuery query;
+    query.addQueryItem(QStringLiteral("Static"), QStringLiteral("true"));
+    if (!source.id.isEmpty()) query.addQueryItem(QStringLiteral("MediaSourceId"), source.id);
+    if (!source.eTag.isEmpty()) query.addQueryItem(QStringLiteral("Tag"), source.eTag);
+    url.setQuery(query);
+    return withApiKey(url, context.accessToken);
+  }
+
   Result<PlaybackStream> resolvePlaybackStream(const StreamContext& context, const QString& itemId,
                                                const PlaybackInfo& info,
                                                const MediaSource& source) {

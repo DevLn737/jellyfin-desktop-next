@@ -15,6 +15,8 @@
 #include <jfd/ui/PlayerModel.h>
 #include <jfd/ui/PlayerSession.h>
 
+#include <ChapterFrames.h>
+
 #include <QDateTime>
 #include <QGuiApplication>
 #include <QKeyEvent>
@@ -26,6 +28,7 @@
 #include <QQuickItem>
 #include <QRegularExpression>
 #include <QSet>
+#include <QTemporaryDir>
 #include <QQuickWindow>
 #include <QtQml/qqmlextensionplugin.h>
 
@@ -215,6 +218,17 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   Fixture f;
   f.client.setServerUrl(server.url());
   f.client.setSession(QStringLiteral("token"), QStringLiteral("user"));
+  // Frames of the first and last chapter, already on disk.
+  QTemporaryDir frameCache;
+  media::ChapterFrames frames(frameCache.path());
+  {
+    QSignalSpy taken(&frames, &media::ChapterFrames::frameReady);
+    frames.request(QStringLiteral("episode/source"),
+                   QStringLiteral("av://lavfi:testsrc=size=320x180:rate=25:duration=600"),
+                   {{0, 0, 180}, {2, 300, 0}});
+    REQUIRE(waitFor([&] { return taken.size() == 2; }, 30000));
+  }
+  f.player->setChapterFrames(&frames);
   f.open();
   REQUIRE(waitFor([&] { return f.player->active() && !f.player->loading(); }, 5000));
   REQUIRE(waitFor([&] { return f.player->chapters().size() == 3; }, 5000));
@@ -259,6 +273,15 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   QTest::mouseMove(&f.window, onButton);
   QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, onButton);
   CHECK(f.page->property("openMenu").toString() == QStringLiteral("chapters"));
+  // Without server pictures and trickplay, frames from the video (here
+  // taken before, so they come from the cache; the fake server's file
+  // cannot be read): not for the chapter the server has a picture of.
+  REQUIRE(waitFor([&] {
+    const QVariantList grabbed = f.player->chapterFrames();
+    return grabbed.size() == 3 && !grabbed[0].toString().isEmpty() && !grabbed[2].toString().isEmpty();
+  }, 5000));
+  CHECK(f.player->chapterFrames()[0].toString().startsWith(QStringLiteral("file:")));
+  CHECK(f.player->chapterFrames()[1].toString().isEmpty());
   // A card per chapter, in order, the playing one marked, all above the bar.
   QList<QQuickItem*> cards;
   REQUIRE(waitFor([&] {

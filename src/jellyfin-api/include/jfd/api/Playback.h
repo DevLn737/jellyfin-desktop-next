@@ -83,6 +83,13 @@ namespace jfd::api {
   Result<PlaybackStream> resolvePlaybackStream(const StreamContext& context, const QString& itemId,
                                                const PlaybackInfo& info, const MediaSource& source);
 
+  // The original file of `source` as the server sends it unchanged
+  // (Static=true, with the token as ApiKey), whatever the playing stream is:
+  // for reading a few frames of it. Empty for a live source and for one
+  // that is not a file on the server (a remote URL: that one is returned as
+  // is, without the token).
+  QUrl staticStreamUrl(const StreamContext& context, const QString& itemId, const MediaSource& source);
+
   // mpv numbers embedded tracks of each type from 1 in file order, while
   // Jellyfin's Index counts every stream of every type, external ones
   // included. Returns the mpv track id for an embedded stream, or nullopt for

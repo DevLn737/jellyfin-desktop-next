@@ -117,6 +117,28 @@ TEST_CASE("Without direct play the server's transcode is used as given") {
         QStringList{QStringLiteral("server-key")});
 }
 
+TEST_CASE("The original file's static URL is there for a transcoded file too, never for live") {
+  PlaybackInfo info = parseInfo();
+  MediaSource source = info.mediaSources[0];
+  source.supportsDirectPlay = false;
+  source.supportsDirectStream = false;
+  const QUrl url = staticStreamUrl(context(), QStringLiteral("item1"), source);
+  CHECK(url.path() == QStringLiteral("/jellyfin/Videos/item1/stream"));
+  const QUrlQuery query(url);
+  CHECK(query.queryItemValue(QStringLiteral("Static")) == QStringLiteral("true"));
+  CHECK(query.queryItemValue(QStringLiteral("MediaSourceId")) == QStringLiteral("src1"));
+  CHECK(query.queryItemValue(QStringLiteral("ApiKey")) == QStringLiteral("token1"));
+  // Not tied to the playing session.
+  CHECK_FALSE(query.hasQueryItem(QStringLiteral("PlaySessionId")));
+
+  source.liveStreamId = QStringLiteral("live1");
+  CHECK(staticStreamUrl(context(), QStringLiteral("item1"), source).isEmpty());
+  source.liveStreamId.clear();
+  source.protocol = QStringLiteral("Http");
+  source.path = QStringLiteral("https://cdn.example.org/a.mkv");
+  CHECK(staticStreamUrl(context(), QStringLiteral("item1"), source) == QUrl(source.path));
+}
+
 TEST_CASE("Remote HTTP sources play directly unless they need headers") {
   PlaybackInfo info = parseInfo();
   MediaSource source = info.mediaSources[0];

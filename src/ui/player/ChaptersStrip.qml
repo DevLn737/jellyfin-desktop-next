@@ -7,7 +7,8 @@ import Jfd.Ui.Controls
 
 // The file's chapters as a strip of cards just above the player's bar: the
 // chapter's picture (the server's, else the seek bar's thumbnail at its
-// start), its name and where it starts. The chapter that plays is marked
+// start, else a frame the client took from the video), its name and where
+// it starts. The chapter that plays is marked
 // and the strip opens on it. `chapters` are PlayerSession chapters
 // ({start, name, imageSource}); emits the chosen chapter's start.
 Item {
@@ -18,6 +19,8 @@ Item {
     property real position: 0
     // Seconds to a thumbnail map, as PlayerSession.trickplayFrame gives it.
     property var frameAt: null
+    // Frames taken from the video, by chapter index (PlayerSession.chapterFrames).
+    property var grabbed: []
 
     signal chosen(real start)
 
@@ -83,7 +86,8 @@ Item {
             required property var modelData
             required property int index
             readonly property bool current: index === strip.currentIndex
-            readonly property var frame: (card.modelData.imageSource || "").length === 0 && strip.frameAt
+            readonly property string picture: card.modelData.imageSource || strip.grabbed[card.index] || ""
+            readonly property var frame: card.picture.length === 0 && strip.frameAt
                 ? strip.frameAt(card.modelData.start) : ({})
             objectName: "chapterCard"
             width: strip.cardWidth
@@ -110,14 +114,18 @@ Item {
                     color: Overlay.surfaceRaised
                     clip: true
 
-                    // The server's picture of the chapter.
+                    // The server's picture of the chapter, or the frame taken
+                    // from the video; fades in when it arrives.
                     Image {
+                        objectName: "chapterPicture"
                         anchors.fill: parent
                         visible: source.toString().length > 0
-                        source: card.modelData.imageSource || ""
+                        source: card.picture
                         sourceSize.width: still.width * 2
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
+                        opacity: status === Image.Ready ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 180 } }
                     }
                     // Else the seek bar's thumbnail at its start: one tile of
                     // the sheet, scaled to the card.
@@ -141,7 +149,7 @@ Item {
                     // Nothing to show: the chapter's number.
                     Text {
                         anchors.centerIn: parent
-                        visible: (card.modelData.imageSource || "").length === 0 && card.frame.source === undefined
+                        visible: card.picture.length === 0 && card.frame.source === undefined
                         text: (card.index + 1).toString()
                         color: Overlay.textSecondary
                         font.pixelSize: Theme.fontSizeTitle
