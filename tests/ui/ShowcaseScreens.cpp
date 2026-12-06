@@ -51,6 +51,8 @@
 #include <QTemporaryDir>
 #include <QTranslator>
 #include <QtQml/qqmlextensionplugin.h>
+#include <QtGui/private/qhighdpiscaling_p.h>
+#include <qpa/qwindowsysteminterface.h>
 
 #include <atomic>
 #include <cmath>
@@ -940,6 +942,39 @@ TEST_CASE("Series, film and library pages on the demo catalogue") {
   QMetaObject::invokeMethod(chip, "clicked");
   CHECK_FALSE(library->property("favoritesOnly").toBool());
   show.page()->setProperty("filtersOpen", false);
+}
+
+namespace {
+  // As the Wayland plugin does when the window goes to a screen with
+  // another scale: the screen's factor, then the window told at once.
+  void setScreenScale(QQuickWindow* window, qreal factor) {
+    QHighDpiScaling::setScreenFactor(window->screen(), factor);
+    QWindowSystemInterface::handleWindowDevicePixelRatioChanged<QWindowSystemInterface::SynchronousDelivery>(window);
+  }
+}
+
+TEST_CASE("A new screen scale on a page with cast photos does not crash") {
+  Showcase show;
+  REQUIRE(waitFor([&] { return show.screens->home().featured()->count() == 5; }, Timeout));
+  show.navigator->navigate(QStringLiteral("item/m1"));
+  QQuickItem* photo = nullptr;
+  REQUIRE(waitFor([&] {
+    photo = show.item("personPhoto");
+    return photo != nullptr && photo->property("status").toInt() == 1; // Image.Ready
+  }, Timeout));
+  const qreal before = show.window->devicePixelRatio();
+  // Each photo loads again at the new size; its round mask stays put.
+  setScreenScale(show.window, 1.5);
+  CHECK(show.window->devicePixelRatio() > before);
+  CHECK(waitFor([&] {
+    QQuickItem* again = show.item("personPhoto");
+    return again != nullptr && again->property("status").toInt() == 1;
+  }, Timeout));
+  setScreenScale(show.window, 1.0);
+  CHECK(waitFor([&] {
+    QQuickItem* again = show.item("personPhoto");
+    return again != nullptr && again->property("status").toInt() == 1;
+  }, Timeout));
 }
 
 TEST_CASE("A season of 600 episodes makes the cards and stills of one range only") {
