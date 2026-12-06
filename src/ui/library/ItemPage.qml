@@ -1053,12 +1053,17 @@ RoutePage {
                 // Cut round by a mask (a plain mask, no blur).
                 Image {
                     id: photoImage
+                    objectName: "personPhoto"
                     anchors.fill: parent
                     source: String(person.modelData.imageUrl || "").length > 0 ? Library.image(person.modelData.imageUrl) : ""
                     sourceSize.width: photo.width * 2
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
-                    layer.enabled: status === Image.Ready
+                    // Not bound to the status: when the window moves to a
+                    // screen with another scale, Qt reloads the picture at
+                    // the new size, and a layer turned off there deletes
+                    // its items while Qt still walks them (a crash).
+                    layer.enabled: String(source).length > 0
                     layer.effect: MultiEffect {
                         maskEnabled: true
                         maskSource: roundMask
