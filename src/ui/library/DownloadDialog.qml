@@ -128,7 +128,7 @@ AppDialog {
                 if (dialog.summary.count > 0)
                     parts.push(dialog.summary.qualityText
                                ? dialog.summary.qualityText
-                               : qsTr("Quality: original, the file exactly as the server has it."))
+                               : qsTr("Quality: Original"))
                 if (dialog.summary.alreadyCount > 0 && dialog.summary.count > 0)
                     parts.push(qsTr("%n already downloaded.", "", dialog.summary.alreadyCount))
                 if (dialog.summary.unavailableCount > 0)

@@ -111,7 +111,7 @@ namespace jfd::desktop {
     const TranscodeSetting TranscodeSettings[] = {
         {"alwaysTranscode", "video.always_force_transcode", &api::DeviceProfileOptions::alwaysForceTranscode,
          QT_TRANSLATE_NOOP("PlayerSettings", "Always transcode video"),
-         QT_TRANSLATE_NOOP("PlayerSettings", "The server converts every video, even ones the player could play as they are.")},
+         QT_TRANSLATE_NOOP("PlayerSettings", "Even videos the player can play")},
         {"forceTranscodeHevc", "video.force_transcode_hevc", &api::DeviceProfileOptions::forceTranscodeHevc,
          QT_TRANSLATE_NOOP("PlayerSettings", "Transcode HEVC"), nullptr},
         {"forceTranscodeAv1", "video.force_transcode_av1", &api::DeviceProfileOptions::forceTranscodeAv1,
@@ -127,7 +127,7 @@ namespace jfd::desktop {
          QT_TRANSLATE_NOOP("PlayerSettings", "Transcode Dolby Vision"), nullptr},
         {"allowTranscodeToHevc", "video.allow_transcode_to_hevc", &api::DeviceProfileOptions::allowTranscodeToHevc,
          QT_TRANSLATE_NOOP("PlayerSettings", "Allow transcoding to HEVC"),
-         QT_TRANSLATE_NOOP("PlayerSettings", "Smaller streams at the same quality, if the server's hardware can encode HEVC.")},
+         QT_TRANSLATE_NOOP("PlayerSettings", "If the server can encode HEVC")},
         {"preferTranscodeToHevc", "video.prefer_transcode_to_h265", &api::DeviceProfileOptions::preferTranscodeToHevc,
          QT_TRANSLATE_NOOP("PlayerSettings", "Prefer HEVC when transcoding"), nullptr},
     };
@@ -252,8 +252,6 @@ namespace jfd::desktop {
 
       settings::SettingDescriptor language = choiceSetting(
           "language", QString(), QT_TRANSLATE_NOOP("AudioSettings", "Audio language"), languageChoices(AudioLanguageLabels));
-      language.description = QT_TRANSLATE_NOOP(
-          "AudioSettings", "Until you pick a track yourself; your pick then carries to the next episodes.");
       section.settings.append(language);
 
       // mpv lists the outputs once, at start; a device plugged in later
@@ -267,8 +265,6 @@ namespace jfd::desktop {
       settings::SettingDescriptor device = choiceSetting("device", QStringLiteral("auto"),
                                                          QT_TRANSLATE_NOOP("AudioSettings", "Output device"),
                                                          std::move(devices), "audio.device");
-      device.description = QT_TRANSLATE_NOOP(
-          "AudioSettings", "If the device is unplugged, sound plays on the system default. A new device shows after a restart.");
       section.settings.append(device);
 
       // mpv's audio-channels; the 2.x client's values.
@@ -279,14 +275,11 @@ namespace jfd::desktop {
            {QStringLiteral("5.1,2.0"), QT_TRANSLATE_NOOP("AudioSettings", "5.1")},
            {QStringLiteral("7.1,5.1,2.0"), QT_TRANSLATE_NOOP("AudioSettings", "7.1")}},
           "audio.channels");
-      channels.description = QT_TRANSLATE_NOOP(
-          "AudioSettings", "More channels than the speakers have are mixed down.");
       section.settings.append(channels);
 
       settings::SettingDescriptor normalize = boolSetting(
           "normalizeDownmix", false, QT_TRANSLATE_NOOP("AudioSettings", "Even out mixed-down sound"), "audio.normalize");
-      normalize.description = QT_TRANSLATE_NOOP(
-          "AudioSettings", "Quieter, but nothing clips when 5.1 or 7.1 plays on fewer speakers.");
+      normalize.description = QT_TRANSLATE_NOOP("AudioSettings", "Quieter, but nothing clips");
       section.settings.append(normalize);
 
       const char* passthroughLabels[] = {
@@ -301,16 +294,14 @@ namespace jfd::desktop {
         settings::SettingDescriptor passthrough =
             boolSetting(PassthroughSettings[i].first, false, passthroughLabels[i], passthroughLegacy[i]);
         if (i == 0)
-          passthrough.description = QT_TRANSLATE_NOOP(
-              "AudioSettings", "Only with a receiver or TV that decodes it, over HDMI or S/PDIF. Otherwise there is no sound.");
+          passthrough.description = QT_TRANSLATE_NOOP("AudioSettings", "Only with a receiver or TV that decodes it");
         section.settings.append(passthrough);
       }
 
       // WASAPI exclusive mode; other systems have none.
       settings::SettingDescriptor exclusive = boolSetting(
           "exclusive", false, QT_TRANSLATE_NOOP("AudioSettings", "Exclusive mode"), "audio.exclusive");
-      exclusive.description = QT_TRANSLATE_NOOP(
-          "AudioSettings", "The player takes the device for itself: other programs go silent while a video plays.");
+      exclusive.description = QT_TRANSLATE_NOOP("AudioSettings", "Other apps go silent while a video plays");
 #ifndef Q_OS_WIN
       exclusive.hidden = true;
 #endif
@@ -345,9 +336,7 @@ namespace jfd::desktop {
            {QStringLiteral("42"), QT_TRANSLATE_NOOP("SubtitleSettings", "Large")},
            {QStringLiteral("60"), QT_TRANSLATE_NOOP("SubtitleSettings", "Huge")}},
           "subtitles.size");
-      size.description = QT_TRANSLATE_NOOP(
-          "SubtitleSettings", "This and the style below apply to plain subtitles (SRT, VTT). Styled ones (ASS) follow the "
-                              "last setting.");
+      size.description = QT_TRANSLATE_NOOP("SubtitleSettings", "Plain subtitles, such as SRT");
       section.settings.append(size);
 
       // Generic names fontconfig and Windows resolve to an installed font.
@@ -403,8 +392,7 @@ namespace jfd::desktop {
            {QStringLiteral("force"), QT_TRANSLATE_NOOP("SubtitleSettings", "The style above")},
            {QStringLiteral("strip"), QT_TRANSLATE_NOOP("SubtitleSettings", "Plain text")}},
           "subtitles.ass_style_override");
-      assOverride.description = QT_TRANSLATE_NOOP(
-          "SubtitleSettings", "How much of the style above applies to subtitles with their own styles (ASS).");
+      assOverride.description = QT_TRANSLATE_NOOP("SubtitleSettings", "Subtitles with their own style, such as ASS");
       section.settings.append(assOverride);
       settings::SettingDescriptor assScale =
           boolSetting("assScaleBorderAndShadow", true,
@@ -427,8 +415,7 @@ namespace jfd::desktop {
     autoSkip.type = settings::SettingType::Bool;
     autoSkip.defaultValue = false;
     autoSkip.label = QT_TRANSLATE_NOOP("PlayerSettings", "Skip intros and credits automatically");
-    autoSkip.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings", "When the server knows where they are. Otherwise a Skip button is shown.");
+    autoSkip.description = QT_TRANSLATE_NOOP("PlayerSettings", "When the server knows where they are");
     section.settings.append(autoSkip);
 
     settings::SettingDescriptor autoNext;
@@ -436,9 +423,6 @@ namespace jfd::desktop {
     autoNext.type = settings::SettingType::Bool;
     autoNext.defaultValue = true;
     autoNext.label = QT_TRANSLATE_NOOP("PlayerSettings", "Play the next episode automatically");
-    autoNext.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings", "When an episode ends, unless it is turned off in your settings on the server (Web). In a "
-                          "group the group's queue decides.");
     section.settings.append(autoNext);
 
     settings::SettingDescriptor showClock;
@@ -446,8 +430,7 @@ namespace jfd::desktop {
     showClock.type = settings::SettingType::Bool;
     showClock.defaultValue = true;
     showClock.label = QT_TRANSLATE_NOOP("PlayerSettings", "Show the clock in the player");
-    showClock.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings", "The time now and when the video ends, at the top of the player.");
+    showClock.description = QT_TRANSLATE_NOOP("PlayerSettings", "The time now and when the video ends");
     section.settings.append(showClock);
 
     settings::SettingDescriptor seekStep;
@@ -459,8 +442,7 @@ namespace jfd::desktop {
     seekStep.step = 5;
     seekStep.unit = QT_TRANSLATE_NOOP("PlayerSettings", "s");
     seekStep.label = QT_TRANSLATE_NOOP("PlayerSettings", "Seek step");
-    seekStep.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings", "How far the arrow keys and the player's back and forward buttons jump.");
+    seekStep.description = QT_TRANSLATE_NOOP("PlayerSettings", "Arrow keys and skip buttons");
     section.settings.append(seekStep);
 
     settings::SettingDescriptor clickToPause;
@@ -468,10 +450,7 @@ namespace jfd::desktop {
     clickToPause.type = settings::SettingType::Choice;
     clickToPause.defaultValue = QStringLiteral("solo");
     clickToPause.label = QT_TRANSLATE_NOOP("PlayerSettings", "Click on the video to pause");
-    clickToPause.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings",
-        "In a room a stray click would pause everyone, so there the play button and Space pause. "
-        "Clicks on the player's bars and menus never pause.");
+    clickToPause.description = QT_TRANSLATE_NOOP("PlayerSettings", "Not in rooms");
     clickToPause.choices = {
         {QStringLiteral("solo"), QT_TRANSLATE_NOOP("PlayerSettings", "Except in a room")},
         {QStringLiteral("always"), QT_TRANSLATE_NOOP("PlayerSettings", "Always")},
@@ -484,10 +463,7 @@ namespace jfd::desktop {
     chapterFrames.type = settings::SettingType::Bool;
     chapterFrames.defaultValue = true;
     chapterFrames.label = QT_TRANSLATE_NOOP("PlayerSettings", "Chapter pictures from the video");
-    chapterFrames.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings",
-        "When the server has no pictures for the chapters, the app takes a frame of each chapter from the video "
-        "when you open the chapters, and keeps them. Reads a few megabytes per chapter.");
+    chapterFrames.description = QT_TRANSLATE_NOOP("PlayerSettings", "When the server has none");
     section.settings.append(chapterFrames);
 
     settings::SettingDescriptor volume;
@@ -499,8 +475,6 @@ namespace jfd::desktop {
     volume.step = 5;
     volume.unit = "%";
     volume.label = QT_TRANSLATE_NOOP("PlayerSettings", "Volume at start");
-    volume.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings", "The player's volume when the app starts. Changes in the player last until you quit.");
     section.settings.append(volume);
 
     // Values are mpv's hwdec modes.
@@ -509,10 +483,7 @@ namespace jfd::desktop {
     hwdec.type = settings::SettingType::Choice;
     hwdec.defaultValue = QStringLiteral("auto-safe");
     hwdec.label = QT_TRANSLATE_NOOP("PlayerSettings", "Hardware decoding");
-    hwdec.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings",
-        "Decodes video on the graphics card. Copy is slower but works with more drivers; turn it off if "
-        "the picture is broken.");
+    hwdec.description = QT_TRANSLATE_NOOP("PlayerSettings", "Turn off if the picture is broken");
     hwdec.choices = {{QStringLiteral("auto-safe"), QT_TRANSLATE_NOOP("PlayerSettings", "On")},
                      {QStringLiteral("auto-copy-safe"), QT_TRANSLATE_NOOP("PlayerSettings", "Copy")},
                      {QStringLiteral("no"), QT_TRANSLATE_NOOP("PlayerSettings", "Off")}};
@@ -526,10 +497,7 @@ namespace jfd::desktop {
     hdr.type = settings::SettingType::Bool;
     hdr.defaultValue = false;
     hdr.label = QT_TRANSLATE_NOOP("PlayerSettings", "HDR on HDR displays");
-    hdr.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings",
-        "HDR10 videos play in HDR when Windows has HDR turned on for the display. Off: they are converted "
-        "to SDR.");
+    hdr.description = QT_TRANSLATE_NOOP("PlayerSettings", "When HDR is on in Windows");
     hdr.requiresRestart = true;
     hdr.hidden = !ui::HdrOutput::supported();
     section.settings.append(hdr);
@@ -541,10 +509,7 @@ namespace jfd::desktop {
     refreshRate.type = settings::SettingType::Bool;
     refreshRate.defaultValue = false;
     refreshRate.label = QT_TRANSLATE_NOOP("PlayerSettings", "Match the display to the video's frame rate");
-    refreshRate.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings",
-        "In full screen, the display switches to a refresh rate the video divides (a film at 23.976 fps plays at "
-        "23.976 or 119.88 Hz) before the video starts, and back when it ends. The screen may go dark for a moment.");
+    refreshRate.description = QT_TRANSLATE_NOOP("PlayerSettings", "In full screen. The screen may blink");
     refreshRate.hidden = !platform::displayModesAvailable();
     refreshRate.legacyKey = QStringLiteral("video.refreshrate.auto_switch");
     section.settings.append(refreshRate);
@@ -558,10 +523,7 @@ namespace jfd::desktop {
     settle.step = 500;
     settle.unit = QT_TRANSLATE_NOOP("PlayerSettings", "ms");
     settle.label = QT_TRANSLATE_NOOP("PlayerSettings", "Wait for the display after switching");
-    settle.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings",
-        "The longest wait before the video starts, if the system does not report the new rate sooner. Longer helps "
-        "TVs that take a while to show a picture again.");
+    settle.description = QT_TRANSLATE_NOOP("PlayerSettings", "Longer helps slow TVs");
     settle.hidden = !platform::displayModesAvailable();
     // 2.x kept seconds (3 by default).
     settle.legacyKey = QStringLiteral("video.refreshrate.delay");
@@ -578,11 +540,7 @@ namespace jfd::desktop {
     resample.type = settings::SettingType::Bool;
     resample.defaultValue = false;
     resample.label = QT_TRANSLATE_NOOP("PlayerSettings", "Fit the video to the display's refresh rate");
-    resample.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings",
-        "The player speeds the video up or slows it down very slightly so every frame shows for the same time, and "
-        "adjusts the sound to match. Smoother motion where the display's rate cannot change (Wayland); uses more of "
-        "the graphics card.");
+    resample.description = QT_TRANSLATE_NOOP("PlayerSettings", "Smoother motion when the rate cannot change");
     // 2.x's AV sync mode; only its display-resample is kept.
     resample.legacyKey = QStringLiteral("video.sync_mode");
     resample.fromLegacy = [](const QVariant& mode) -> QVariant {
@@ -597,10 +555,7 @@ namespace jfd::desktop {
     // "-1": Auto, the measured speed of the link to the server.
     maxBitrate.defaultValue = QStringLiteral("-1");
     maxBitrate.label = QT_TRANSLATE_NOOP("PlayerSettings", "Quality");
-    maxBitrate.description = QT_TRANSLATE_NOOP(
-        "PlayerSettings", "The most the server may stream; a file above it is transcoded down. Auto measures the "
-                          "connection to the server and sets no limit on a fast one, such as a home network. The player "
-                          "menu changes it for the session.");
+    maxBitrate.description = QT_TRANSLATE_NOOP("PlayerSettings", "Higher bitrates are transcoded");
     maxBitrate.choices = {{QStringLiteral("-1"), QT_TRANSLATE_NOOP("PlayerSettings", "Auto")},
                           {QStringLiteral("0"), QT_TRANSLATE_NOOP("PlayerSettings", "Original")},
                           {QStringLiteral("40000000"), QT_TRANSLATE_NOOP("PlayerSettings", "40 Mbit/s")},

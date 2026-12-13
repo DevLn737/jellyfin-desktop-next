@@ -47,6 +47,7 @@
 #include <QQuickWindow>
 #include <QRadialGradient>
 #include <QRandomGenerator>
+#include <QSignalSpy>
 #include <QTest>
 #include <QTemporaryDir>
 #include <QTranslator>
@@ -56,6 +57,7 @@
 
 #include <atomic>
 #include <cmath>
+#include <functional>
 
 Q_IMPORT_QML_PLUGIN(Jfd_Ui_ThemePlugin)
 Q_IMPORT_QML_PLUGIN(Jfd_Ui_ControlsPlugin)
@@ -1249,4 +1251,134 @@ TEST_CASE("Menus by gamepad: the account menu and a drop-down list, lit entries 
   show.screenshot(QStringLiteral("settings-choice-open"));
   router.route(platform::InputAction::Back, false);
   CHECK(waitFor([&] { return !popup->property("visible").toBool(); }, Timeout));
+}
+
+TEST_CASE("Dialogs: sized to their text and buttons; a destructive one starts on Cancel, in red") {
+  Showcase show;
+  show.resize(1600, 900);
+  REQUIRE(waitFor([&] { return show.screens->home().featured()->count() == 5; }, Timeout));
+  ui::InputRouter router;
+  router.setWindow(show.window);
+  auto* shell = show.window->findChild<QQuickItem*>(QStringLiteral("shell"));
+  REQUIRE(shell != nullptr);
+  QSignalSpy signOut(shell, SIGNAL(signOutRequested()));
+
+  // A setting that applies after a restart has a chip by its name; the
+  // others have none.
+  show.navigator->navigate(QStringLiteral("settings"));
+  REQUIRE(waitFor([&] { return show.item("setting_interface/language") != nullptr; }, Timeout));
+  QQuickItem* languageChip = Showcase::findItem(show.item("setting_interface/language"), QStringLiteral("restartChip"));
+  REQUIRE(languageChip != nullptr);
+  CHECK(languageChip->isVisible());
+  QQuickItem* tvModeChip = Showcase::findItem(show.item("setting_interface/tvMode"), QStringLiteral("restartChip"));
+  REQUIRE(tvModeChip != nullptr);
+  CHECK_FALSE(tvModeChip->isVisible());
+  show.screenshot(QStringLiteral("settings-1600-interface"));
+
+  auto* confirm = show.window->findChild<QObject*>(QStringLiteral("signOutConfirm"));
+  REQUIRE(confirm != nullptr);
+  QMetaObject::invokeMethod(confirm, "open");
+  REQUIRE(waitFor([&] { return confirm->property("opened").toBool(); }, Timeout));
+  // The panel holds the title, the text and the buttons, in that order
+  // (a templated Dialog is 0 high without its own implicit height).
+  auto* header = confirm->property("header").value<QQuickItem*>();
+  auto* content = confirm->property("contentItem").value<QQuickItem*>();
+  auto* footer = confirm->property("footer").value<QQuickItem*>();
+  REQUIRE(header != nullptr);
+  REQUIRE(content != nullptr);
+  REQUIRE(footer != nullptr);
+  const double height = confirm->property("height").toDouble();
+  CHECK(content->height() > 0);
+  CHECK(height >= header->height() + content->height() + footer->height());
+  const auto top = [](QQuickItem* item) { return item->mapToScene(QPointF(0, 0)).y(); };
+  CHECK(top(content) >= top(header) + header->height() - 0.5);
+  CHECK(top(footer) >= top(content) + content->height() - 0.5);
+  QQuickItem* panel = Showcase::findItem(confirm->property("background").value<QQuickItem*>(), QStringLiteral("dialogPanel"));
+  REQUIRE(panel != nullptr);
+  CHECK(panel->height() == doctest::Approx(height));
+  // Destructive: the focus starts on Cancel and the main button is red.
+  REQUIRE(waitFor([&] {
+    QQuickItem* focused = show.window->activeFocusItem();
+    return focused != nullptr && focused->objectName() == QStringLiteral("dialogReject");
+  }, Timeout));
+  // With its ring, so the gamepad shows where A goes.
+  CHECK(show.window->activeFocusItem()->property("visualFocus").toBool());
+  QQuickItem* accept = Showcase::findItem(footer, QStringLiteral("dialogAccept"));
+  REQUIRE(accept != nullptr);
+  const QColor fill = accept->property("primaryFill").value<QColor>();
+  CHECK(fill.red() > 2 * fill.green());
+  show.screenshot(QStringLiteral("dialog-sign-out"));
+  // A on Cancel keeps the session.
+  router.route(platform::InputAction::Select, false);
+  REQUIRE(waitFor([&] { return !confirm->property("visible").toBool(); }, Timeout));
+  CHECK(signOut.isEmpty());
+  // Right reaches Sign out; A signs out.
+  QMetaObject::invokeMethod(confirm, "open");
+  REQUIRE(waitFor([&] { return confirm->property("opened").toBool(); }, Timeout));
+  REQUIRE(waitFor([&] { return show.window->activeFocusItem() != nullptr
+                               && show.window->activeFocusItem()->objectName() == QStringLiteral("dialogReject"); }, Timeout));
+  router.route(platform::InputAction::Right, false);
+  CHECK(show.window->activeFocusItem() == accept);
+  show.screenshot(QStringLiteral("dialog-sign-out-accept-focus"));
+  router.route(platform::InputAction::Select, false);
+  CHECK(waitFor([&] { return signOut.count() == 1; }, Timeout));
+  REQUIRE(waitFor([&] { return !confirm->property("visible").toBool(); }, Timeout));
+
+  // In the light palette too.
+  QObject* theme = show.engine.singletonInstance<QObject*>("Jfd.Ui.Theme", "Theme");
+  theme->setProperty("colors", ui::lightPalette());
+  QMetaObject::invokeMethod(confirm, "open");
+  REQUIRE(waitFor([&] { return confirm->property("opened").toBool(); }, Timeout));
+  show.screenshot(QStringLiteral("dialog-sign-out-light"));
+  QMetaObject::invokeMethod(confirm, "close");
+  REQUIRE(waitFor([&] { return !confirm->property("visible").toBool(); }, Timeout));
+  theme->setProperty("colors", ui::depthPalette());
+
+  // A dialog that is not destructive starts on its main button.
+  auto* check = show.window->findChild<QObject*>(QStringLiteral("gamepadCheck"));
+  REQUIRE(check != nullptr);
+  QMetaObject::invokeMethod(check, "open");
+  REQUIRE(waitFor([&] { return check->property("opened").toBool(); }, Timeout));
+  REQUIRE(waitFor([&] { return show.window->activeFocusItem() != nullptr
+                               && show.window->activeFocusItem()->objectName() == QStringLiteral("dialogAccept"); }, Timeout));
+  CHECK_FALSE(show.window->activeFocusItem()->property("destructive").toBool());
+  CHECK(check->property("height").toDouble() > 150);
+  show.screenshot(QStringLiteral("dialog-gamepad-check"));
+  QMetaObject::invokeMethod(check, "close");
+  REQUIRE(waitFor([&] { return !check->property("visible").toBool(); }, Timeout));
+
+  // The on-screen keyboard (a gamepad in use, Select on a field): an
+  // opaque panel, the letter keys set off from it.
+  QQuickItem* search = show.item("settingsSearch");
+  REQUIRE(search != nullptr);
+  QQuickItem* input = nullptr;
+  const std::function<void(QQuickItem*)> findInput = [&](QQuickItem* item) {
+    if (input == nullptr && item->inherits("QQuickTextInput")) input = item;
+    for (QQuickItem* child : item->childItems()) findInput(child);
+  };
+  findInput(search);
+  REQUIRE(input != nullptr);
+  input->forceActiveFocus(Qt::TabFocusReason);
+  router.route(platform::InputAction::Select, false);
+  auto* keyboard = show.window->findChild<QQuickItem*>(QStringLiteral("onScreenKeyboard"));
+  REQUIRE(keyboard != nullptr);
+  REQUIRE(waitFor([&] { return keyboard->isVisible(); }, Timeout));
+  const auto keyboardColours = [&] {
+    const QColor board = keyboard->property("color").value<QColor>();
+    CHECK(board.alphaF() == doctest::Approx(1.0));
+    // A letter key that is not highlighted, against the panel.
+    QQuickItem* key = Showcase::findItem(keyboard, QStringLiteral("key_s"));
+    REQUIRE(key != nullptr);
+    const QColor keyFill = key->property("color").value<QColor>();
+    CHECK(keyFill != board);
+    CHECK(std::abs(keyFill.lightnessF() - board.lightnessF()) > 0.03);
+  };
+  keyboardColours();
+  show.screenshot(QStringLiteral("onscreen-keyboard"));
+  theme->setProperty("colors", ui::lightPalette());
+  keyboardColours();
+  show.screenshot(QStringLiteral("onscreen-keyboard-light"));
+  theme->setProperty("colors", ui::depthPalette());
+  router.route(platform::InputAction::Back, false);
+  CHECK(waitFor([&] { return !keyboard->isVisible(); }, Timeout));
 }

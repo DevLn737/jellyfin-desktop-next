@@ -91,20 +91,8 @@
         <translation>Показывать в Discord, что я смотрю</translation>
     </message>
     <message>
-        <source>Nothing is shown until you turn this off.</source>
-        <translation>Ничего не показывается, пока вы это не выключите.</translation>
-    </message>
-    <message>
-        <source>Movies, series, music, TV, audiobooks and other videos, and libraries that are never shown.</source>
-        <translation>Фильмы, сериалы, музыка, ТВ, аудиокниги и другие видео, а также библиотеки, которые никогда не показываются.</translation>
-    </message>
-    <message>
         <source>Show the poster in Discord</source>
         <translation>Показывать постер в Discord</translation>
-    </message>
-    <message>
-        <source>The Discord app on this computer shows the title, and &quot;Watching together&quot; in a group.</source>
-        <translation>Приложение Discord на этом компьютере покажет название, а в группе — «Смотрим вместе».</translation>
     </message>
     <message>
         <source>Hide from Discord for now</source>
@@ -163,8 +151,16 @@
         <translation>Вторая кнопка-ссылка</translation>
     </message>
     <message>
-        <source>Friends see it on your status. When the item has no ID for the site, there is no button; a music site is used only for music, a video site only for video.</source>
-        <translation>Друзья видят её в вашем статусе. Если у видео нет ID на этом сайте, кнопки не будет; музыкальный сайт используется только для музыки, сайт о кино — только для видео.</translation>
+        <source>A button friends see on your status</source>
+        <translation>Кнопка в вашем статусе для друзей</translation>
+    </message>
+    <message>
+        <source>Shares your server and room IDs</source>
+        <translation>Показывает ID сервера и комнаты</translation>
+    </message>
+    <message>
+        <source>May show your server&apos;s address</source>
+        <translation>Может показать адрес вашего сервера</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -179,20 +175,8 @@
         <translation>Кнопка «Войти» в комнате</translation>
     </message>
     <message>
-        <source>In a watch-together room, friends see a button that opens the room in Jellyfin Desktop Next. The link shows everyone who sees your status your server&apos;s ID and the room&apos;s ID (not the server&apos;s address or your account). Only people with an account on the same server can join.</source>
-        <translation>В комнате совместного просмотра друзья видят кнопку, которая открывает комнату в Jellyfin Desktop Next. Ссылка показывает всем, кто видит ваш статус, ID вашего сервера и ID комнаты (не адрес сервера и не ваш аккаунт). Войти смогут только те, у кого есть аккаунт на этом же сервере.</translation>
-    </message>
-    <message>
-        <source>The poster comes from the open databases your server uses (TMDB, MusicBrainz). When they have none, Discord loads it from your server, and people who see your status can see the server&apos;s address; that works only for servers with a public https address.</source>
-        <translation>Постер берётся из открытых баз, которыми пользуется ваш сервер (TMDB, MusicBrainz). Если там его нет, Discord загружает постер с вашего сервера, и те, кто видит ваш статус, увидят адрес сервера; это работает только для серверов с публичным адресом https.</translation>
-    </message>
-    <message>
         <source>Check for updates at startup</source>
         <translation>Проверять обновления при запуске</translation>
-    </message>
-    <message>
-        <source>A new version is downloaded and its signature checked; it is installed only when you choose &quot;Restart and update&quot;. Builds that cannot update themselves show a link to the download page.</source>
-        <translation>Новая версия скачивается и проверяется по подписи; устанавливается она, только когда вы выберете «Перезапустить и обновить». Сборки, которые не умеют обновляться сами, показывают ссылку на страницу загрузки.</translation>
     </message>
     <message>
         <source>Update channel</source>
@@ -209,10 +193,6 @@
     <message>
         <source>Check for updates</source>
         <translation>Проверить обновления</translation>
-    </message>
-    <message>
-        <source>Looks for a newer version in the chosen channel now and says what it found.</source>
-        <translation>Ищет новую версию в выбранном канале прямо сейчас и сообщает, что нашлось.</translation>
     </message>
 </context>
 <context>

@@ -72,7 +72,6 @@ namespace jfd::desktop {
     volume.step = 5;
     volume.unit = "%";
     volume.label = QT_TRANSLATE_NOOP("MusicSettings", "Volume at start");
-    volume.description = QT_TRANSLATE_NOOP("MusicSettings", "The music volume when the app starts.");
     section.settings.append(volume);
 
     settings::SettingDescriptor normalization;
@@ -80,10 +79,7 @@ namespace jfd::desktop {
     normalization.type = settings::SettingType::Bool;
     normalization.defaultValue = true;
     normalization.label = QT_TRANSLATE_NOOP("MusicSettings", "Even out loudness between tracks");
-    normalization.description = QT_TRANSLATE_NOOP(
-        "MusicSettings",
-        "Uses the ReplayGain tags of the files; for files without them, the gain the server worked out. "
-        "Tracks the server converts to another format are not changed.");
+    normalization.description = QT_TRANSLATE_NOOP("MusicSettings", "Uses ReplayGain tags");
     section.settings.append(normalization);
 
     settings::SettingDescriptor keep;
@@ -91,8 +87,7 @@ namespace jfd::desktop {
     keep.type = settings::SettingType::Bool;
     keep.defaultValue = true;
     keep.label = QT_TRANSLATE_NOOP("MusicSettings", "Remember the queue");
-    keep.description = QT_TRANSLATE_NOOP(
-        "MusicSettings", "The queue and the place in the track stay when the app is closed; Play picks them up.");
+    keep.description = QT_TRANSLATE_NOOP("MusicSettings", "Play picks up where you left off");
     section.settings.append(keep);
 
     // The queue itself, saved by the player.

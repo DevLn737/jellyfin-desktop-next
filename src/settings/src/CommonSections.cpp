@@ -62,8 +62,7 @@ namespace jfd::settings {
       scale.type = SettingType::Double;
       scale.defaultValue = 1.0;
       scale.label = QT_TRANSLATE_NOOP("CommonSettings", "Interface scale");
-      scale.description =
-          QT_TRANSLATE_NOOP("CommonSettings", "On top of the scale set in the operating system.");
+      scale.description = QT_TRANSLATE_NOOP("CommonSettings", "On top of the system scale");
       scale.minimum = 0.75;
       scale.maximum = 2.0;
       scale.step = 0.05;
@@ -75,8 +74,6 @@ namespace jfd::settings {
       textSize.type = SettingType::Choice;
       textSize.defaultValue = QStringLiteral("normal");
       textSize.label = QT_TRANSLATE_NOOP("CommonSettings", "Text size");
-      textSize.description = QT_TRANSLATE_NOOP(
-          "CommonSettings", "Only the text, at once; for a big screen read from afar without TV mode.");
       textSize.choices = {
           {QStringLiteral("normal"), QT_TRANSLATE_NOOP("CommonSettings", "Normal")},
           {QStringLiteral("large"), QT_TRANSLATE_NOOP("CommonSettings", "Large")},
@@ -89,10 +86,7 @@ namespace jfd::settings {
       tvMode.type = SettingType::Bool;
       tvMode.defaultValue = false;
       tvMode.label = QT_TRANSLATE_NOOP("CommonSettings", "TV mode");
-      tvMode.description = QT_TRANSLATE_NOOP(
-          "CommonSettings",
-          "Larger text and controls to read from the sofa; the arrows, Enter and Back of a remote, keyboard or "
-          "gamepad reach everything. Also in Ctrl+K.");
+      tvMode.description = QT_TRANSLATE_NOOP("CommonSettings", "Large text and controls for the sofa");
       section.settings.append(tvMode);
 
       SettingDescriptor safeArea;
@@ -100,8 +94,7 @@ namespace jfd::settings {
       safeArea.type = SettingType::Bool;
       safeArea.defaultValue = true;
       safeArea.label = QT_TRANSLATE_NOOP("CommonSettings", "Keep clear of the TV's edges");
-      safeArea.description = QT_TRANSLATE_NOOP(
-          "CommonSettings", "In TV mode, leaves 5 % free at each edge of the screen, for TVs that cut the edges off.");
+      safeArea.description = QT_TRANSLATE_NOOP("CommonSettings", "In TV mode, for TVs that crop the picture");
       section.settings.append(safeArea);
 
       SettingDescriptor focusFollowsMouse;
@@ -109,10 +102,7 @@ namespace jfd::settings {
       focusFollowsMouse.type = SettingType::Bool;
       focusFollowsMouse.defaultValue = false;
       focusFollowsMouse.label = QT_TRANSLATE_NOOP("CommonSettings", "Activate the window under the mouse (experimental)");
-      focusFollowsMouse.description = QT_TRANSLATE_NOOP(
-          "CommonSettings",
-          "The window comes forward and takes the keyboard as soon as the mouse is back over it, without a click. "
-          "Handy with a second monitor.");
+      focusFollowsMouse.description = QT_TRANSLATE_NOOP("CommonSettings", "Handy with a second monitor");
       section.settings.append(focusFollowsMouse);
 
       // Version 1 had a "Reduce animations" switch; on becomes "on", off
@@ -144,7 +134,6 @@ namespace jfd::settings {
       theme.type = SettingType::Choice;
       theme.defaultValue = QStringLiteral("depth");
       theme.label = QT_TRANSLATE_NOOP("CommonSettings", "Theme");
-      theme.description = QT_TRANSLATE_NOOP("CommonSettings", "Changes at once, no restart needed. The video player is always dark.");
       theme.dynamicChoices = [themeFiles = std::move(themeFiles)] {
         QList<Choice> choices = {
             {QStringLiteral("depth"), QT_TRANSLATE_NOOP("CommonSettings", "Depth")},
@@ -184,7 +173,6 @@ namespace jfd::settings {
       custom.type = SettingType::String;
       custom.defaultValue = QStringLiteral("#00a4dc");
       custom.label = QT_TRANSLATE_NOOP("CommonSettings", "Custom accent colour");
-      custom.description = QT_TRANSLATE_NOOP("CommonSettings", "Like #00a4dc. Used when the accent colour is Custom.");
       section.settings.append(custom);
 
       SettingDescriptor effects;
@@ -192,8 +180,7 @@ namespace jfd::settings {
       effects.type = SettingType::Choice;
       effects.defaultValue = QStringLiteral("auto");
       effects.label = QT_TRANSLATE_NOOP("CommonSettings", "Simplified effects");
-      effects.description = QT_TRANSLATE_NOOP(
-          "CommonSettings", "No blur and shorter animations, for slower graphics. Automatic: on with integrated graphics.");
+      effects.description = QT_TRANSLATE_NOOP("CommonSettings", "No blur, shorter animations");
       effects.choices = {
           {QStringLiteral("auto"), QT_TRANSLATE_NOOP("CommonSettings", "Automatic")},
           {QStringLiteral("on"), QT_TRANSLATE_NOOP("CommonSettings", "On")},
@@ -206,8 +193,7 @@ namespace jfd::settings {
       textRendering.type = SettingType::Choice;
       textRendering.defaultValue = QStringLiteral("smooth");
       textRendering.label = QT_TRANSLATE_NOOP("CommonSettings", "Text rendering");
-      textRendering.description = QT_TRANSLATE_NOOP(
-          "CommonSettings", "Try another if the text looks blurry or uneven on your screen.");
+      textRendering.description = QT_TRANSLATE_NOOP("CommonSettings", "Try another if the text looks blurry");
       textRendering.choices = {
           {QStringLiteral("smooth"), QT_TRANSLATE_NOOP("CommonSettings", "Smooth (default)")},
           {QStringLiteral("sharp"), QT_TRANSLATE_NOOP("CommonSettings", "System")},
@@ -286,10 +272,7 @@ namespace jfd::settings {
       saveReport.key = key(keys::SaveReport);
       saveReport.type = SettingType::Action;
       saveReport.label = QT_TRANSLATE_NOOP("CommonSettings", "Save diagnostic report");
-      saveReport.description = QT_TRANSLATE_NOOP(
-          "CommonSettings",
-          "A zip with the logs, versions, graphics and session journal, without passwords, access keys or "
-          "server addresses. Nothing is sent anywhere.");
+      saveReport.description = QT_TRANSLATE_NOOP("CommonSettings", "Logs without passwords. Nothing is sent");
       section.settings.append(saveReport);
       return section;
     }

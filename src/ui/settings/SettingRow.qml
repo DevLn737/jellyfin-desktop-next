@@ -88,13 +88,28 @@ FocusScope {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
 
-        Text {
+        // The label, with a small "After restart" chip for a setting that
+        // applies only after the app restarts.
+        Row {
             width: parent.width
-            text: row.marked(row.label)
-            textFormat: Text.StyledText
-            color: Theme.text
-            font.pixelSize: Theme.fontSizeBody
-            wrapMode: Text.Wrap
+            spacing: Theme.spacingSmall
+            Text {
+                width: Math.min(implicitWidth, parent.width - (restartChip.visible ? restartChip.width + parent.spacing : 0))
+                anchors.verticalCenter: parent.verticalCenter
+                text: row.marked(row.label)
+                textFormat: Text.StyledText
+                color: Theme.text
+                font.pixelSize: Theme.fontSizeBody
+                wrapMode: Text.Wrap
+            }
+            Chip {
+                id: restartChip
+                objectName: "restartChip"
+                visible: row.requiresRestart
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("After restart")
+                fontSize: Theme.fontSizeSmall
+            }
         }
         Text {
             width: parent.width
@@ -125,14 +140,6 @@ FocusScope {
                 color: GamepadStatus.connected ? Theme.text : Theme.textSecondary
                 font.pixelSize: Theme.fontSizeSmall
             }
-        }
-        Text {
-            width: parent.width
-            visible: row.requiresRestart
-            text: qsTr("Takes effect after restarting the app.")
-            color: Theme.textDisabled
-            font.pixelSize: Theme.fontSizeSmall
-            wrapMode: Text.Wrap
         }
     }
 

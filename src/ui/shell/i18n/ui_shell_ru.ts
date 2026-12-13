@@ -16,8 +16,8 @@
         <translation>Геймпад не подключён.</translation>
     </message>
     <message>
-        <source>Press any button on the gamepad: its action shows below. Press Back twice to finish.</source>
-        <translation>Нажмите любую кнопку геймпада — ниже появится её действие. Чтобы закончить, дважды нажмите «Назад».</translation>
+        <source>Press any button on the gamepad</source>
+        <translation>Нажмите любую кнопку геймпада</translation>
     </message>
 </context>
 <context>

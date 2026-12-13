@@ -107,8 +107,16 @@
         <translation>Язык звука</translation>
     </message>
     <message>
-        <source>Until you pick a track yourself; your pick then carries to the next episodes.</source>
-        <translation>Пока вы не выберете дорожку сами; ваш выбор переходит на следующие серии.</translation>
+        <source>Quieter, but nothing clips</source>
+        <translation>Тише, зато без искажений</translation>
+    </message>
+    <message>
+        <source>Only with a receiver or TV that decodes it</source>
+        <translation>Только если ресивер или ТВ сам его декодирует</translation>
+    </message>
+    <message>
+        <source>Other apps go silent while a video plays</source>
+        <translation>Пока идёт видео, другие программы не слышны</translation>
     </message>
     <message>
         <source>System default</source>
@@ -117,10 +125,6 @@
     <message>
         <source>Output device</source>
         <translation>Устройство вывода</translation>
-    </message>
-    <message>
-        <source>If the device is unplugged, sound plays on the system default. A new device shows after a restart.</source>
-        <translation>Если устройство отключено, звук идёт на системное. Новое устройство появится после перезапуска.</translation>
     </message>
     <message>
         <source>Speakers</source>
@@ -143,16 +147,8 @@
         <translation>7.1</translation>
     </message>
     <message>
-        <source>More channels than the speakers have are mixed down.</source>
-        <translation>Если каналов больше, чем колонок, они сводятся.</translation>
-    </message>
-    <message>
         <source>Even out mixed-down sound</source>
         <translation>Выравнивать сведённый звук</translation>
-    </message>
-    <message>
-        <source>Quieter, but nothing clips when 5.1 or 7.1 plays on fewer speakers.</source>
-        <translation>Тише, зато без искажений, когда 5.1 или 7.1 играет на меньшем числе колонок.</translation>
     </message>
     <message>
         <source>Pass through Dolby Digital (AC3)</source>
@@ -175,16 +171,8 @@
         <translation>Передавать Dolby TrueHD как есть</translation>
     </message>
     <message>
-        <source>Only with a receiver or TV that decodes it, over HDMI or S/PDIF. Otherwise there is no sound.</source>
-        <translation>Только если ресивер или телевизор сам декодирует его по HDMI или S/PDIF. Иначе звука не будет.</translation>
-    </message>
-    <message>
         <source>Exclusive mode</source>
         <translation>Монопольный режим</translation>
-    </message>
-    <message>
-        <source>The player takes the device for itself: other programs go silent while a video plays.</source>
-        <translation>Плеер занимает устройство целиком: пока идёт видео, другие программы не слышны.</translation>
     </message>
 </context>
 <context>
@@ -248,8 +236,8 @@
         <translation>Догонять группу изменением скорости</translation>
     </message>
     <message>
-        <source>Small differences from the group are made up by playing a little faster or slower for a moment, without a jump. Off: only by seeking.</source>
-        <translation>Небольшое отставание или опережение выравнивается ненадолго ускоренным или замедленным воспроизведением, без скачка. Если выключено, только перемоткой.</translation>
+        <source>Small gaps close without a jump</source>
+        <translation>Мелкие расхождения выравниваются без скачка</translation>
     </message>
     <message>
         <source>ms</source>
@@ -258,10 +246,6 @@
     <message>
         <source>Seek when out of step by more than</source>
         <translation>Перематывать при расхождении больше чем на</translation>
-    </message>
-    <message>
-        <source>With speed correction on, differences up to about half a second are made up by speed first (at most 10% faster or slower than the group).</source>
-        <translation>Если включено выравнивание скоростью, расхождение примерно до полсекунды сначала выравнивается скоростью (не больше чем на 10% быстрее или медленнее группы).</translation>
     </message>
 </context>
 <context>
@@ -275,24 +259,20 @@
         <translation>Управление геймпадом</translation>
     </message>
     <message>
-        <source>Xbox, PlayStation, Switch and 8BitDo controllers. The stick and the d-pad move, the bottom button selects, the right one goes back, Start pauses, the triggers seek.</source>
-        <translation>Геймпады Xbox, PlayStation, Switch и 8BitDo. Стик и крестовина перемещают, нижняя кнопка выбирает, правая возвращает назад, Start ставит на паузу, курки перематывают.</translation>
+        <source>Xbox, PlayStation, Switch and 8BitDo</source>
+        <translation>Xbox, PlayStation, Switch и 8BitDo</translation>
+    </message>
+    <message>
+        <source>Also when the window is not active</source>
+        <translation>И когда окно не активно</translation>
     </message>
     <message>
         <source>Gamepad works in the background</source>
         <translation>Геймпад работает в фоне</translation>
     </message>
     <message>
-        <source>Off: the gamepad controls the app only while its window is active.</source>
-        <translation>Если выключено, геймпад управляет приложением, только пока его окно активно.</translation>
-    </message>
-    <message>
         <source>Check the buttons</source>
         <translation>Проверить кнопки</translation>
-    </message>
-    <message>
-        <source>Shows the connected gamepad and what each button does, without doing it.</source>
-        <translation>Показывает подключённый геймпад и что делает каждая кнопка, не выполняя действие.</translation>
     </message>
 </context>
 <context>
@@ -377,8 +357,8 @@
         <translation>Перенести настройки из версии 2.x</translation>
     </message>
     <message>
-        <source>The server address and the settings of the 2.x client on this computer. Settings changed here are replaced.</source>
-        <translation>Адрес сервера и настройки клиента 2.x на этом компьютере. Настройки, изменённые здесь, будут заменены.</translation>
+        <source>Replaces the settings changed here</source>
+        <translation>Заменяет настройки, изменённые здесь</translation>
     </message>
 </context>
 <context>
@@ -390,10 +370,6 @@
     <message>
         <source>Shikimori address</source>
         <translation>Адрес Shikimori</translation>
-    </message>
-    <message>
-        <source>Film and series pages show one Shikimori link, to this address.</source>
-        <translation>На страницах фильмов и сериалов одна ссылка на Shikimori, по этому адресу.</translation>
     </message>
     <message>
         <source>Show Shikimori</source>
@@ -457,24 +433,20 @@
         <translation>Громкость при запуске</translation>
     </message>
     <message>
-        <source>The music volume when the app starts.</source>
-        <translation>Громкость музыки при запуске приложения.</translation>
+        <source>Uses ReplayGain tags</source>
+        <translation>По тегам ReplayGain</translation>
+    </message>
+    <message>
+        <source>Play picks up where you left off</source>
+        <translation>«Играть» продолжит с того же места</translation>
     </message>
     <message>
         <source>Even out loudness between tracks</source>
         <translation>Выравнивать громкость треков</translation>
     </message>
     <message>
-        <source>Uses the ReplayGain tags of the files; for files without them, the gain the server worked out. Tracks the server converts to another format are not changed.</source>
-        <translation>Используются теги ReplayGain из файлов, а для файлов без них — значение, которое посчитал сервер. Треки, которые сервер конвертирует в другой формат, не меняются.</translation>
-    </message>
-    <message>
         <source>Remember the queue</source>
         <translation>Помнить очередь</translation>
-    </message>
-    <message>
-        <source>The queue and the place in the track stay when the app is closed; Play picks them up.</source>
-        <translation>Очередь и место в треке сохраняются при закрытии приложения; «Играть» продолжает с них.</translation>
     </message>
 </context>
 <context>
@@ -482,10 +454,6 @@
     <message>
         <source>Show the clock in the player</source>
         <translation>Показывать часы в плеере</translation>
-    </message>
-    <message>
-        <source>The time now and when the video ends, at the top of the player.</source>
-        <translation>Текущее время и время окончания видео вверху плеера.</translation>
     </message>
     <message>
         <source>Playback</source>
@@ -496,32 +464,16 @@
         <translation>Пропускать заставки и титры автоматически</translation>
     </message>
     <message>
-        <source>When the server knows where they are. Otherwise a Skip button is shown.</source>
-        <translation>Если сервер знает, где они. Иначе показывается кнопка «Пропустить».</translation>
-    </message>
-    <message>
         <source>Play the next episode automatically</source>
         <translation>Включать следующую серию автоматически</translation>
-    </message>
-    <message>
-        <source>When an episode ends, unless it is turned off in your settings on the server (Web). In a group the group&apos;s queue decides.</source>
-        <translation>Когда серия закончилась, если это не выключено в ваших настройках на сервере (в веб-версии). В группе решает очередь группы.</translation>
     </message>
     <message>
         <source>Volume at start</source>
         <translation>Громкость при запуске</translation>
     </message>
     <message>
-        <source>The player&apos;s volume when the app starts. Changes in the player last until you quit.</source>
-        <translation>Громкость плеера при запуске приложения. Изменения в плеере действуют до выхода.</translation>
-    </message>
-    <message>
         <source>Hardware decoding</source>
         <translation>Аппаратное декодирование</translation>
-    </message>
-    <message>
-        <source>Decodes video on the graphics card. Copy is slower but works with more drivers; turn it off if the picture is broken.</source>
-        <translation>Видео декодирует видеокарта. «С копированием» медленнее, но работает с большим числом драйверов; выключите, если картинка искажается.</translation>
     </message>
     <message>
         <source>On</source>
@@ -538,10 +490,6 @@
     <message>
         <source>Always transcode video</source>
         <translation>Всегда перекодировать видео</translation>
-    </message>
-    <message>
-        <source>The server converts every video, even ones the player could play as they are.</source>
-        <translation>Сервер перекодирует любое видео, даже то, что плеер может воспроизвести напрямую.</translation>
     </message>
     <message>
         <source>Transcode HEVC</source>
@@ -572,10 +520,6 @@
         <translation>Разрешить перекодирование в HEVC</translation>
     </message>
     <message>
-        <source>Smaller streams at the same quality, if the server&apos;s hardware can encode HEVC.</source>
-        <translation>Поток меньше при том же качестве, если оборудование сервера умеет кодировать HEVC.</translation>
-    </message>
-    <message>
         <source>Prefer HEVC when transcoding</source>
         <translation>Предпочитать HEVC при перекодировании</translation>
     </message>
@@ -588,16 +532,8 @@
         <translation>Шаг перемотки</translation>
     </message>
     <message>
-        <source>How far the arrow keys and the player&apos;s back and forward buttons jump.</source>
-        <translation>На сколько перематывают стрелки и кнопки назад и вперёд в плеере.</translation>
-    </message>
-    <message>
         <source>Click on the video to pause</source>
         <translation>Пауза по клику на видео</translation>
-    </message>
-    <message>
-        <source>In a room a stray click would pause everyone, so there the play button and Space pause. Clicks on the player&apos;s bars and menus never pause.</source>
-        <translation>В комнате случайный клик поставил бы на паузу всех, поэтому там пауза — кнопкой воспроизведения или пробелом. Клики по панелям и меню плеера паузу не ставят никогда.</translation>
     </message>
     <message>
         <source>Except in a room</source>
@@ -606,10 +542,6 @@
     <message>
         <source>Chapter pictures from the video</source>
         <translation>Картинки глав из кадров видео</translation>
-    </message>
-    <message>
-        <source>When the server has no pictures for the chapters, the app takes a frame of each chapter from the video when you open the chapters, and keeps them. Reads a few megabytes per chapter.</source>
-        <translation>Если на сервере нет картинок для глав, приложение берёт кадр каждой главы из самого видео, когда вы открываете главы, и сохраняет их. Читает несколько мегабайт на главу.</translation>
     </message>
     <message>
         <source>Always</source>
@@ -624,16 +556,60 @@
         <translation>HDR на HDR-экранах</translation>
     </message>
     <message>
-        <source>HDR10 videos play in HDR when Windows has HDR turned on for the display. Off: they are converted to SDR.</source>
-        <translation>Видео в HDR10 показывается в HDR, если в Windows для экрана включён HDR. Если выключено, видео переводится в SDR.</translation>
-    </message>
-    <message>
         <source>Quality</source>
         <translation>Качество</translation>
     </message>
     <message>
-        <source>The most the server may stream; a file above it is transcoded down. Auto measures the connection to the server and sets no limit on a fast one, such as a home network. The player menu changes it for the session.</source>
-        <translation>Наибольший поток с сервера; файл выше этого предела сервер перекодирует. «Авто» измеряет скорость связи с сервером и на быстрой (например, в домашней сети) не ограничивает поток. Меню плеера меняет его до выхода из приложения.</translation>
+        <source>Even videos the player can play</source>
+        <translation>Даже то, что плеер может играть сам</translation>
+    </message>
+    <message>
+        <source>If the server can encode HEVC</source>
+        <translation>Если сервер умеет кодировать HEVC</translation>
+    </message>
+    <message>
+        <source>When the server knows where they are</source>
+        <translation>Если сервер знает, где они</translation>
+    </message>
+    <message>
+        <source>The time now and when the video ends</source>
+        <translation>Сейчас и когда закончится видео</translation>
+    </message>
+    <message>
+        <source>Arrow keys and skip buttons</source>
+        <translation>Для стрелок и кнопок перемотки</translation>
+    </message>
+    <message>
+        <source>Not in rooms</source>
+        <translation>Кроме комнат</translation>
+    </message>
+    <message>
+        <source>When the server has none</source>
+        <translation>Если их нет на сервере</translation>
+    </message>
+    <message>
+        <source>Turn off if the picture is broken</source>
+        <translation>Выключите, если картинка искажается</translation>
+    </message>
+    <message>
+        <source>When HDR is on in Windows</source>
+        <translation>Если HDR включён в Windows</translation>
+    </message>
+    <message>
+        <source>In full screen. The screen may blink</source>
+        <translation>В полноэкранном режиме. Экран может мигнуть</translation>
+    </message>
+    <message>
+        <source>Longer helps slow TVs</source>
+        <translation>Больше — для медленных телевизоров</translation>
+    </message>
+    <message>
+        <source>Smoother motion when the rate cannot change</source>
+        <translation>Плавнее, если частоту сменить нельзя</translation>
+    </message>
+    <message>
+        <source>Higher bitrates are transcoded</source>
+        <translation>Поток выше сервер перекодирует</translation>
     </message>
     <message>
         <source>Auto</source>
@@ -672,10 +648,6 @@
         <translation>Подстраивать частоту дисплея под видео</translation>
     </message>
     <message>
-        <source>In full screen, the display switches to a refresh rate the video divides (a film at 23.976 fps plays at 23.976 or 119.88 Hz) before the video starts, and back when it ends. The screen may go dark for a moment.</source>
-        <translation>В полноэкранном режиме перед началом видео дисплей переключается на частоту, кратную частоте кадров (фильм с 23,976 к/с идёт на 23,976 или 119,88 Гц), а после окончания возвращается обратно. Экран может ненадолго погаснуть.</translation>
-    </message>
-    <message>
         <source>ms</source>
         <translation>мс</translation>
     </message>
@@ -684,16 +656,8 @@
         <translation>Ждать дисплей после переключения</translation>
     </message>
     <message>
-        <source>The longest wait before the video starts, if the system does not report the new rate sooner. Longer helps TVs that take a while to show a picture again.</source>
-        <translation>Наибольшее ожидание перед началом видео, если система не сообщит о новой частоте раньше. Больше — для телевизоров, которым нужно время, чтобы снова показать изображение.</translation>
-    </message>
-    <message>
         <source>Fit the video to the display&apos;s refresh rate</source>
         <translation>Подгонять видео под частоту дисплея</translation>
-    </message>
-    <message>
-        <source>The player speeds the video up or slows it down very slightly so every frame shows for the same time, and adjusts the sound to match. Smoother motion where the display&apos;s rate cannot change (Wayland); uses more of the graphics card.</source>
-        <translation>Плеер чуть ускоряет или замедляет видео, чтобы каждый кадр показывался одинаковое время, и подстраивает звук. Движение плавнее там, где частоту дисплея сменить нельзя (Wayland); видеокарта нагружается сильнее.</translation>
     </message>
 </context>
 <context>
@@ -845,8 +809,8 @@
         <translation>Очень крупный</translation>
     </message>
     <message>
-        <source>This and the style below apply to plain subtitles (SRT, VTT). Styled ones (ASS) follow the last setting.</source>
-        <translation>Размер и стиль ниже действуют на простые субтитры (SRT, VTT). Для субтитров со своим стилем (ASS) решает последняя настройка.</translation>
+        <source>Plain subtitles, such as SRT</source>
+        <translation>Простые субтитры, например SRT</translation>
     </message>
     <message>
         <source>Font</source>
@@ -965,8 +929,8 @@
         <translation>Простой текст</translation>
     </message>
     <message>
-        <source>How much of the style above applies to subtitles with their own styles (ASS).</source>
-        <translation>Насколько стиль выше действует на субтитры со своим стилем (ASS).</translation>
+        <source>Subtitles with their own style, such as ASS</source>
+        <translation>Субтитры со своим стилем, например ASS</translation>
     </message>
     <message>
         <source>Scale outlines of styled subtitles with the video</source>

@@ -258,8 +258,8 @@
         </translation>
     </message>
     <message>
-        <source>Quality: original, the file exactly as the server has it.</source>
-        <translation>Качество: оригинал, файл в точности как на сервере.</translation>
+        <source>Quality: Original</source>
+        <translation>Качество: оригинал</translation>
     </message>
     <message numerus="yes">
         <source>%n already downloaded.</source>

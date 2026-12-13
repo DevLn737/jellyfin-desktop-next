@@ -56,10 +56,7 @@ namespace jfd::desktop {
     gamepad.type = settings::SettingType::Bool;
     gamepad.defaultValue = true;
     gamepad.label = QT_TRANSLATE_NOOP("InputSettings", "Use a gamepad");
-    gamepad.description = QT_TRANSLATE_NOOP(
-        "InputSettings",
-        "Xbox, PlayStation, Switch and 8BitDo controllers. The stick and the d-pad move, the bottom button "
-        "selects, the right one goes back, Start pauses, the triggers seek.");
+    gamepad.description = QT_TRANSLATE_NOOP("InputSettings", "Xbox, PlayStation, Switch and 8BitDo");
     section.settings.append(gamepad);
 
     settings::SettingDescriptor background;
@@ -67,16 +64,13 @@ namespace jfd::desktop {
     background.type = settings::SettingType::Bool;
     background.defaultValue = false;
     background.label = QT_TRANSLATE_NOOP("InputSettings", "Gamepad works in the background");
-    background.description = QT_TRANSLATE_NOOP(
-        "InputSettings", "Off: the gamepad controls the app only while its window is active.");
+    background.description = QT_TRANSLATE_NOOP("InputSettings", "Also when the window is not active");
     section.settings.append(background);
 
     settings::SettingDescriptor check;
     check.key = QStringLiteral("checkButtons");
     check.type = settings::SettingType::Action;
     check.label = QT_TRANSLATE_NOOP("InputSettings", "Check the buttons");
-    check.description = QT_TRANSLATE_NOOP(
-        "InputSettings", "Shows the connected gamepad and what each button does, without doing it.");
     section.settings.append(check);
 
     return registry.registerSection(std::move(section));

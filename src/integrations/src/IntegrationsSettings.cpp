@@ -25,9 +25,6 @@ namespace jfd::integrations {
     discord.type = settings::SettingType::Bool;
     discord.defaultValue = false;
     discord.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Show what I watch in Discord");
-    discord.description = QT_TRANSLATE_NOOP(
-        "IntegrationsSettings",
-        "The Discord app on this computer shows the title, and \"Watching together\" in a group.");
     section.settings.append(discord);
 
     settings::SettingDescriptor hidden;
@@ -35,9 +32,6 @@ namespace jfd::integrations {
     hidden.type = settings::SettingType::Bool;
     hidden.defaultValue = false;
     hidden.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Hide from Discord for now");
-    hidden.description = QT_TRANSLATE_NOOP(
-        "IntegrationsSettings",
-        "Nothing is shown until you turn this off.");
     section.settings.append(hidden);
 
     settings::SettingDescriptor detail;
@@ -80,9 +74,6 @@ namespace jfd::integrations {
     choose.key = key(keys::DiscordChoose);
     choose.type = settings::SettingType::Action;
     choose.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Choose what to show in Discord");
-    choose.description = QT_TRANSLATE_NOOP(
-        "IntegrationsSettings",
-        "Movies, series, music, TV, audiobooks and other videos, and libraries that are never shown.");
     section.settings.append(choose);
 
     for (const auto& [linkKey, label, fallback] :
@@ -93,10 +84,7 @@ namespace jfd::integrations {
       link.type = settings::SettingType::Choice;
       link.defaultValue = QString::fromLatin1(fallback);
       link.label = label;
-      link.description = QT_TRANSLATE_NOOP(
-          "IntegrationsSettings",
-          "Friends see it on your status. When the item has no ID for the site, there is no button; a "
-          "music site is used only for music, a video site only for video.");
+      link.description = QT_TRANSLATE_NOOP("IntegrationsSettings", "A button friends see on your status");
       link.choices = {
           {QStringLiteral("auto"), QT_TRANSLATE_NOOP("IntegrationsSettings", "Automatic")},
           {QStringLiteral("none"), QT_TRANSLATE_NOOP("IntegrationsSettings", "None")},
@@ -118,11 +106,7 @@ namespace jfd::integrations {
     join.type = settings::SettingType::Bool;
     join.defaultValue = false;
     join.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "\"Join\" button in a room");
-    join.description = QT_TRANSLATE_NOOP(
-        "IntegrationsSettings",
-        "In a watch-together room, friends see a button that opens the room in Jellyfin Desktop Next. "
-        "The link shows everyone who sees your status your server's ID and the room's ID (not the "
-        "server's address or your account). Only people with an account on the same server can join.");
+    join.description = QT_TRANSLATE_NOOP("IntegrationsSettings", "Shares your server and room IDs");
     section.settings.append(join);
 
     settings::SettingDescriptor poster;
@@ -130,11 +114,7 @@ namespace jfd::integrations {
     poster.type = settings::SettingType::Bool;
     poster.defaultValue = false;
     poster.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Show the poster in Discord");
-    poster.description = QT_TRANSLATE_NOOP(
-        "IntegrationsSettings",
-        "The poster comes from the open databases your server uses (TMDB, MusicBrainz). When they "
-        "have none, Discord loads it from your server, and people who see your status can see the "
-        "server's address; that works only for servers with a public https address.");
+    poster.description = QT_TRANSLATE_NOOP("IntegrationsSettings", "May show your server's address");
     section.settings.append(poster);
 
     settings::SettingDescriptor updates;
@@ -142,10 +122,6 @@ namespace jfd::integrations {
     updates.type = settings::SettingType::Bool;
     updates.defaultValue = true;
     updates.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Check for updates at startup");
-    updates.description = QT_TRANSLATE_NOOP(
-        "IntegrationsSettings",
-        "A new version is downloaded and its signature checked; it is installed only when you choose "
-        "\"Restart and update\". Builds that cannot update themselves show a link to the download page.");
     section.settings.append(updates);
 
     settings::SettingDescriptor channel;
@@ -164,9 +140,6 @@ namespace jfd::integrations {
     checkNow.key = key(keys::CheckNow);
     checkNow.type = settings::SettingType::Action;
     checkNow.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Check for updates");
-    checkNow.description = QT_TRANSLATE_NOOP(
-        "IntegrationsSettings",
-        "Looks for a newer version in the chosen channel now and says what it found.");
     section.settings.append(checkNow);
 
     return registry.registerSection(section);
