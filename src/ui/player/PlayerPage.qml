@@ -47,6 +47,27 @@ RoutePage {
     property bool osdVisible: true
     // "audio", "subtitles", "speed", "tune", "episodes", "chapters" or "".
     property string openMenu: ""
+    // How much the row of buttons leaves out: the window's width sets the
+    // least (PiP below 960, the volume slider and the subtitles' name below
+    // 900, the chapters below 800, the steps and the duration below 720);
+    // wider fonts or labels may leave out more, so the halves never meet.
+    readonly property int widthLevel: width >= 960 ? 0 : width >= 900 ? 1 : width >= 800 ? 2 : width >= 720 ? 3 : 4
+    property int fitLevel: 0
+    readonly property int barLevel: Math.max(widthLevel, fitLevel)
+    property bool fittingBar: false
+    function fitBar() {
+        if (fittingBar) return
+        fittingBar = true
+        fitLevel = 0
+        leftControls.forceLayout()
+        rightControls.forceLayout()
+        while (fitLevel < 5 && leftControls.width + rightControls.width + Theme.spacingSmall > controlsRow.width) {
+            fitLevel += 1
+            leftControls.forceLayout()
+            rightControls.forceLayout()
+        }
+        fittingBar = false
+    }
     // The page the settings menu opens on ("subtitles" from the tracks menu).
     property string tunePage: ""
     // The settings menu was opened from the tracks menu: back from its page
@@ -1345,10 +1366,12 @@ RoutePage {
                 }
                 width: parent.width
                 height: playPauseButton.height
+                onWidthChanged: Qt.callLater(page.fitBar)
 
                 Row {
                     id: leftControls
                     objectName: "leftControls"
+                    onWidthChanged: if (!page.fittingBar) Qt.callLater(page.fitBar)
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.spacingSmall
@@ -1426,7 +1449,7 @@ RoutePage {
                         anchors.verticalCenter: parent.verticalCenter
                         // A live channel cannot be sought; a narrow window
                         // keeps the seek bar and the arrow keys.
-                        visible: !page.player.live && page.width >= 720
+                        visible: !page.player.live && page.barLevel < 4
                         label: "−" + page.stepSeconds
                         onClicked: page.player.seekBy(-page.stepSeconds)
                         toolTipText: qsTr("Back %1 s").arg(page.stepSeconds)
@@ -1436,7 +1459,7 @@ RoutePage {
                         anchors.verticalCenter: parent.verticalCenter
                         // A live channel cannot be sought; a narrow window
                         // keeps the seek bar and the arrow keys.
-                        visible: !page.player.live && page.width >= 720
+                        visible: !page.player.live && page.barLevel < 4
                         label: "+" + page.stepSeconds
                         onClicked: page.player.seekBy(page.stepSeconds)
                         toolTipText: qsTr("Forward %1 s").arg(page.stepSeconds)
@@ -1458,7 +1481,7 @@ RoutePage {
                         focusPolicy: Qt.TabFocus
                         anchors.verticalCenter: parent.verticalCenter
                         // The mute button stays when the window is narrow.
-                        visible: page.width >= 900
+                        visible: page.barLevel < 2
                         width: page.tvMode ? 140 : 96
                         from: 0
                         to: 100
@@ -1495,6 +1518,7 @@ RoutePage {
                     // Where it is and how long it is: "27:01 / 2:58:41".
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
+                        visible: page.barLevel < 5
                         leftPadding: Theme.spacing
                         rightPadding: Theme.spacingSmall
                         Text {
@@ -1511,7 +1535,7 @@ RoutePage {
                             objectName: "durationText"
                             anchors.verticalCenter: parent.verticalCenter
                             // A narrow window keeps the time alone.
-                            visible: page.hasEnd && page.width >= 720
+                            visible: page.hasEnd && page.barLevel < 4
                             text: " / " + page.clock(page.player.duration)
                             color: Overlay.textSecondary
                             font.pixelSize: Theme.fontSizeBody
@@ -1523,6 +1547,7 @@ RoutePage {
                 Row {
                     id: rightControls
                     objectName: "rightControls"
+                    onWidthChanged: if (!page.fittingBar) Qt.callLater(page.fitBar)
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.spacingSmall
@@ -1535,7 +1560,7 @@ RoutePage {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !page.tvMode
                         iconSource: PlayerIcons.subtitles
-                        label: page.width >= 900 ? page.subtitleLabel : ""
+                        label: page.barLevel < 2 ? page.subtitleLabel : ""
                         toolTipText: qsTr("Audio and subtitles")
                         toolTipSuppressed: page.openMenu === "audio" || page.openMenu === "subtitles"
                         onClicked: page.toggleMenu(page.openMenu === "audio" ? "audio" : "subtitles")
@@ -1563,7 +1588,7 @@ RoutePage {
                         id: chaptersButton
                         objectName: "chaptersButton"
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: page.player.chapters.length > 1 && !page.tvMode && page.width >= 800
+                        visible: page.player.chapters.length > 1 && !page.tvMode && page.barLevel < 3
                         iconSource: PlayerIcons.chapters
                         toolTipText: qsTr("Chapters")
                         toolTipSuppressed: page.openMenu === "chapters"
@@ -1579,13 +1604,14 @@ RoutePage {
                         toolTipSuppressed: page.openMenu === "tune"
                         onClicked: page.toggleMenu("tune")
                     }
-                    // A narrower window drops, in turn, picture in picture,
+                    // A narrower row drops, in turn, picture in picture,
                     // the volume slider and the subtitles' name, the
-                    // chapters, then the steps and the duration.
+                    // chapters, the steps and the duration, then the time
+                    // (see barLevel).
                     OsdButton {
                         objectName: "pip"
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: page.pipAvailable && page.width >= 960
+                        visible: page.pipAvailable && page.barLevel < 1
                         iconSource: PlayerIcons.pip
                         toolTipText: qsTr("Picture in picture")
                         onClicked: page.enterPip()

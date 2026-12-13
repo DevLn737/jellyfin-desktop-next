@@ -549,8 +549,10 @@ TEST_CASE("The bar: the episodes beside the next episode, the subtitles named, e
     // ⏮ ▶ ⏭ ≡, then the steps.
     CHECK(left(play) < left(next));
     CHECK(right(next) <= left(episodes));
-    if (size.width() >= 720) CHECK(right(episodes) <= left(back));
-    else CHECK_FALSE(back->isVisible());
+    // The window's width sets the least that is left out; wider fonts
+    // (Windows) may leave out more, never less.
+    if (back->isVisible()) CHECK(right(episodes) <= left(back));
+    if (size.width() < 720) CHECK_FALSE(back->isVisible());
     // The halves of the row never meet; the last button stays in the window.
     CHECK(right(find(f.page, "leftControls")) < left(find(f.page, "rightControls")));
     CHECK(right(fullscreen) <= size.width());
@@ -561,6 +563,19 @@ TEST_CASE("The bar: the episodes beside the next episode, the subtitles named, e
         f.window.grabWindow().save(shots + QStringLiteral("/player-bar-%1.png").arg(size.width()));
     }
   }
+  // Wider text than the width rules expect (another font, as on Windows):
+  // the row leaves out more, and its halves still never meet.
+  f.window.resize(QSize(960, 600));
+  f.page->setSize(QSizeF(960, 600));
+  QQuickItem* time = find(f.page, "timeText");
+  REQUIRE(time != nullptr);
+  QFont wide = time->property("font").value<QFont>();
+  wide.setPixelSize(48);
+  time->setProperty("font", wide);
+  CHECK(waitFor([&] { return f.page->property("barLevel").toInt() > 0; }, 2000));
+  QTest::qWait(100);
+  CHECK(right(find(f.page, "leftControls")) < left(find(f.page, "rightControls")));
+  CHECK(find(f.page, "speedButton")->isVisible());
   f.player->setRate(1);
 }
 
