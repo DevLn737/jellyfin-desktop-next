@@ -554,7 +554,8 @@ TEST_CASE("The bar: the episodes beside the next episode, the subtitles named, e
     if (back->isVisible()) CHECK(right(episodes) <= left(back));
     if (size.width() < 720) CHECK_FALSE(back->isVisible());
     // The halves of the row never meet; the last button stays in the window.
-    CHECK(right(find(f.page, "leftControls")) < left(find(f.page, "rightControls")));
+    // The row fits itself on the next turn of the event loop.
+    CHECK(waitFor([&] { return right(find(f.page, "leftControls")) < left(find(f.page, "rightControls")); }, 2000));
     CHECK(right(fullscreen) <= size.width());
     CHECK(find(f.page, "speedButton")->isVisible());
     if (!shots.isEmpty()) {
@@ -573,8 +574,7 @@ TEST_CASE("The bar: the episodes beside the next episode, the subtitles named, e
   wide.setPixelSize(48);
   time->setProperty("font", wide);
   CHECK(waitFor([&] { return f.page->property("barLevel").toInt() > 0; }, 2000));
-  QTest::qWait(100);
-  CHECK(right(find(f.page, "leftControls")) < left(find(f.page, "rightControls")));
+  CHECK(waitFor([&] { return right(find(f.page, "leftControls")) < left(find(f.page, "rightControls")); }, 2000));
   CHECK(find(f.page, "speedButton")->isVisible());
   f.player->setRate(1);
 }
