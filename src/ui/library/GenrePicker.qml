@@ -25,8 +25,8 @@ T.Button {
     focusPolicy: Qt.StrongFocus
     font.pixelSize: Theme.fontSizeBody
 
-    text: selected.length === 0 ? qsTr("All genres") : selected.join(", ")
-    Accessible.name: qsTr("Genres: %1").arg(text)
+    text: qsTr("Genre: %1").arg(selected.length === 0 ? qsTr("All") : selected.join(", "))
+    Accessible.name: text
 
     onClicked: popup.visible ? popup.close() : popup.open()
     Keys.onReturnPressed: popup.open()

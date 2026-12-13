@@ -77,6 +77,7 @@ qt_add_qml_module(jfd_ui_controls
     icons/music.svg
     icons/link.svg
     icons/palette.svg
+    icons/grid-view.svg
     icons-dark/favorite.svg
     icons-dark/favorite-border.svg
     icons-dark/info.svg
@@ -113,6 +114,7 @@ qt_add_qml_module(jfd_ui_controls
     icons-dark/music.svg
     icons-dark/link.svg
     icons-dark/palette.svg
+    icons-dark/grid-view.svg
   DEPENDENCIES Jfd.Ui.Theme)
 target_link_libraries(jfd_ui_controls PRIVATE Qt6::Quick jfd_ui_theme)
 jfd_add_translations(jfd_ui_controls)
