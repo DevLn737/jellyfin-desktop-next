@@ -10,8 +10,10 @@ import Jfd.Ui.Library
 // "Download" (with its dialog), the download's state once there is one
 // (which leads to the Downloads page), and "Delete download". Without the
 // server's permission (EnableContentDownloading off) there is no
-// "Download", and a line says why. Nothing at all without the offline
-// module or for items that cannot be downloaded (libraries, people).
+// "Download". Nothing at all without the offline module or for items that
+// cannot be downloaded (libraries, people). `compact` shows one square icon
+// with the state (its tooltip says it) and leaves "Delete download" to the
+// page's menu (canDelete, deleteDownload()).
 Row {
     id: actions
 
@@ -21,6 +23,7 @@ Row {
     // The buttons' height and text size, to match the row they sit in.
     property int buttonHeight: Theme.controlHeight
     property int buttonFontSize: Theme.fontSizeBody
+    property bool compact: false
 
     // `var` lists: a literal string list compiles to a QStringList, whose
     // indexOf (qsizetype) does not convert to int under -Wconversion.
@@ -37,39 +40,73 @@ Row {
     // Not the children's `visible`: that turns false with the row's own and
     // would keep the row hidden.
     readonly property bool showMain: active && (Downloads.allowed || (!isGroup && downloadState.length > 0))
-    readonly property bool showDelete: active && hasFiles
-    readonly property bool showNotice: active && Downloads.permissionKnown && !Downloads.allowed
+    readonly property bool canDelete: active && hasFiles
+    readonly property bool showDelete: canDelete && !compact
+    readonly property string deleteText: isGroup ? qsTr("Delete downloads") : qsTr("Delete download")
+
+    function deleteDownload() { confirmDelete.open() }
+    function activate() {
+        if (actions.isGroup || actions.downloadState === "")
+            dialog.start(actions.itemId, actions.itemType, actions.itemName)
+        else
+            Navigator.navigate("downloads")
+    }
 
     spacing: Theme.spacing
-    visible: showMain || showDelete || showNotice
+    visible: showMain || showDelete
+
+    readonly property url stateIcon: downloadState === "complete" && !isGroup ? Icons.downloaded
+        : downloadState === "failed" ? Icons.error : Icons.download
+    readonly property string stateText: {
+        const s = actions.downloadState
+        const percent = Math.round(actions.progress * 100)
+        // A group shows its members' state like one item does: paused
+        // or waiting is not "Downloading".
+        if (actions.isGroup && s === "complete") return qsTr("Download more")
+        switch (s) {
+        case "complete": return qsTr("Downloaded")
+        case "downloading": return qsTr("Downloading, %1 %").arg(percent)
+        case "queued": return qsTr("Waiting to download")
+        case "paused": return qsTr("Download paused")
+        case "failed": return qsTr("Download failed")
+        default: return qsTr("Download")
+        }
+    }
 
     ActionButton {
         id: mainButton
         objectName: "downloadButton"
         implicitHeight: actions.buttonHeight
         font.pixelSize: actions.buttonFontSize
-        visible: actions.showMain
+        visible: actions.showMain && !actions.compact
         iconSource: actions.downloadState === "complete" && !actions.isGroup ? Icons.downloaded : Icons.download
-        text: {
-            const s = actions.downloadState
-            const percent = Math.round(actions.progress * 100)
-            // A group shows its members' state like one item does: paused
-            // or waiting is not "Downloading".
-            if (actions.isGroup && s === "complete") return qsTr("Download more")
-            switch (s) {
-            case "complete": return qsTr("Downloaded")
-            case "downloading": return qsTr("Downloading, %1 %").arg(percent)
-            case "queued": return qsTr("Waiting to download")
-            case "paused": return qsTr("Download paused")
-            case "failed": return qsTr("Download failed")
-            default: return qsTr("Download")
-            }
-        }
-        onClicked: {
-            if (actions.isGroup || actions.downloadState === "")
-                dialog.start(actions.itemId, actions.itemType, actions.itemName)
-            else
-                Navigator.navigate("downloads")
+        text: actions.stateText
+        onClicked: actions.activate()
+    }
+
+    // The same as one icon: filled when downloaded, a line along the bottom
+    // while it downloads.
+    ToggleIconButton {
+        id: iconButton
+        objectName: "downloadIconButton"
+        implicitWidth: actions.buttonHeight
+        implicitHeight: actions.buttonHeight
+        visible: actions.showMain && actions.compact
+        iconSource: actions.stateIcon
+        on: actions.downloadState === "complete"
+        toolTipText: actions.stateText
+        onClicked: actions.activate()
+        Rectangle {
+            objectName: "downloadIconProgress"
+            visible: actions.progress > 0 && actions.downloadState !== "complete"
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: Theme.radius / 2
+            anchors.bottomMargin: 2
+            width: (parent.width - Theme.radius) * Math.max(0, Math.min(1, actions.progress))
+            height: 3
+            radius: 1.5
+            color: Theme.progress
         }
     }
 
@@ -80,18 +117,8 @@ Row {
         font.pixelSize: actions.buttonFontSize
         visible: actions.showDelete
         iconSource: Icons.remove
-        text: actions.isGroup ? qsTr("Delete downloads") : qsTr("Delete download")
+        text: actions.deleteText
         onClicked: confirmDelete.open()
-    }
-
-    Text {
-        id: notice
-        objectName: "downloadNotAllowed"
-        anchors.verticalCenter: parent.verticalCenter
-        visible: actions.showNotice
-        text: qsTr("Downloading is turned off for your account on this server.")
-        color: Theme.textSecondary
-        font.pixelSize: Theme.fontSizeSmall
     }
 
     DownloadDialog { id: dialog }
@@ -99,7 +126,7 @@ Row {
     AppDialog {
         id: confirmDelete
         objectName: "confirmDeleteDownload"
-        title: actions.isGroup ? qsTr("Delete downloads") : qsTr("Delete download")
+        title: actions.deleteText
         text: qsTr("Delete the downloaded files of \"%1\"? This frees %2. It stays on the server.")
             .arg(actions.itemName).arg(Downloads.formatBytes(Downloads.revision >= 0 ? Downloads.bytesOf(actions.itemId) : 0))
         acceptText: qsTr("Delete")

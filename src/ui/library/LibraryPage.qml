@@ -12,7 +12,7 @@ import Jfd.Ui.Library
 // scroll bar and End work at once; pages of cards load as they come into
 // view. Sort, order, watched state, favorites, genres and year filter the
 // grid; a movie library can list its collections instead. The cards come
-// in three sizes. Listed by name from A to Z, a bar of letters on the right
+// in three sizes (an icon beside the sort). Listed by name from A to Z, a bar of letters on the right
 // (and typing a letter on the grid) scrolls to where that letter starts.
 // The library remembers its choices (Library.createLibrary).
 RoutePage {
@@ -49,6 +49,14 @@ RoutePage {
         for (const genre of l.genres) out.push({ key: "genre:" + genre, label: genre })
         for (const year of l.years) out.push({ key: "year", label: String(year) })
         return out
+    }
+    function clearFilters() {
+        if (!library)
+            return
+        library.playedFilter = LibraryModel.All
+        library.favoritesOnly = false
+        library.genres = []
+        library.years = []
     }
     function dropFilter(key) {
         if (!library)
@@ -155,26 +163,49 @@ RoutePage {
 
             Item { Layout.fillWidth: true }
 
+            // Collections instead of movies (a movie library), Filters, sort,
+            // order and card size; each shows what is chosen, as icons only
+            // in a narrow window.
             Row {
                 id: toolbar
                 spacing: Theme.spacingSmall
+                readonly property bool narrow: page.width < 900
 
-                // Filters: an icon with the number in use; the filters drop
-                // down under it.
-                IconButton {
+                // One drop-down at a time.
+                function closeAll(except) {
+                    if (except !== sortMenu) sortMenu.close()
+                    if (except !== orderMenu) orderMenu.close()
+                    if (except !== densityMenu) densityMenu.close()
+                    if (except !== filtersPopup) page.filtersOpen = false
+                }
+
+                // Collections instead of the movies: on or off.
+                ToolbarButton {
+                    objectName: "libraryShow"
+                    visible: page.library !== null && page.library.canShowCollections
+                    text: qsTr("Collections")
+                    showIcon: false
+                    chevron: false
+                    checkable: true
+                    checked: page.library !== null && page.library.showCollections
+                    onToggled: if (page.library) page.library.showCollections = checked
+                }
+
+                // Filters: with the number in use; they drop down under it.
+                ToolbarButton {
                     id: filtersButton
                     objectName: "libraryFiltersButton"
-                    square: true
                     readonly property int active: page.activeFilters.length
                     iconSource: Icons.filter
-                    toolTipText: qsTr("Filters")
+                    text: qsTr("Filters")
+                    chevron: false
+                    iconOnly: toolbar.narrow
                     Accessible.name: active > 0 ? qsTr("Filters · %1").arg(active) : qsTr("Filters")
                     highlighted: page.filtersOpen || active > 0
-                    toolTipSuppressed: page.filtersOpen
-                    // One drop-down at a time: the sort menu gives way.
                     onClicked: {
-                        sortMenu.close()
-                        page.filtersOpen = !page.filtersOpen
+                        const open = !page.filtersOpen
+                        toolbar.closeAll(filtersPopup)
+                        page.filtersOpen = open
                     }
                     Rectangle {
                         visible: filtersButton.active > 0
@@ -195,11 +226,10 @@ RoutePage {
                         }
                     }
                 }
-                // Sort: an icon; the fields drop down, the current one marked.
-                IconButton {
+                // Sort: the field in use; the fields drop down.
+                ToolbarButton {
                     id: sortButton
                     objectName: "librarySortButton"
-                    square: true
                     readonly property var fields: [
                         { value: "SortName", label: qsTr("Name") },
                         { value: "DateCreated", label: qsTr("Date added") },
@@ -214,19 +244,14 @@ RoutePage {
                         return 0
                     }
                     iconSource: Icons.sort
-                    toolTipText: qsTr("Sort: %1").arg(fields[page.library ? indexOfValue(page.library.sortBy) : 0].label)
-                    Accessible.name: toolTipText
+                    text: fields[page.library ? indexOfValue(page.library.sortBy) : 0].label
+                    iconOnly: toolbar.narrow
+                    Accessible.name: qsTr("Sort: %1").arg(text)
                     highlighted: sortMenu.visible
-                    toolTipSuppressed: sortMenu.visible
-                    // One drop-down at a time: the filters give way (their
-                    // panel does not close on a press outside it).
                     onClicked: {
-                        if (sortMenu.visible) {
-                            sortMenu.close()
-                            return
-                        }
-                        page.filtersOpen = false
-                        sortMenu.open()
+                        const open = !sortMenu.visible
+                        toolbar.closeAll(null)
+                        if (open) sortMenu.open()
                     }
                     PopupMenu {
                         id: sortMenu
@@ -245,15 +270,66 @@ RoutePage {
                         }
                     }
                 }
-                // The order: one press turns it round.
-                IconButton {
+                // The order, Ascending or Descending.
+                ToolbarButton {
+                    id: orderButton
                     objectName: "libraryOrder"
-                    square: true
                     readonly property bool descending: page.library !== null && page.library.descending
                     iconSource: descending ? Icons.down : Icons.up
-                    toolTipText: descending ? qsTr("Descending") : qsTr("Ascending")
-                    Accessible.name: toolTipText
-                    onClicked: if (page.library) page.library.descending = !page.library.descending
+                    showIcon: iconOnly
+                    text: descending ? qsTr("Descending") : qsTr("Ascending")
+                    iconOnly: toolbar.narrow
+                    Accessible.name: text
+                    highlighted: orderMenu.visible
+                    onClicked: {
+                        const open = !orderMenu.visible
+                        toolbar.closeAll(null)
+                        if (open) orderMenu.open()
+                    }
+                    PopupMenu {
+                        id: orderMenu
+                        objectName: "libraryOrderMenu"
+                        anchorItem: orderButton
+                        alignRight: true
+                        entries: [qsTr("Ascending"), qsTr("Descending")]
+                        currentIndex: orderButton.descending ? 1 : 0
+                        onActivated: (index) => { if (page.library) page.library.descending = index === 1 }
+                    }
+                }
+                // The size of the cards.
+                ToolbarButton {
+                    id: densityButton
+                    objectName: "libraryDensity"
+                    readonly property var sizes: [
+                        { value: "small", label: qsTr("Small cards") },
+                        { value: "medium", label: qsTr("Medium cards") },
+                        { value: "large", label: qsTr("Large cards") },
+                    ]
+                    readonly property int current: {
+                        const density = page.library ? page.library.density : "medium"
+                        for (let i = 0; i < sizes.length; ++i)
+                            if (sizes[i].value === density) return i
+                        return 1
+                    }
+                    iconSource: Icons.gridView
+                    text: sizes[current].label
+                    iconOnly: true
+                    chevron: false
+                    highlighted: densityMenu.visible
+                    onClicked: {
+                        const open = !densityMenu.visible
+                        toolbar.closeAll(null)
+                        if (open) densityMenu.open()
+                    }
+                    PopupMenu {
+                        id: densityMenu
+                        objectName: "libraryDensityMenu"
+                        anchorItem: densityButton
+                        alignRight: true
+                        entries: densityButton.sizes.map((s) => s.label)
+                        currentIndex: densityButton.current
+                        onActivated: (index) => { if (page.library) page.library.density = densityButton.sizes[index].value }
+                    }
                 }
             }
         }
@@ -270,7 +346,8 @@ RoutePage {
                 x = Math.max(Theme.spacingSmall, Math.min(corner.x + filtersButton.width - width, parent.width - width - Theme.spacingSmall))
                 y = corner.y + filtersButton.height + 8
             }
-            width: 300
+            // As wide as the watched choices need.
+            width: Math.max(300, playedChoice.implicitWidth + leftPadding + rightPadding)
             // A templated Popup has no height of its own.
             implicitHeight: contentHeight + topPadding + bottomPadding
             padding: Theme.spacing
@@ -287,7 +364,8 @@ RoutePage {
             objectName: "libraryFilters"
             spacing: Theme.spacingSmall
 
-            ChoiceBox {
+            Segmented {
+                id: playedChoice
                 objectName: "libraryPlayed"
                 width: parent.width
                 model: [
@@ -295,22 +373,12 @@ RoutePage {
                     { value: LibraryModel.Unplayed, label: qsTr("Unwatched") },
                     { value: LibraryModel.Played, label: qsTr("Watched") },
                 ]
-                currentIndex: page.library ? indexOfValue(page.library.playedFilter) : 0
-                onActivated: if (page.library) page.library.playedFilter = currentValue
-            }
-            ChoiceBox {
-                objectName: "libraryShow"
-                width: parent.width
-                visible: page.library && page.library.canShowCollections
-                model: [
-                    { value: false, label: qsTr("Movies") },
-                    { value: true, label: qsTr("Collections") },
-                ]
-                currentIndex: page.library && page.library.showCollections ? 1 : 0
-                onActivated: if (page.library) page.library.showCollections = currentValue
+                currentValue: page.library ? page.library.playedFilter : LibraryModel.All
+                onActivated: (value) => { if (page.library) page.library.playedFilter = value }
             }
             GenrePicker {
                 objectName: "libraryGenre"
+                width: parent.width
                 visible: page.library && (page.library.availableGenres.length > 0 || page.library.genres.length > 0)
                 genres: page.library ? page.library.availableGenres : []
                 selected: page.library ? page.library.genres : []
@@ -330,7 +398,7 @@ RoutePage {
                 width: parent.width
                 visible: page.library && (page.library.availableYears.length > 0 || page.library.years.length > 0)
                 model: {
-                    const years = [{ value: 0, label: qsTr("All years") }]
+                    const years = [{ value: 0, label: qsTr("All") }]
                     if (page.library) {
                         const offered = page.library.availableYears.slice().sort((a, b) => b - a)
                         // A remembered year the library no longer has stays choosable.
@@ -345,18 +413,8 @@ RoutePage {
                 }
                 currentIndex: page.library && page.library.years.length > 0
                     ? Math.max(0, indexOfValue(page.library.years[0])) : 0
+                displayText: qsTr("Year: %1").arg(currentText)
                 onActivated: if (page.library) page.library.years = currentValue > 0 ? [currentValue] : []
-            }
-            ChoiceBox {
-                objectName: "libraryDensity"
-                width: parent.width
-                model: [
-                    { value: "small", label: qsTr("Small cards") },
-                    { value: "medium", label: qsTr("Medium cards") },
-                    { value: "large", label: qsTr("Large cards") },
-                ]
-                currentIndex: page.library ? Math.max(0, indexOfValue(page.library.density)) : 1
-                onActivated: if (page.library) page.library.density = currentValue
             }
             Row {
                 height: Theme.controlHeight
@@ -507,13 +565,20 @@ RoutePage {
                         }
                     }
                 }
+                // Nothing at all, or nothing left by the filters (they can
+                // all go at once).
                 StateMessage {
                     objectName: "libraryEmpty"
+                    readonly property bool filtered: page.activeFilters.length > 0
                     anchors.centerIn: parent
+                    width: Math.min(parent.width, 420)
                     visible: page.library && !page.library.loading && page.library.count === 0
                              && page.library.errorText.length === 0
                     kind: "empty"
-                    title: qsTr("Nothing matches these filters.")
+                    title: filtered ? qsTr("Nothing matches these filters") : qsTr("This library is empty")
+                    actionText: qsTr("Clear filters")
+                    retryVisible: filtered
+                    onRetry: page.clearFilters()
                 }
             }
 
@@ -523,6 +588,144 @@ RoutePage {
                 visible: page.library !== null && page.library.alphabetical && grid.view.contentHeight > grid.height
                 onLetterChosen: (letter) => page.library.locateLetter(letter)
             }
+        }
+    }
+
+    // A row of choices, one of them chosen (the watched state). `model` is a list of { value, label }; `activated(value)`
+    // says which was pressed.
+    component Segmented: FocusScope {
+        id: segmented
+        property var model: []
+        property var currentValue
+        readonly property int currentIndex: {
+            for (let i = 0; i < model.length; ++i)
+                if (model[i].value === currentValue) return i
+            return -1
+        }
+        signal activated(var value)
+
+        implicitWidth: segmentRow.implicitWidth + 2 * frame.padding
+        implicitHeight: Theme.controlHeight
+        activeFocusOnTab: true
+
+        Rectangle {
+            id: frame
+            readonly property int padding: 3
+            anchors.fill: parent
+            radius: Theme.radius + 2
+            color: Qt.alpha(Theme.text, 0.04)
+            border.width: 1
+            border.color: Theme.glassBorder
+        }
+        Row {
+            id: segmentRow
+            x: frame.padding
+            y: frame.padding
+            spacing: 2
+            Repeater {
+                model: segmented.model
+                T.AbstractButton {
+                    id: segment
+                    required property var modelData
+                    required property int index
+                    readonly property bool chosen: index === segmented.currentIndex
+                    objectName: segmented.objectName + "_" + index
+                    // Shared out evenly when the control is wider than its
+                    // labels (the filters panel).
+                    width: Math.max(implicitWidth, (segmented.width - 2 * frame.padding - (segmented.model.length - 1) * segmentRow.spacing) / segmented.model.length)
+                    implicitWidth: segmentText.implicitWidth + 2 * Theme.spacing
+                    height: segmented.height - 2 * frame.padding
+                    focus: chosen
+                    focusPolicy: Qt.StrongFocus
+                    hoverEnabled: true
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.checked: chosen
+                    Accessible.name: modelData.label
+                    Keys.onReturnPressed: segment.clicked()
+                    Keys.onEnterPressed: segment.clicked()
+                    onClicked: segmented.activated(modelData.value)
+                    contentItem: Text {
+                        id: segmentText
+                        text: segment.modelData.label
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        color: segment.chosen || segment.hovered ? Theme.text : Theme.textSecondary
+                        font.pixelSize: Theme.fontSizeBody
+                        font.weight: Font.Bold
+                        elide: Text.ElideRight
+                    }
+                    background: Rectangle {
+                        radius: Theme.radius
+                        color: segment.chosen ? Qt.alpha(Theme.text, 0.12)
+                             : segment.hovered ? Qt.alpha(Theme.text, 0.05) : "transparent"
+                        FocusFrame { shown: segment.visualFocus; inset: 0 }
+                    }
+                }
+            }
+        }
+    }
+
+    // A toolbar button: an icon, the value it stands for and a drop-down
+    // mark; only the icon (the value in its tooltip) with `iconOnly`. A
+    // checkable one is tinted with the accent while on.
+    component ToolbarButton: T.Button {
+        id: tool
+        property url iconSource
+        property bool showIcon: true
+        property bool chevron: true
+        property bool iconOnly: false
+
+        implicitHeight: Theme.controlHeight
+        implicitWidth: iconOnly ? implicitHeight : implicitContentWidth + leftPadding + rightPadding
+        leftPadding: iconOnly ? 0 : Theme.spacing + 2
+        rightPadding: iconOnly ? 0 : (chevron ? Theme.spacingSmall + 2 : Theme.spacing + 4)
+        focusPolicy: Qt.StrongFocus
+        hoverEnabled: true
+        Accessible.name: text
+        Keys.onReturnPressed: tool.clicked()
+        Keys.onEnterPressed: tool.clicked()
+
+        contentItem: Item {
+            implicitWidth: toolRow.implicitWidth
+            Row {
+                id: toolRow
+                anchors.centerIn: parent
+                spacing: Theme.spacingSmall
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: tool.showIcon || tool.iconOnly
+                    source: tool.iconSource
+                    size: Theme.iconSize - 2
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: !tool.iconOnly
+                    text: tool.text
+                    color: tool.checked ? Theme.accent : Theme.text
+                    font.pixelSize: Theme.fontSizeBody
+                    font.weight: Font.Bold
+                }
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: tool.chevron && !tool.iconOnly
+                    source: Icons.down
+                    size: Theme.iconSize - 4
+                    color: Theme.textSecondary
+                }
+            }
+        }
+        background: Rectangle {
+            radius: Theme.radius
+            color: tool.checked ? Qt.alpha(Theme.accent, tool.hovered ? 0.24 : 0.14)
+                 : tool.down || tool.hovered || tool.highlighted ? Theme.surfaceHover : Theme.surfaceRaised
+            border.width: 1
+            border.color: tool.checked ? Qt.alpha(Theme.accent, 0.4) : Theme.glassBorder
+            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+            FocusFrame { shown: tool.visualFocus; radius: Theme.radius + Theme.focusRingWidth }
+        }
+        ToolTipLabel {
+            text: tool.text
+            shown: tool.iconOnly && tool.hovered && !tool.down && !tool.highlighted
         }
     }
 }

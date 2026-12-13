@@ -103,6 +103,20 @@ TEST_CASE("A series page plays its next-up episode and shows that episode's seas
   CHECK(play.last()[0].toString() == QStringLiteral("e11"));
 }
 
+TEST_CASE("An item the server no longer has is not found, which trying again does not change") {
+  Show show;
+  LibraryFixture f([&show](const HttpRequest& r) { return show(r); });
+  ItemDetails page(f.client);
+  page.setItemId(QStringLiteral("gone"));
+  REQUIRE(waitFor([&] { return !page.errorText().isEmpty() && !page.loading(); }));
+  CHECK(page.notFound());
+  // Another error is not "not found"; a good answer clears both.
+  page.setItemId(QStringLiteral("m1"));
+  REQUIRE(waitFor([&] { return page.loaded() && !page.loading(); }));
+  CHECK_FALSE(page.notFound());
+  CHECK(page.errorText().isEmpty());
+}
+
 TEST_CASE("Without next-up a series plays its first episode; a season its first unwatched") {
   Show show;
   show.nextUp = false;
@@ -299,6 +313,12 @@ TEST_CASE("Search finds tracks and people; people come last") {
   CHECK(results.entry(0)->item.type == QStringLiteral("Person"));
   search.setKind(QStringLiteral("all"));
   CHECK(results.count() == 3);
+  // "All" shows rows by kind, whichever tab is open.
+  CHECK(search.movies()->count() == 1);
+  CHECK(search.music()->count() == 1);
+  CHECK(search.people()->count() == 1);
+  CHECK(search.series()->count() == 0);
+  CHECK(search.episodes()->count() == 0);
 
   const HttpRequest* items = nullptr;
   const HttpRequest* people = nullptr;

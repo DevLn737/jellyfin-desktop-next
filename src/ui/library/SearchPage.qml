@@ -10,13 +10,16 @@ import Jfd.Ui.Library
 
 // Search as you type: a big field with the query going out once typing
 // pauses (Enter sends it at once, only the latest text's results show),
-// then tabs by kind with their counts (all, films, series, episodes,
-// people, music) and the results. Down moves from the field into the
-// results.
+// then tabs by kind with their counts (all, movies, series, episodes,
+// people, music) and the results: under "All" a row per kind (episodes as
+// 16:9 stills, people round), under a kind one grid. Down moves from the
+// field into the results.
 RoutePage {
     id: page
 
     readonly property SearchModel search: Library.search
+    // "All" with results shows them as rows by kind.
+    readonly property bool showGroups: search !== null && search.kind === "all" && search.results.count > 0
 
     title: qsTr("Search")
 
@@ -44,12 +47,12 @@ RoutePage {
                 color: Theme.textSecondary
             }
             // Exactly what SearchModel asks the server for.
-            placeholderText: qsTr("Films, series, episodes, music, people")
+            placeholderText: qsTr("Movies, series, episodes, music, people")
             text: page.search ? page.search.text : ""
             inputMethodHints: Qt.ImhNoPredictiveText
             onTextChanged: if (page.search && page.search.text !== text) page.search.text = text
             onAccepted: if (page.search) page.search.submit()
-            KeyNavigation.down: grid
+            KeyNavigation.down: page.showGroups ? groupScope : grid
         }
 
         // The kinds, with how many of each the answer has.
@@ -76,7 +79,7 @@ RoutePage {
                 Repeater {
                     model: [
                         { kind: "all", label: qsTr("All") },
-                        { kind: "movies", label: qsTr("Films") },
+                        { kind: "movies", label: qsTr("Movies") },
                         { kind: "series", label: qsTr("Series") },
                         { kind: "episodes", label: qsTr("Episodes") },
                         { kind: "people", label: qsTr("People") },
@@ -128,14 +131,92 @@ RoutePage {
             }
         }
 
-        Text {
+        StateMessage {
             objectName: "searchError"
             Layout.fillWidth: true
-            visible: text.length > 0
-            text: page.search ? page.search.errorText : ""
-            color: Theme.error
-            font.pixelSize: Theme.fontSizeBody
-            wrapMode: Text.Wrap
+            Layout.preferredHeight: visible ? implicitHeight + Theme.spacingHuge : 0
+            visible: description.length > 0
+            kind: Library.online ? "error" : "offline"
+            description: page.search ? page.search.errorText : ""
+            onRetry: if (page.search) page.search.submit()
+        }
+
+        // "All": a row per kind, each with its own card shape.
+        Flickable {
+            SmoothWheel {}
+            id: groups
+            objectName: "searchGroups"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: page.showGroups
+            contentHeight: groupColumn.implicitHeight + Theme.spacingHuge
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+
+            // Taking the focus (Down from the field) hands it to the first
+            // row.
+            FocusScope {
+                id: groupScope
+                width: groups.width
+                height: groupColumn.implicitHeight
+                onActiveFocusChanged: {
+                    if (!activeFocus || groupColumn.focusedRow())
+                        return
+                    for (let i = 0; i < groupRepeater.count; ++i) {
+                        const row = groupRepeater.itemAt(i)
+                        if (row && row.visible) {
+                            row.forceActiveFocus(Qt.TabFocusReason)
+                            return
+                        }
+                    }
+                }
+
+                Column {
+                    id: groupColumn
+                    width: groups.width
+                    spacing: Theme.spacingHuge
+                    function focusedRow() {
+                        for (let i = 0; i < groupRepeater.count; ++i) {
+                            const row = groupRepeater.itemAt(i)
+                            if (row && row.activeFocus)
+                                return row
+                        }
+                        return null
+                    }
+
+                    Repeater {
+                        id: groupRepeater
+                        model: [
+                            { key: "movies", title: qsTr("Movies"), shape: "poster" },
+                            { key: "series", title: qsTr("Series"), shape: "poster" },
+                            { key: "episodes", title: qsTr("Episodes"), shape: "thumb" },
+                            { key: "people", title: qsTr("People"), shape: "circle" },
+                            { key: "music", title: qsTr("Music"), shape: "square" },
+                        ]
+                        delegate: CardRow {
+                            id: groupRow
+                            required property var modelData
+                            required property int index
+                            objectName: "searchGroup_" + modelData.key
+                            width: groupColumn.width
+                            height: visible ? implicitHeight : 0
+                            visible: count > 0
+                            title: modelData.title
+                            model: page.search ? page.search[modelData.key] : null
+                            cardHeight: Math.round(Theme.cardWidthFor(modelData.shape) / Theme.cardAspectFor(modelData.shape)) + Theme.cardCaptionHeight
+                            delegate: ItemCard { shape: groupRow.modelData.shape }
+                            // The focus follows the row in view.
+                            onActiveFocusChanged: if (activeFocus) {
+                                const top = y, bottom = y + height
+                                if (top < groups.contentY)
+                                    groups.contentY = top
+                                else if (bottom > groups.contentY + groups.height)
+                                    groups.contentY = Math.min(bottom - groups.height, groups.contentHeight - groups.height)
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         CardGrid {
@@ -143,6 +224,7 @@ RoutePage {
             objectName: "searchResults"
             Layout.fillWidth: true
             Layout.fillHeight: true
+            visible: !page.showGroups
             model: page.search ? page.search.results : null
             delegate: ItemCard {}
 
@@ -150,13 +232,14 @@ RoutePage {
                 anchors.centerIn: parent
                 visible: page.search && page.search.loading && grid.count === 0
             }
-            Text {
+            StateMessage {
+                objectName: "searchNothing"
                 anchors.centerIn: parent
+                width: Math.min(parent.width, 420)
                 visible: page.search && !page.search.loading && grid.count === 0
                          && page.search.text.trim().length > 0 && page.search.errorText.length === 0
-                text: qsTr("Nothing found.")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontSizeBody
+                kind: "empty"
+                title: qsTr("Nothing found")
             }
         }
     }

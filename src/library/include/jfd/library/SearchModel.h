@@ -36,6 +36,13 @@ namespace jfd::library {
     Q_PROPERTY(QString kind READ kind WRITE setKind NOTIFY kindChanged)
     // How many results of each kind the latest answer has, "all" included.
     Q_PROPERTY(QVariantMap counts READ counts NOTIFY countsChanged)
+    // The latest answer by kind, for "all" shown as rows: episodes with
+    // 16:9 stills, the rest with their posters.
+    Q_PROPERTY(jfd::library::ItemListModel* movies READ movies CONSTANT)
+    Q_PROPERTY(jfd::library::ItemListModel* series READ series CONSTANT)
+    Q_PROPERTY(jfd::library::ItemListModel* episodes READ episodes CONSTANT)
+    Q_PROPERTY(jfd::library::ItemListModel* people READ people CONSTANT)
+    Q_PROPERTY(jfd::library::ItemListModel* music READ music CONSTANT)
 
   public:
     struct Options {
@@ -58,6 +65,11 @@ namespace jfd::library {
     QString kind() const { return m_kind; }
     void setKind(const QString& kind);
     QVariantMap counts() const { return m_counts; }
+    ItemListModel* movies() { return &m_movies; }
+    ItemListModel* series() { return &m_series; }
+    ItemListModel* episodes() { return &m_episodes; }
+    ItemListModel* people() { return &m_peopleResults; }
+    ItemListModel* music() { return &m_music; }
     // The kind a result of `type` belongs to ("movies", ..., or "").
     static QString kindOf(const QString& type);
 
@@ -97,6 +109,11 @@ namespace jfd::library {
     QString m_kind = QStringLiteral("all");
     QList<ItemListModel::Entry> m_all;
     QVariantMap m_counts;
+    ItemListModel m_movies;
+    ItemListModel m_series;
+    ItemListModel m_episodes;
+    ItemListModel m_peopleResults;
+    ItemListModel m_music;
   };
 
 } // namespace jfd::library

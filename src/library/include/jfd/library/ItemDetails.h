@@ -38,6 +38,9 @@ namespace jfd::library {
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(bool loaded READ loaded NOTIFY itemChanged)
     Q_PROPERTY(QString errorText READ errorText NOTIFY errorTextChanged)
+    // The error is that the server has no such item (removed): trying
+    // again does not help.
+    Q_PROPERTY(bool notFound READ notFound NOTIFY errorTextChanged)
 
     Q_PROPERTY(QString name READ name NOTIFY itemChanged)
     Q_PROPERTY(QString type READ type NOTIFY itemChanged)
@@ -125,6 +128,7 @@ namespace jfd::library {
     bool loading() const { return m_pending > 0; }
     bool loaded() const { return m_item.has_value(); }
     QString errorText() const { return m_errorText; }
+    bool notFound() const { return m_notFound; }
     const std::optional<api::Item>& item() const { return m_item; }
 
     QString name() const;
@@ -218,7 +222,7 @@ namespace jfd::library {
   private:
     void begin();
     void done();
-    void setError(const QString& text);
+    void setError(const QString& text, bool notFound = false);
     void showItem(const api::Item& item);
     void loadChildren(quint64 generation);
     void loadExtras(quint64 generation);
@@ -239,6 +243,7 @@ namespace jfd::library {
     quint64 m_generation = 0;
     int m_pending = 0;
     QString m_errorText;
+    bool m_notFound = false;
     std::optional<api::Item> m_item;
     std::optional<api::Item> m_target;
     QUrl m_posterUrl;

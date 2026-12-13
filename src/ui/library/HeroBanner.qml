@@ -12,12 +12,12 @@ import Jfd.Ui.Library
 // couple of new ones nobody started). A line saying why it is here
 // ("Continue watching", "Next episode", "New"), the logo or the title, year,
 // genres, length and age rating, two lines of the description, then Play or
-// Resume, More and a favorite toggle, with the part left to watch. The next
-// item comes by itself every few seconds, also in TV mode and with simplified
-// effects; moving the pointer over the banner starts the wait again, and it
-// stays put while the focus is on the banner (the user is choosing). The
-// dots below choose one, also by focusing them, so Left and Right along the
-// dots go through the items.
+// Resume, the favorite and watched toggles and Details, with the part left
+// to watch. The next item comes by itself every few seconds, also in TV
+// mode and with simplified effects; it stays put while the pointer is over
+// the banner or the focus is on it (the user is reading or choosing), and a
+// press starts the wait again. The dots below choose one, also by focusing
+// them, so Left and Right along the dots go through the items.
 //
 // The backdrop is not drawn here: the page draws it behind its rows
 // (HeroBackdrop), wider than the margins, from `current`.
@@ -62,9 +62,9 @@ FocusScope {
         }
     }
 
-    // Shows the arrows. Moving the pointer does not hold the next item
-    // back: only a press does. The arrows sit in the page margins, so the
-    // area reaches out to them.
+    // Shows the arrows and holds the next item back while the pointer is
+    // over the banner. The arrows sit in the page margins, so the area
+    // reaches out to them.
     HoverHandler {
         id: hover
         margin: banner.sideInset
@@ -81,8 +81,9 @@ FocusScope {
         objectName: "heroTimer"
         interval: banner.interval
         repeat: true
-        // Not while the focus is on the banner: the user is choosing there.
-        running: banner.count > 1 && banner.visible && !banner.activeFocus
+        // Not while the pointer or the focus is on the banner: the user is
+        // reading or choosing there.
+        running: banner.count > 1 && banner.visible && !banner.activeFocus && !hover.hovered
                  && Qt.application.state === Qt.ApplicationActive
         onTriggered: banner.current = (banner.current + 1) % banner.count
     }
@@ -277,23 +278,22 @@ FocusScope {
                                 Library.play(slide.itemId, slide.resumable ? slide.playbackPositionTicks : 0)
                         }
                     }
-                    IconButton {
+                    ToggleIconButton {
                         objectName: "heroFavorite"
-                        square: true
                         implicitWidth: parent.buttonHeight
                         implicitHeight: parent.buttonHeight
                         iconSource: slide.favorite ? Icons.favorite : Icons.favoriteBorder
+                        on: slide.favorite
                         toolTipText: slide.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                         onClicked: Library.setFavorite(slide.itemId, !slide.favorite)
                     }
-                    IconButton {
+                    ToggleIconButton {
                         objectName: "heroPlayed"
-                        square: true
                         visible: slide.type !== "Series"
                         implicitWidth: parent.buttonHeight
                         implicitHeight: parent.buttonHeight
                         iconSource: Icons.check
-                        opacity: slide.played ? 1 : 0.75
+                        on: slide.played
                         toolTipText: slide.played ? qsTr("Mark as not watched") : qsTr("Mark as watched")
                         onClicked: Library.setPlayed(slide.itemId, !slide.played, slide.favorite)
                     }
@@ -302,7 +302,7 @@ FocusScope {
                         implicitHeight: parent.buttonHeight
                         font.pixelSize: Theme.fontSizeLarge - 1
                         iconSource: Icons.info
-                        text: qsTr("More")
+                        text: qsTr("Details")
                         onClicked: Navigator.navigate(slide.isEpisode && slide.seriesId.length > 0
                             ? Library.routeFor(slide.seriesId, "Series")
                             : Library.routeFor(slide.itemId, slide.type))

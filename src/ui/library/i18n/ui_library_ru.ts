@@ -211,10 +211,6 @@
         <translation>Удалить загрузку</translation>
     </message>
     <message>
-        <source>Downloading is turned off for your account on this server.</source>
-        <translation>Скачивание выключено для вашей учётной записи на этом сервере.</translation>
-    </message>
-    <message>
         <source>Delete the downloaded files of &quot;%1&quot;? This frees %2. It stays on the server.</source>
         <translation>Удалить скачанные файлы «%1»? Освободится %2. На сервере всё останется.</translation>
     </message>
@@ -431,12 +427,12 @@
 <context>
     <name>GenrePicker</name>
     <message>
-        <source>All genres</source>
-        <translation>Все жанры</translation>
+        <source>Genre: %1</source>
+        <translation>Жанр: %1</translation>
     </message>
     <message>
-        <source>Genres: %1</source>
-        <translation>Жанры: %1</translation>
+        <source>All</source>
+        <translation>Все</translation>
     </message>
     <message>
         <source>Clear</source>
@@ -489,10 +485,6 @@
         <source>Recording</source>
         <translation>Запись</translation>
     </message>
-    <message>
-        <source>Menu: recording options</source>
-        <translation>Меню: запись</translation>
-    </message>
 </context>
 <context>
     <name>HeroBanner</name>
@@ -530,15 +522,11 @@
     </message>
     <message>
         <source>Mark as not watched</source>
-        <translation>Отметить как непросмотренное</translation>
+        <translation>Снять отметку просмотра</translation>
     </message>
     <message>
         <source>Mark as watched</source>
-        <translation>Отметить как просмотренное</translation>
-    </message>
-    <message>
-        <source>More</source>
-        <translation>Подробнее</translation>
+        <translation>Отметить просмотренным</translation>
     </message>
     <message>
         <source>Previous</source>
@@ -555,6 +543,10 @@
     <message>
         <source>Add to favorites</source>
         <translation>В избранное</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Подробнее</translation>
     </message>
     <message>
         <source>Item %1 of %2</source>
@@ -576,7 +568,7 @@
         <translation>Продолжить просмотр</translation>
     </message>
     <message>
-        <source>Downloaded films</source>
+        <source>Downloaded movies</source>
         <translation>Скачанные фильмы</translation>
     </message>
     <message>
@@ -658,22 +650,6 @@
         <translation>Критики %1%</translation>
     </message>
     <message>
-        <source>Film</source>
-        <translation>Фильм</translation>
-    </message>
-    <message>
-        <source>Series</source>
-        <translation>Сериал</translation>
-    </message>
-    <message>
-        <source>Season</source>
-        <translation>Сезон</translation>
-    </message>
-    <message>
-        <source>Episode</source>
-        <translation>Серия</translation>
-    </message>
-    <message>
         <source>Director</source>
         <translation>Режиссёр</translation>
     </message>
@@ -730,6 +706,14 @@
         <translation>Смотреть</translation>
     </message>
     <message>
+        <source>Mark as not watched</source>
+        <translation>Снять отметку просмотра</translation>
+    </message>
+    <message>
+        <source>Mark as watched</source>
+        <translation>Отметить просмотренным</translation>
+    </message>
+    <message>
         <source>From the beginning</source>
         <translation>С начала</translation>
     </message>
@@ -740,6 +724,14 @@
     <message>
         <source>Version: %1</source>
         <translation>Версия: %1</translation>
+    </message>
+    <message>
+        <source>Scroll left</source>
+        <translation>Прокрутить влево</translation>
+    </message>
+    <message>
+        <source>Scroll right</source>
+        <translation>Прокрутить вправо</translation>
     </message>
     <message>
         <source>Trailers and extras</source>
@@ -754,20 +746,8 @@
         <translation>В избранное</translation>
     </message>
     <message>
-        <source>Watched</source>
-        <translation>Просмотрено</translation>
-    </message>
-    <message>
-        <source>Mark watched</source>
-        <translation>Отметить просмотренным</translation>
-    </message>
-    <message>
         <source>%1 of %2 watched</source>
         <translation>%1 из %2 просмотрено</translation>
-    </message>
-    <message>
-        <source>Next: %1</source>
-        <translation>Следующая: %1</translation>
     </message>
     <message>
         <source>Specials</source>
@@ -784,14 +764,6 @@
     <message>
         <source>More actions</source>
         <translation>Другие действия</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n min left</source>
-        <translation>
-            <numerusform>осталась %n мин</numerusform>
-            <numerusform>осталось %n мин</numerusform>
-            <numerusform>осталось %n мин</numerusform>
-        </translation>
     </message>
     <message>
         <source>Mark season unwatched</source>
@@ -847,6 +819,10 @@
     <message>
         <source>Library</source>
         <translation>Библиотека</translation>
+    </message>
+    <message>
+        <source>Year: %1</source>
+        <translation>Год: %1</translation>
     </message>
     <message numerus="yes">
         <source>%n item(s)</source>
@@ -905,6 +881,18 @@
         <translation>Все</translation>
     </message>
     <message>
+        <source>Nothing matches these filters</source>
+        <translation>Под эти фильтры ничего не подходит</translation>
+    </message>
+    <message>
+        <source>This library is empty</source>
+        <translation>Библиотека пуста</translation>
+    </message>
+    <message>
+        <source>Clear filters</source>
+        <translation>Сбросить фильтры</translation>
+    </message>
+    <message>
         <source>Unwatched</source>
         <translation>Непросмотренные</translation>
     </message>
@@ -913,16 +901,8 @@
         <translation>Просмотренные</translation>
     </message>
     <message>
-        <source>Movies</source>
-        <translation>Фильмы</translation>
-    </message>
-    <message>
         <source>Collections</source>
         <translation>Коллекции</translation>
-    </message>
-    <message>
-        <source>All years</source>
-        <translation>Все годы</translation>
     </message>
     <message>
         <source>Small cards</source>
@@ -943,10 +923,6 @@
     <message>
         <source>Remove filter %1</source>
         <translation>Убрать фильтр %1</translation>
-    </message>
-    <message>
-        <source>Nothing matches these filters.</source>
-        <translation>Ничего не подходит под эти фильтры.</translation>
     </message>
 </context>
 <context>
@@ -1117,8 +1093,8 @@
         <translation>♡ В избранное</translation>
     </message>
     <message>
-        <source>No films or series with this person.</source>
-        <translation>Фильмов и сериалов с этим человеком нет.</translation>
+        <source>No movies or series with this person</source>
+        <translation>Нет фильмов и сериалов с этим человеком</translation>
     </message>
 </context>
 <context>
@@ -1245,11 +1221,15 @@
         <translation>Поиск</translation>
     </message>
     <message>
+        <source>Movies, series, episodes, music, people</source>
+        <translation>Фильмы, сериалы, эпизоды, музыка, люди</translation>
+    </message>
+    <message>
         <source>All</source>
         <translation>Все</translation>
     </message>
     <message>
-        <source>Films</source>
+        <source>Movies</source>
         <translation>Фильмы</translation>
     </message>
     <message>
@@ -1269,12 +1249,8 @@
         <translation>Музыка</translation>
     </message>
     <message>
-        <source>Nothing found.</source>
-        <translation>Ничего не найдено.</translation>
-    </message>
-    <message>
-        <source>Films, series, episodes, music, people</source>
-        <translation>Фильмы, сериалы, серии, музыка, люди</translation>
+        <source>Nothing found</source>
+        <translation>Ничего не найдено</translation>
     </message>
 </context>
 <context>

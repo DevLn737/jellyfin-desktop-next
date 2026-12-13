@@ -40,11 +40,6 @@ RoutePage {
         anchors.topMargin: Theme.spacingLarge
         spacing: Theme.spacingLarge
 
-        PageTopBar {
-            objectName: "personTopBar"
-            Layout.fillWidth: true
-        }
-
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacingLarge
@@ -139,7 +134,7 @@ RoutePage {
                 visible: page.items && !page.items.loading && page.items.count === 0
                          && page.items.errorText.length === 0
                 kind: "empty"
-                title: qsTr("No films or series with this person.")
+                title: qsTr("No movies or series with this person")
             }
         }
     }

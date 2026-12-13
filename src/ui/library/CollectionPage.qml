@@ -61,11 +61,6 @@ RoutePage {
         anchors.topMargin: Theme.spacingLarge
         spacing: Theme.spacingLarge
 
-        PageTopBar {
-            objectName: "collectionTopBar"
-            Layout.fillWidth: true
-        }
-
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing

@@ -269,9 +269,10 @@ namespace jfd::library {
     if (m_pending > 0 && --m_pending == 0) Q_EMIT loadingChanged();
   }
 
-  void ItemDetails::setError(const QString& text) {
-    if (m_errorText == text) return;
+  void ItemDetails::setError(const QString& text, bool notFound) {
+    if (m_errorText == text && m_notFound == notFound) return;
     m_errorText = text;
+    m_notFound = notFound;
     Q_EMIT errorTextChanged();
   }
 
@@ -318,7 +319,9 @@ namespace jfd::library {
     m_client.itemDetails(m_itemId, this, [this, generation](api::Result<api::Item> result) {
       if (generation != m_generation) return;
       if (!result) {
-        setError(library::errorText(result.error()));
+        const api::ApiError& error = result.error();
+        setError(library::errorText(error),
+                 error.kind == api::ApiError::Kind::Http && error.httpStatus == 404);
         done();
         return;
       }

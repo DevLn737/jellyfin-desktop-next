@@ -61,13 +61,6 @@
             <numerusform>%n episodes</numerusform>
         </translation>
     </message>
-    <message numerus="yes">
-        <source>%n min left</source>
-        <translation>
-            <numerusform>%n min left</numerusform>
-            <numerusform>%n min left</numerusform>
-        </translation>
-    </message>
 </context>
 <context>
     <name>LibraryPage</name>

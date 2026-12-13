@@ -2,20 +2,24 @@ import QtQuick
 import Jfd.Ui.Theme
 
 // One shared look for "nothing here", "something went wrong" and "no
-// connection". `kind` is "empty", "error" or "offline"; each has a default
-// title; `description` adds a line. With `retryVisible` a button emits
-// retry(). Screens put it where their content would be.
+// connection". `kind` is "empty", "error", "offline" or "notFound" (the
+// server has no such thing: nothing to try again); each has a default
+// title; `description` adds a line. With `retryVisible` a button
+// (`actionText`, "Try again" by default) emits retry(). Screens put it where
+// their content would be.
 Item {
     id: state
 
     property string kind: "empty"
     property string title: kind === "error" ? qsTr("Something went wrong")
                          : kind === "offline" ? qsTr("No connection")
+                         : kind === "notFound" ? qsTr("Not available")
                          : qsTr("Nothing here yet")
     property string description
     // The same as description (a screen can read the message back).
     property alias text: state.description
-    property bool retryVisible: kind !== "empty"
+    property bool retryVisible: kind === "error" || kind === "offline"
+    property string actionText: qsTr("Try again")
 
     signal retry()
 
@@ -60,7 +64,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: state.retryVisible
             primary: true
-            text: qsTr("Try again")
+            text: state.actionText
             onClicked: state.retry()
         }
     }

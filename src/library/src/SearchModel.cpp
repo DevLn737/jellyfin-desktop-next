@@ -35,6 +35,8 @@ namespace jfd::library {
 
   void SearchModel::follow(LibraryUpdates& updates) {
     connect(&updates, &LibraryUpdates::userDataChanged, &m_results, &ItemListModel::applyUserData);
+    for (ItemListModel* group : {&m_movies, &m_series, &m_episodes, &m_peopleResults, &m_music})
+      connect(&updates, &LibraryUpdates::userDataChanged, group, &ItemListModel::applyUserData);
     // The entries of other kinds keep it too, for when their tab shows.
     connect(&updates, &LibraryUpdates::userDataChanged, this, [this](const api::UserItemData& data) {
       for (ItemListModel::Entry& entry : m_all) {
@@ -129,6 +131,23 @@ namespace jfd::library {
       m_counts = counts;
       Q_EMIT countsChanged();
     }
+    QList<ItemListModel::Entry> movies, series, episodes, people, music;
+    const QSize thumbPixels =
+        cardImageSize(CardShape::Thumb, m_options.cardWidth * 16 / 9, m_options.devicePixelRatio);
+    for (const ItemListModel::Entry& entry : m_all) {
+      const QString kind = kindOf(entry.item.type);
+      if (kind == QLatin1String("movies")) movies.append(entry);
+      else if (kind == QLatin1String("series")) series.append(entry);
+      else if (kind == QLatin1String("episodes"))
+        episodes.append({entry.item, cardImageUrl(m_client, entry.item, CardShape::Thumb, thumbPixels)});
+      else if (kind == QLatin1String("people")) people.append(entry);
+      else if (kind == QLatin1String("music")) music.append(entry);
+    }
+    m_movies.setEntries(std::move(movies));
+    m_series.setEntries(std::move(series));
+    m_episodes.setEntries(std::move(episodes));
+    m_peopleResults.setEntries(std::move(people));
+    m_music.setEntries(std::move(music));
     showKind();
   }
 

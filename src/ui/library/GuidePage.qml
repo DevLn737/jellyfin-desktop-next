@@ -228,13 +228,6 @@ RoutePage {
                     onClicked: recordMenu.run(modelData.name)
                 }
             }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: page.canRecordFocused
-                text: qsTr("Menu: recording options")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontSizeSmall
-            }
         }
 
         // The time line over the programmes.

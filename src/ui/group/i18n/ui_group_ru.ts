@@ -152,22 +152,6 @@
 <context>
     <name>RoomsPage</name>
     <message>
-        <source>Playing</source>
-        <translation>Идёт просмотр</translation>
-    </message>
-    <message>
-        <source>Paused</source>
-        <translation>На паузе</translation>
-    </message>
-    <message>
-        <source>Waiting for everyone</source>
-        <translation>Ждём всех</translation>
-    </message>
-    <message>
-        <source>Nothing playing</source>
-        <translation>Ничего не воспроизводится</translation>
-    </message>
-    <message>
         <source>Watch together</source>
         <translation>Смотреть вместе</translation>
     </message>
@@ -218,22 +202,6 @@
     <message>
         <source>Could not load the rooms.</source>
         <translation>Не удалось загрузить комнаты.</translation>
-    </message>
-    <message>
-        <source>This room has closed.</source>
-        <translation>Эта комната закрылась.</translation>
-    </message>
-    <message>
-        <source>Members (%1)</source>
-        <translation>Участники (%1)</translation>
-    </message>
-    <message>
-        <source>Join</source>
-        <translation>Войти</translation>
-    </message>
-    <message>
-        <source>Back to rooms</source>
-        <translation>К комнатам</translation>
     </message>
 </context>
 </TS>

@@ -5,53 +5,20 @@ import Jfd.Ui.Shell
 import Jfd.Ui.Group
 
 // The rooms on the server, outside a room (GroupPage shows it while not in
-// one): the live list of RoomCards, a room's card with its members and
-// Join, and Create room for users who may create. The list is asked for
-// while this page shows in the active window (RoomsSession.active), at
-// once and then every 5 s.
+// one): the live list of RoomCards, each with its members and Join (a
+// click, Enter or Select on the card joins), and Create room for users who
+// may create. The list is asked for while this page shows in the active
+// window (RoomsSession.active), at once and then every 5 s.
 //
 // Keys: arrows, Tab and Enter as everywhere (TV mode: arrows, Select and
-// Back only; the room's name from the on-screen keyboard); Back (Esc)
-// closes an open card before it leaves the page.
+// Back only; the room's name from the on-screen keyboard).
 FocusScope {
     id: root
 
     readonly property var rooms: RoomsSession
     readonly property var group: GroupSession
-    readonly property bool cardOpen: rooms.selectedId.length > 0
     readonly property bool online: rooms.online
     readonly property bool inGroup: group.inGroup
-
-    function stateText(state) {
-        switch (state) {
-        case "playing": return qsTr("Playing")
-        case "paused": return qsTr("Paused")
-        case "waiting": return qsTr("Waiting for everyone")
-        default: return qsTr("Nothing playing")
-        }
-    }
-
-    function openCard(roomId) {
-        root.rooms.select(roomId)
-        if (joinButton.enabled)
-            joinButton.forceActiveFocus(Qt.TabFocusReason)
-        else
-            backButton.forceActiveFocus(Qt.TabFocusReason)
-    }
-
-    // Back to the list, onto the card that was open; false without one.
-    function closeCard() {
-        if (!root.cardOpen)
-            return false
-        const index = root.rooms.indexOf(root.rooms.selectedId)
-        root.rooms.select("")
-        const card = index >= 0 ? roomList.itemAt(index) : null
-        if (card)
-            card.forceActiveFocus(Qt.TabFocusReason)
-        else
-            root.focusFirst()
-        return true
-    }
 
     function focusFirst() {
         if (createButton.visible)
@@ -62,20 +29,11 @@ FocusScope {
             refreshButton.forceActiveFocus(Qt.TabFocusReason)
     }
 
-    Keys.onEscapePressed: (event) => { event.accepted = root.closeCard() }
-    // Left to the page's own nearest control first (the room to the left,
-    // Join from Back to rooms): the page stack's KeyNavigation.left would
-    // otherwise take every Left to the sidebar. Nothing to the left: on to
-    // the sidebar as on every page.
+    // Left to the page's own nearest control first (the room to the
+    // left): the page stack's KeyNavigation.left would otherwise take every
+    // Left to the sidebar. Nothing to the left: on to the sidebar as on
+    // every page.
     Keys.onLeftPressed: (event) => { event.accepted = root.SpatialNavigation.move(SpatialNavigation.Left) }
-    Keys.onBackPressed: (event) => { event.accepted = root.closeCard() }
-
-    // Joined: the card that led there is done with. Leaving the room shows
-    // the list, not that room's card again.
-    onInGroupChanged: {
-        if (root.inGroup)
-            root.rooms.select("")
-    }
 
     // Poll only while the page shows and the window is the active one.
     Binding {
@@ -107,11 +65,10 @@ FocusScope {
                 spacing: Theme.spacingTiny
                 Heading {
                     width: parent.width
-                    text: root.cardOpen && !root.rooms.selectedGone ? root.rooms.selected.name || "" : qsTr("Watch together")
+                    text: qsTr("Watch together")
                 }
                 Text {
                     width: parent.width
-                    visible: !root.cardOpen
                     text: qsTr("Rooms are seen by everyone on this server. The video plays in step for everyone in the room.")
                     color: Theme.textSecondary
                     font.pixelSize: Theme.fontSizeBody
@@ -150,7 +107,7 @@ FocusScope {
             // ---- The list ------------------------------------------------
 
             Row {
-                visible: root.online && root.rooms.canCreate && !root.cardOpen
+                visible: root.online && root.rooms.canCreate
                 width: Math.min(parent.width, 720)
                 spacing: Theme.spacing
 
@@ -175,7 +132,7 @@ FocusScope {
             }
 
             Row {
-                visible: root.online && root.rooms.available && !root.cardOpen
+                visible: root.online && root.rooms.available
                 spacing: Theme.spacing
 
                 Text {
@@ -204,7 +161,7 @@ FocusScope {
             Flow {
                 id: list
                 objectName: "roomList"
-                visible: root.online && root.rooms.available && !root.cardOpen
+                visible: root.online && root.rooms.available
                 width: parent.width
                 spacing: Theme.spacing
 
@@ -219,9 +176,10 @@ FocusScope {
                         text: model.name
                         roomState: model.roomState
                         participants: model.participants
-                        selected: model.roomId === root.rooms.selectedId
-                        enabled: !root.group.busy
-                        onClicked: root.openCard(model.roomId)
+                        // Without the right to join, or while joining, the
+                        // card stays where the focus can reach it.
+                        canJoin: root.rooms.canJoin && !root.group.busy
+                        onClicked: if (canJoin) root.rooms.join(model.roomId)
                     }
                 }
             }
@@ -229,7 +187,7 @@ FocusScope {
             StateMessage {
                 objectName: "roomsEmpty"
                 width: Math.min(parent.width, 720)
-                visible: root.online && root.rooms.available && !root.cardOpen && root.rooms.loaded
+                visible: root.online && root.rooms.available && root.rooms.loaded
                          && root.rooms.count === 0 && !root.rooms.failed
                 kind: "empty"
                 title: qsTr("No rooms right now")
@@ -243,70 +201,11 @@ FocusScope {
             StateMessage {
                 objectName: "roomsFailed"
                 width: Math.min(parent.width, 720)
-                visible: root.online && root.rooms.available && !root.cardOpen && root.rooms.failed
+                visible: root.online && root.rooms.available && root.rooms.failed
                          && root.rooms.count === 0
                 kind: "error"
                 description: qsTr("Could not load the rooms.")
                 onRetry: root.rooms.refresh()
-            }
-
-            // ---- A room's card -------------------------------------------
-
-            Column {
-                id: card
-                objectName: "roomDetails"
-                visible: root.cardOpen
-                width: Math.min(parent.width, 720)
-                spacing: Theme.spacingLarge
-
-                // The open room closed under us: a line says so, Join is off.
-                Text {
-                    objectName: "roomDetailsState"
-                    width: parent.width
-                    text: root.rooms.selectedGone ? qsTr("This room has closed.")
-                                                  : root.stateText(root.rooms.selected.state || "")
-                    color: root.rooms.selectedGone ? Theme.error : Theme.textSecondary
-                    font.pixelSize: Theme.fontSizeBody
-                    wrapMode: Text.Wrap
-                }
-
-                SectionHeader {
-                    visible: !root.rooms.selectedGone
-                    text: qsTr("Members (%1)").arg(root.rooms.selected.participantCount || 0)
-                }
-                Column {
-                    visible: !root.rooms.selectedGone
-                    width: parent.width
-                    Repeater {
-                        objectName: "roomMembers"
-                        model: root.rooms.selected.participants || []
-                        ListItem {
-                            required property string modelData
-                            width: parent.width
-                            iconSource: Icons.group
-                            text: modelData
-                            enabled: false
-                        }
-                    }
-                }
-
-                Row {
-                    spacing: Theme.spacing
-                    ActionButton {
-                        id: joinButton
-                        objectName: "joinButton"
-                        primary: true
-                        text: qsTr("Join")
-                        enabled: root.rooms.canJoin && !root.group.busy && !root.rooms.selectedGone && root.online
-                        onClicked: root.rooms.join(root.rooms.selectedId)
-                    }
-                    ActionButton {
-                        id: backButton
-                        objectName: "backToRooms"
-                        text: qsTr("Back to rooms")
-                        onClicked: root.closeCard()
-                    }
-                }
             }
         }
     }
