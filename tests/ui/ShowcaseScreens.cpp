@@ -565,9 +565,30 @@ namespace {
     if (path.startsWith(QLatin1String("/Items/")) && path.count(QLatin1Char('/')) == 2) {
       const QString id = path.section(QLatin1Char('/'), 2, 2);
       if (id == QLatin1String("Filters"))
-        return json(QJsonObject{{QStringLiteral("Genres"), QJsonArray{}}, {QStringLiteral("Years"), QJsonArray{}}});
+        return json(QJsonObject{{QStringLiteral("Genres"), QJsonArray{QStringLiteral("Драма"), QStringLiteral("Приключения")}},
+                                {QStringLiteral("Years"), QJsonArray{2024, 2023, 2022}}});
       if (auto found = itemById(id)) return json(*found);
       return {404, {}};
+    }
+    // Search: every film and series, three episodes and two people ("zz"
+    // finds nothing).
+    const QString term = queryValue(request, QStringLiteral("searchTerm"));
+    if (path == QLatin1String("/Persons")) {
+      if (term.startsWith(QLatin1String("zz"))) return page({});
+      QJsonArray people;
+      for (const QString& name : {QStringLiteral("Анна Северова"), QStringLiteral("Илья Громов")})
+        people.append(QJsonObject{{QStringLiteral("Id"), QStringLiteral("p") + QString::number(people.size())},
+                                  {QStringLiteral("Name"), name},
+                                  {QStringLiteral("Type"), QStringLiteral("Person")},
+                                  {QStringLiteral("ImageTags"), QJsonObject{{QStringLiteral("Primary"), QStringLiteral("p")}}}});
+      return page(people);
+    }
+    if (path == QLatin1String("/Items") && !term.isEmpty()) {
+      if (term.startsWith(QLatin1String("zz"))) return page({});
+      QJsonArray out = titlesIn(QStringLiteral("movies"));
+      for (const QJsonValue& v : titlesIn(QStringLiteral("tv"))) out.append(v);
+      for (int e = 1; e <= 3; ++e) out.append(episodeJson(*titleById(QStringLiteral("s1")), 1, e));
+      return page(out);
     }
     if (path == QLatin1String("/Items")) {
       const QString parent = queryValue(request, QStringLiteral("parentId"));
@@ -796,7 +817,18 @@ TEST_CASE("Home: the banner features what is being watched, then the newest, wit
   REQUIRE(QTest::qWaitForWindowActive(show.window));
   REQUIRE(waitFor([] { return QGuiApplication::applicationState() == Qt::ApplicationActive; }, Timeout));
   CHECK_FALSE(hero->property("activeFocus").toBool());
+  // Not while the pointer rests on the banner (reading it, or reaching for
+  // a button): it goes on once the pointer leaves.
+  QQuickItem* heroItem = qobject_cast<QQuickItem*>(hero);
+  REQUIRE(heroItem != nullptr);
+  QObject* heroTimer = hero->findChild<QObject*>(QStringLiteral("heroTimer"));
+  REQUIRE(heroTimer != nullptr);
+  QTest::mouseMove(show.window, heroItem->mapToScene(QPointF(heroItem->width() / 2, heroItem->height() / 2)).toPoint());
   hero->setProperty("interval", 200);
+  CHECK(waitFor([&] { return !heroTimer->property("running").toBool(); }, Timeout));
+  QTest::qWait(600);
+  CHECK(hero->property("current").toInt() == 0);
+  QTest::mouseMove(show.window, QPoint(4, show.window->height() - 4));
   CHECK(waitFor([&] { return hero->property("current").toInt() == 1; }, Timeout));
   hero->setProperty("interval", 8000);
   hero->setProperty("current", 0);
@@ -874,6 +906,25 @@ TEST_CASE("Series, film and library pages on the demo catalogue") {
   flick->setProperty("contentY", 0);
   show.resize(1920, 1080);
   show.screenshot(QStringLiteral("series-1920"));
+  // The action row: Play (naming the episode on a series), favorite,
+  // watched, download and More; the rest waits in More.
+  {
+    QQuickItem* play = findItem(show.page(), QStringLiteral("playButton"));
+    REQUIRE(play != nullptr);
+    CHECK(play->property("text").toString().contains(QStringLiteral(" · ")));
+    for (const char* gone : {"playFromStartButton", "versionButton", "trailerButton", "playTarget", "itemKind"})
+      CHECK(findItem(show.page(), QLatin1String(gone)) == nullptr);
+    QQuickItem* watched = findItem(show.page(), QStringLiteral("playedButton"));
+    QQuickItem* favorite = findItem(show.page(), QStringLiteral("favoriteButton"));
+    REQUIRE(watched != nullptr);
+    REQUIRE(favorite != nullptr);
+    const bool on = watched->property("on").toBool();
+    CHECK(watched->property("toolTipText").toString() ==
+          QCoreApplication::translate("ItemPage", on ? "Mark as not watched" : "Mark as watched"));
+    QObject* more = show.find("itemMoreMenu");
+    REQUIRE(more != nullptr);
+    CHECK(more->property("entries").toStringList().contains(QCoreApplication::translate("ItemPage", "Refresh")));
+  }
 
   show.navigator->navigate(QStringLiteral("item/m1"));
   REQUIRE(waitFor([&] {
@@ -881,6 +932,23 @@ TEST_CASE("Series, film and library pages on the demo catalogue") {
     return name != nullptr && !name->property("text").toString().isEmpty();
   }, Timeout));
   show.screenshot(QStringLiteral("movie-1920"));
+  {
+    // Favorite and watched when on: filled with the accent, not just
+    // brighter.
+    QQuickItem* favorite = findItem(show.page(), QStringLiteral("favoriteButton"));
+    QQuickItem* watched = findItem(show.page(), QStringLiteral("playedButton"));
+    REQUIRE(favorite != nullptr);
+    REQUIRE(watched != nullptr);
+    const QColor off = favorite->property("background").value<QQuickItem*>()->property("color").value<QColor>();
+    favorite->setProperty("on", true);
+    watched->setProperty("on", true);
+    QQuickItem* fill = favorite->property("background").value<QQuickItem*>();
+    CHECK(waitFor([&] {
+      const QColor now = fill->property("color").value<QColor>();
+      return now != off && now.alpha() == 255 && now.saturation() > 60;
+    }, Timeout));
+    show.screenshot(QStringLiteral("movie-1920-favorite-watched"));
+  }
 
   show.navigator->navigate(QStringLiteral("library/movies"));
   REQUIRE(waitFor([&] {
@@ -944,6 +1012,87 @@ TEST_CASE("Series, film and library pages on the demo catalogue") {
   QMetaObject::invokeMethod(chip, "clicked");
   CHECK_FALSE(library->property("favoritesOnly").toBool());
   show.page()->setProperty("filtersOpen", false);
+
+  // Sort and order say what they are set to; the card size has its own
+  // button, outside the filters.
+  {
+    QQuickItem* sort = findItem(show.page(), QStringLiteral("librarySortButton"));
+    QQuickItem* order = findItem(show.page(), QStringLiteral("libraryOrder"));
+    REQUIRE(sort != nullptr);
+    REQUIRE(order != nullptr);
+    library->setProperty("sortBy", QStringLiteral("DateCreated"));
+    library->setProperty("descending", true);
+    CHECK(sort->property("text").toString() == QCoreApplication::translate("LibraryPage", "Date added"));
+    CHECK(order->property("text").toString() == QCoreApplication::translate("LibraryPage", "Descending"));
+    CHECK_FALSE(sort->property("iconOnly").toBool());
+    CHECK(findItem(show.page(), QStringLiteral("libraryDensity")) != nullptr);
+    show.screenshot(QStringLiteral("library-1600-sorted"));
+    show.resize(860, 700);
+    CHECK(waitFor([&] { return sort->property("iconOnly").toBool(); }, Timeout));
+    show.resize(1600, 900);
+  }
+
+  // Nothing left by the filters: they can all go at once.
+  {
+    QQuickItem* empty = findItem(show.page(), QStringLiteral("libraryEmpty"));
+    REQUIRE(empty != nullptr);
+    library->setProperty("genres", QStringList{QStringLiteral("No such genre")});
+    library->setProperty("playedFilter", 1);
+    CHECK(empty->property("title").toString() == QCoreApplication::translate("LibraryPage", "Nothing matches these filters"));
+    CHECK(empty->property("retryVisible").toBool());
+    QMetaObject::invokeMethod(empty, "retry");
+    CHECK(library->property("genres").toStringList().isEmpty());
+    CHECK(library->property("playedFilter").toInt() == 0);
+    // Without filters an empty library says so, with nothing to clear.
+    CHECK(empty->property("title").toString() == QCoreApplication::translate("LibraryPage", "This library is empty"));
+    CHECK_FALSE(empty->property("retryVisible").toBool());
+  }
+}
+
+TEST_CASE("Search: under All a row per kind, each with its own card shape") {
+  Showcase show;
+  show.resize(1600, 900);
+  REQUIRE(waitFor([&] { return show.screens->home().featured()->count() == 5; }, Timeout));
+  show.navigator->navigate(QStringLiteral("search"));
+  REQUIRE(waitFor([&] { return show.item("searchField") != nullptr; }, Timeout));
+  show.item("searchField")->setProperty("text", QStringLiteral("се"));
+  QQuickItem* groups = nullptr;
+  REQUIRE(waitFor([&] { return (groups = show.item("searchGroups")) != nullptr && groups->isVisible(); }, Timeout));
+  CHECK_FALSE(show.item("searchResults")->isVisible());
+  for (const char* kind : {"movies", "series", "episodes", "people"}) {
+    CAPTURE(std::string(kind));
+    QQuickItem* row = findItem(groups, QStringLiteral("searchGroup_") + QLatin1String(kind));
+    REQUIRE(row != nullptr);
+    CHECK(waitFor([&] { return row->isVisible() && row->property("count").toInt() > 0; }, Timeout));
+  }
+  CHECK_FALSE(findItem(groups, QStringLiteral("searchGroup_music"))->isVisible());
+  // Episodes as 16:9 stills, people round.
+  const auto shapeIn = [&](const char* kind) {
+    QQuickItem* row = findItem(groups, QStringLiteral("searchGroup_") + QLatin1String(kind));
+    QQuickItem* card = nullptr;
+    QMetaObject::invokeMethod(row->property("view").value<QQuickItem*>(), "itemAtIndex",
+                              Q_RETURN_ARG(QQuickItem*, card), Q_ARG(int, 0));
+    return card ? card->property("shape").toString() : QString();
+  };
+  CHECK(waitFor([&] { return shapeIn("episodes") == QLatin1String("thumb"); }, Timeout));
+  CHECK(shapeIn("people") == QLatin1String("circle"));
+  CHECK(shapeIn("movies") == QLatin1String("poster"));
+  Showcase::settle(500);
+  show.screenshot(QStringLiteral("search-1600-all"));
+  // Down from the field goes to the first row.
+  show.item("searchField")->forceActiveFocus(Qt::TabFocusReason);
+  QTest::keyClick(show.window, Qt::Key_Down);
+  CHECK(waitFor([&] { return findItem(groups, QStringLiteral("searchGroup_movies"))->hasActiveFocus(); }, Timeout));
+
+  // One kind: one grid.
+  QMetaObject::invokeMethod(show.item("searchKind_movies"), "clicked");
+  CHECK(waitFor([&] { return show.item("searchResults")->isVisible() && !groups->isVisible(); }, Timeout));
+
+  // Nothing found: the shared empty state.
+  show.item("searchField")->setProperty("text", QStringLiteral("zzzz"));
+  QQuickItem* nothing = nullptr;
+  CHECK(waitFor([&] { return (nothing = show.item("searchNothing")) != nullptr && nothing->isVisible(); }, Timeout));
+  show.screenshot(QStringLiteral("search-1600-nothing"));
 }
 
 namespace {
@@ -1039,6 +1188,18 @@ TEST_CASE("A season of 600 episodes makes the cards and stills of one range only
   QMetaObject::invokeMethod(episodes, "itemAt", Q_RETURN_ARG(QQuickItem*, card), Q_ARG(int, 23));
   REQUIRE(card != nullptr);
   CHECK(card->property("number").toString() == QStringLiteral("600"));
+  // The 25 ranges do not fit: the row scrolls, with arrows, and the range
+  // chosen comes into view.
+  CHECK(show.item("episodeRangesNext")->isVisible());
+  QQuickItem* rangeTabs = show.item("episodeRangeTabs");
+  REQUIRE(rangeTabs != nullptr);
+  CHECK(waitFor([&] { return rangeTabs->property("contentX").toReal() > 0; }, Timeout));
+  QQuickItem* lastTab = findItem(rangeTabs, QStringLiteral("episodeRange_24"));
+  REQUIRE(lastTab != nullptr);
+  CHECK(waitFor([&] {
+    const qreal left = lastTab->x() - rangeTabs->property("contentX").toReal();
+    return left >= -1 && left + lastTab->width() <= rangeTabs->width() + 1;
+  }, Timeout));
   // Clicking it plays that episode, not the 24th of the season.
   QString played;
   show.screens->ui()->setPlayHandler([&](const QString& id, qint64, const QString&) { played = id; });

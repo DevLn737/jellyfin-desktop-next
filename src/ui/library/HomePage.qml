@@ -212,7 +212,7 @@ RoutePage {
         // Only the rows that have something.
         model: [
             { key: "resume", title: qsTr("Continue watching"), items: Downloads.resumeRow, shape: "thumb" },
-            { key: "movies", title: qsTr("Downloaded films"), items: Downloads.moviesRow, shape: "poster" },
+            { key: "movies", title: qsTr("Downloaded movies"), items: Downloads.moviesRow, shape: "poster" },
             { key: "episodes", title: qsTr("Downloaded episodes"), items: Downloads.episodesRow, shape: "thumb" },
             { key: "music", title: qsTr("Downloaded music"), items: Downloads.musicRow, shape: "square" },
             { key: "other", title: qsTr("Other downloads"), items: Downloads.otherRow, shape: "thumb" },

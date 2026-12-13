@@ -106,6 +106,14 @@
         <source>Nobody here</source>
         <translation>Никого нет</translation>
     </message>
+    <message>
+        <source>Join %1</source>
+        <translation>Войти в %1</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Войти</translation>
+    </message>
 </context>
 <context>
     <name>StateMessage</name>
@@ -116,6 +124,10 @@
     <message>
         <source>No connection</source>
         <translation>Нет соединения</translation>
+    </message>
+    <message>
+        <source>Not available</source>
+        <translation>Недоступно</translation>
     </message>
     <message>
         <source>Nothing here yet</source>
