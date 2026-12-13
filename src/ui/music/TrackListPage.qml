@@ -7,8 +7,8 @@ import Jfd.Ui.Controls
 import Jfd.Ui.Shell
 import Jfd.Ui.Library
 
-// An album or a playlist: the cover and facts, Play / Shuffle / queue
-// and Download buttons and the tracks. `trackKind` is albumTracks or playlistTracks.
+// An album or a playlist: the cover and facts, Play, Shuffle, the heart
+// and a menu with the queue and download actions, then the tracks. `trackKind` is albumTracks or playlistTracks.
 RoutePage {
     id: page
 
@@ -21,6 +21,12 @@ RoutePage {
     }
 
     title: item.name || qsTr("Music")
+
+    function childNamed(parent, name) {
+        for (const child of parent.children)
+            if (child.objectName === name) return child
+        return null
+    }
 
     function retry() {
         if (item.errorText.length > 0) item.reload()
@@ -105,8 +111,7 @@ RoutePage {
                     wrapMode: Text.Wrap
                 }
 
-                Flow {
-                    Layout.fillWidth: true
+                Row {
                     spacing: Theme.spacingSmall
                     ActionButton {
                         objectName: "musicPlay"
@@ -123,38 +128,66 @@ RoutePage {
                         enabled: MusicSession.available && page.list.count > 0
                         onClicked: guard.run(() => page.list.playAll(true))
                     }
-                    ActionButton {
-                        objectName: "musicPlayNext"
-                        text: qsTr("Play next")
-                        enabled: MusicSession.available && page.list.count > 0
-                        onClicked: {
-                            for (let i = page.list.count - 1; i >= 0; --i)
-                                page.list.enqueue(i, true)
-                        }
-                    }
-                    ActionButton {
-                        objectName: "musicQueue"
-                        text: qsTr("Add to queue")
-                        enabled: MusicSession.available && page.list.count > 0
-                        onClicked: {
-                            for (let i = 0; i < page.list.count; ++i)
-                                page.list.enqueue(i, false)
-                        }
-                    }
-                    DownloadActions {
-                        objectName: "musicDownload"
-                        itemId: page.routeArgument
-                        itemType: page.trackKind === "playlistTracks" ? "Playlist" : "MusicAlbum"
-                        itemName: page.item.name || ""
-                    }
-                    ActionButton {
+                    ToggleIconButton {
                         objectName: "musicFavorite"
-                        text: page.item.favorite ? qsTr("Remove from favorites") : qsTr("Favorite")
+                        iconSource: page.item.favorite ? Icons.favorite : Icons.favoriteBorder
+                        toolTipText: page.item.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+                        on: page.item.favorite
                         onClicked: page.item.toggleFavorite()
+                    }
+                    IconButton {
+                        id: moreButton
+                        objectName: "musicMore"
+                        square: true
+                        iconSource: MusicIcons.more
+                        toolTipText: qsTr("More")
+                        toolTipSuppressed: moreMenu.visible
+                        onClicked: moreMenu.open()
                     }
                 }
                 GroupHint { Layout.fillWidth: true }
             }
+        }
+
+        // Play next, Add to queue and the download, under the More button.
+        ActionMenu {
+            id: moreMenu
+            objectName: "musicMoreMenu"
+            anchorItem: moreButton
+            readonly property bool canQueue: MusicSession.available && page.list.count > 0
+            readonly property Item downloadButton: page.childNamed(downloads, "downloadButton")
+            readonly property Item deleteButton: page.childNamed(downloads, "deleteDownloadButton")
+            readonly property int downloadIndex: downloads.showMain && downloadButton ? 2 : -1
+            readonly property int deleteIndex: downloads.showDelete && deleteButton ? (downloadIndex < 0 ? 2 : 3) : -1
+            entries: {
+                const list = [qsTr("Play next"), qsTr("Add to queue")]
+                if (downloadIndex >= 0) list.push(downloadButton.text)
+                if (deleteIndex >= 0) list.push(deleteButton.text)
+                return list
+            }
+            disabledIndices: canQueue ? [] : [0, 1]
+            onActivated: (i) => {
+                if (i === 0) {
+                    for (let t = page.list.count - 1; t >= 0; --t)
+                        page.list.enqueue(t, true)
+                } else if (i === 1) {
+                    for (let t = 0; t < page.list.count; ++t)
+                        page.list.enqueue(t, false)
+                } else if (i === downloadIndex) {
+                    downloadButton.clicked()
+                } else if (i === deleteIndex) {
+                    deleteButton.clicked()
+                }
+            }
+        }
+        // The download's state, dialog and delete question, shown through
+        // the menu.
+        DownloadActions {
+            id: downloads
+            visible: false
+            itemId: page.routeArgument
+            itemType: page.trackKind === "playlistTracks" ? "Playlist" : "MusicAlbum"
+            itemName: page.item.name || ""
         }
 
         StateMessage {

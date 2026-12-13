@@ -99,9 +99,11 @@ RoutePage {
                         enabled: MusicSession.available
                         onClicked: guard.run(() => MusicSession.playArtist(page.routeArgument, true))
                     }
-                    ActionButton {
+                    ToggleIconButton {
                         objectName: "musicFavorite"
-                        text: page.item.favorite ? qsTr("Remove from favorites") : qsTr("Favorite")
+                        iconSource: page.item.favorite ? Icons.favorite : Icons.favoriteBorder
+                        toolTipText: page.item.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+                        on: page.item.favorite
                         onClicked: page.item.toggleFavorite()
                     }
                 }
