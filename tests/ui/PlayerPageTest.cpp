@@ -1685,3 +1685,33 @@ TEST_CASE("The wheel on the speed button steps the speed, on the volume the volu
   CHECK(std::abs(f.player->position() - position) < 0.5);
   CHECK(f.player->paused());
 }
+
+TEST_CASE("The timeline shows what is buffered as a fainter band behind the played part") {
+  Fixture f;
+  f.open();
+  REQUIRE(waitFor([&] { return f.player->active() && !f.player->loading() && f.player->position() > 0.2; }, 5000));
+  QQuickItem* timeline = find(f.page, "timeline");
+  QQuickItem* band = find(timeline, "loadedBand");
+  REQUIRE(band != nullptr);
+  // The virtual backend has no mpv: nothing is said to be buffered.
+  CHECK(f.player->bufferedSeconds() == 0);
+  CHECK_FALSE(band->isVisible());
+  // Loaded up to 450 s of 600: three quarters of the line, behind the
+  // played part.
+  timeline->setProperty("loadedValue", 450.0);
+  QQuickItem* track = band->parentItem();
+  CHECK(band->isVisible());
+  CHECK(band->width() == doctest::Approx(track->width() * 0.75).epsilon(0.01));
+  CHECK(track->childItems().indexOf(band) < track->childItems().size() - 1);
+  // JFD_UI_SCREENSHOTS=<dir> keeps a picture of it for review.
+  const QString shots = qEnvironmentVariable("JFD_UI_SCREENSHOTS");
+  if (!shots.isEmpty()) {
+    f.player->seek(200);
+    REQUIRE(waitFor([&] { return f.player->position() > 199; }, 3000));
+    f.page->setProperty("osdVisible", true);
+    // The model's binding came back with the position: set it again.
+    timeline->setProperty("loadedValue", 450.0);
+    QTest::qWait(300);
+    f.window.grabWindow().save(shots + QStringLiteral("/player-1280-buffered.png"));
+  }
+}

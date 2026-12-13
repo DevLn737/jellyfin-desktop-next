@@ -481,6 +481,28 @@ TEST_CASE("The seek bar has the server's trickplay thumbnails") {
   CHECK(later.value(QStringLiteral("x")) != frame.value(QStringLiteral("x")));
 }
 
+TEST_CASE("While a file plays from the server, mpv says how much is buffered ahead") {
+  Player p(QStringLiteral("jfd-player-buffered"), {});
+  const Item movie = findItem(*p.client, QStringLiteral("Movie"));
+  struct Restore {
+    Player& p;
+    QString id;
+    ~Restore() { p.restore(id); }
+  } restore{p, movie.id};
+
+  // What the seek bar's buffered band reads (through the app's model, which
+  // this test's has no player for: it would wait for a video item).
+  int changes = 0;
+  QObject::connect(&p.mpv, &media::MpvPlayer::cachedSecondsChanged, &p.mpv, [&] { ++changes; });
+  p.model->play(movie.id, 0);
+  REQUIRE(waitFor([&] { return p.playing() && p.model->position() > 1; }, 60000));
+  // Read ahead over HTTP: more than a second past the position, and never
+  // past the end.
+  CHECK(waitFor([&] { return p.mpv.cachedSeconds() > 1; }, 20000));
+  CHECK(p.model->position() + p.mpv.cachedSeconds() <= p.model->duration() + 1);
+  CHECK(changes > 0);
+}
+
 TEST_CASE("An external audio file plays, through a transcode, at the same position") {
   if (!hasExtrasStand()) return;
   Player p(QStringLiteral("jfd-player-external-audio"), {}, QStringLiteral("JFD_EXTRAS"));

@@ -180,6 +180,10 @@ namespace jfd::ui {
     connect(&runtime, &session::SessionRuntime::queueStepRequested, this, &PlayerModel::step);
     m_subscription = runtime.hub().subscribe(
         [this](const core::SessionSnapshot& snapshot) { onSnapshot(snapshot); });
+    if (m_player)
+      connect(m_player, &media::MpvPlayer::cachedSecondsChanged, this, &PlayerModel::bufferedChanged);
+    // A file opened or closed (bufferedSeconds reads the current one).
+    connect(this, &PlayerModel::stateChanged, this, &PlayerModel::bufferedChanged);
   }
 
   PlayerModel::~PlayerModel() {
@@ -323,6 +327,11 @@ namespace jfd::ui {
       }
       m_runtime.post(core::intent::Seek{*position});
     }
+  }
+
+  double PlayerModel::bufferedSeconds() const {
+    if (!m_player || !m_current || live()) return 0;
+    return m_player->cachedSeconds();
   }
 
   double PlayerModel::position() const {

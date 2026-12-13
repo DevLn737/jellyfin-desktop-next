@@ -15,6 +15,10 @@ T.Slider {
     // larger in TV mode).
     property int trackHeight: 4
     property int handleSize: 18
+    // How far the content is already loaded, as a value (the player's
+    // timeline: what is buffered); a fainter band up to it behind the
+    // filled part. Below `from`: none.
+    property real loadedValue: from - 1
     Keys.onReturnPressed: control.accepted()
     Keys.onEnterPressed: control.accepted()
 
@@ -30,6 +34,18 @@ T.Slider {
         height: control.trackHeight
         radius: height / 2
         color: colors.surfaceHover
+
+        Rectangle {
+            objectName: "loadedBand"
+            readonly property real share: control.to > control.from
+                ? Math.max(0, Math.min(1, (control.loadedValue - control.from) / (control.to - control.from))) : 0
+            visible: control.loadedValue >= control.from && share > 0
+            width: share * parent.width
+            height: parent.height
+            radius: parent.radius
+            color: colors.text
+            opacity: 0.3
+        }
 
         Rectangle {
             width: control.visualPosition * parent.width

@@ -61,6 +61,9 @@ namespace jfd::ui {
     Q_PROPERTY(QString title READ title NOTIFY stateChanged)
     Q_PROPERTY(double position READ position NOTIFY positionChanged)
     Q_PROPERTY(double duration READ duration NOTIFY stateChanged)
+    // Seconds past the position already read (the seek bar's buffered
+    // band); 0 when nothing is or mpv does not say.
+    Q_PROPERTY(double bufferedSeconds READ bufferedSeconds NOTIFY bufferedChanged)
     Q_PROPERTY(double rate READ rate NOTIFY stateChanged)
     // The speed the viewer chose (the group's in a group), without the
     // temporary corrections `rate` includes.
@@ -165,6 +168,7 @@ namespace jfd::ui {
     // counts from it, until the room's seek arrives.
     double position() const;
     double duration() const;
+    double bufferedSeconds() const;
     double rate() const { return m_snapshot.effectiveRate.value(); }
     double baseRate() const {
       return (m_snapshot.group ? m_snapshot.group->baseRate : m_snapshot.personalRate).value();
@@ -327,6 +331,7 @@ namespace jfd::ui {
   Q_SIGNALS:
     void stateChanged();
     void positionChanged();
+    void bufferedChanged();
     void tracksChanged();
     void segmentChanged();
     void segmentsChanged();

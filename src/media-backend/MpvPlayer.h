@@ -26,6 +26,7 @@ class MpvPlayer : public QObject
   Q_PROPERTY(double duration READ duration NOTIFY durationChanged)
   Q_PROPERTY(QString hwdecCurrent READ hwdecCurrent NOTIFY hwdecCurrentChanged)
   Q_PROPERTY(QString title READ title NOTIFY titleChanged)
+  Q_PROPERTY(double cachedSeconds READ cachedSeconds NOTIFY cachedSecondsChanged)
 
 public:
   struct Options
@@ -76,6 +77,10 @@ public:
   QString hwdecCurrent() const { return m_hwdecCurrent; }
   QString title() const { return m_title; }
   double avsync() const { return m_avsync; }
+  // How far ahead of the position the file is already read, in seconds
+  // (mpv's demuxer-cache-duration); 0 when mpv does not say. Changes of
+  // less than a quarter second are not announced.
+  double cachedSeconds() const { return m_cachedSeconds; }
 
   // Reads any mpv property synchronously (diagnostics only).
   QVariant property(const char* name) const;
@@ -110,6 +115,7 @@ Q_SIGNALS:
   void durationChanged();
   void hwdecCurrentChanged();
   void titleChanged();
+  void cachedSecondsChanged();
   // Time from loadfile to the first playback-restart (first frame ready).
   void firstFrame(double milliseconds);
   // Time from a seek command to its playback-restart.
@@ -135,6 +141,7 @@ private:
   double m_position = 0;
   double m_duration = 0;
   double m_avsync = 0;
+  double m_cachedSeconds = 0;
   QString m_hwdecCurrent;
   QString m_title;
   QElapsedTimer m_loadTimer;
