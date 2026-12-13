@@ -1485,6 +1485,10 @@ TEST_CASE("The player settings show the focus frame only after keys, not after t
 
   const auto click = [&](QQuickItem* item) {
     const QPoint at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+    // The bar may fade on a slow machine: the first move brings it back,
+    // the second reaches the button once it is shown.
+    QTest::mouseMove(&f.window, at + QPoint(0, 2));
+    REQUIRE(waitFor([&] { return f.page->property("osdShown").toBool() && item->isVisible(); }, 2000));
     QTest::mouseMove(&f.window, at);
     QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, at);
   };
