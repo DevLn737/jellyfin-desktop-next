@@ -170,10 +170,8 @@ TEST_CASE("The group page creates a group, changes its speed, leaves and joins a
   click(find(page, "refreshButton"));
   const QByteArray itemName = "room_" + made->groupId.toLatin1();
   REQUIRE(waitFor([&] { return shown(page, itemName.constData()); }, 20000));
-  // A room opens its card first; Join there.
+  // Join is on the room's card.
   click(find(page, itemName.constData()));
-  REQUIRE(waitFor([&] { return shown(page, "joinButton"); }, 5000));
-  click(find(page, "joinButton"));
   REQUIRE(waitFor([&] { return model.inGroup() && model.groupId() == made->groupId; }, 20000));
   // The server lists each user once on joining, and both sessions here
   // sign in as the same test user.

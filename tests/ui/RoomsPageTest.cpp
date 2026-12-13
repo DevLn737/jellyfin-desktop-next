@@ -1,6 +1,6 @@
 // The rooms tab (stage 3, package 3.9) in an offscreen window, on the real
 // shell and a fake server: the live list with the keyboard alone (Tab,
-// arrows, Enter, Esc), a room's card, joining and leaving; cards that are
+// arrows, Enter, Esc), joining from a room's card and leaving; cards that are
 // kept when their room did not change; the empty, offline and access
 // states; the room card's contrast and focus ring in both themes; and the
 // whole tab in TV mode with arrows, Select and Back only, the room's name
@@ -385,7 +385,7 @@ AppShell {
 
 } // namespace
 
-TEST_CASE("The rooms tab with the keyboard alone: the list, a room's card, join and leave") {
+TEST_CASE("The rooms tab with the keyboard alone: the list, join from a card and leave") {
   Scene scene;
   QQuickWindow& window = scene.window;
 
@@ -431,24 +431,10 @@ TEST_CASE("The rooms tab with the keyboard alone: the list, a room's card, join 
   tap(window, Qt::Key_Right);
   CHECK(scene.focusName() == QStringLiteral("room_b"));
 
-  // Enter opens the card: the members, the state, Join under the focus.
-  tap(window, Qt::Key_Return);
-  CHECK(scene.rooms->selectedId() == QStringLiteral("b"));
-  REQUIRE(shown(scene.item("roomDetails")));
-  CHECK_FALSE(shown(scene.item("roomList")));
-  CHECK(scene.focusName() == QStringLiteral("joinButton"));
-  CHECK(scene.item("roomMembers")->property("count").toInt() == 2);
-  CHECK(scene.item("roomDetailsState")->property("text").toString() == QStringLiteral("Playing"));
-
-  // Esc closes the card (not the page), back on the room.
+  // Join is on the card: Enter joins at once, no page in between.
+  CHECK(shown(find(scene.card("b"), QStringLiteral("roomCardJoin"))));
+  CHECK(scene.card("b")->property("canJoin").toBool());
   const int depth = scene.navigator->depth();
-  tap(window, Qt::Key_Escape);
-  CHECK(scene.rooms->selectedId().isEmpty());
-  CHECK(scene.navigator->depth() == depth);
-  CHECK(scene.focusName() == QStringLiteral("room_b"));
-
-  // Enter, Enter: joined.
-  tap(window, Qt::Key_Return);
   tap(window, Qt::Key_Return);
   REQUIRE(waitFor([&] { return scene.count("/SyncPlay/Join") == 1; }, Timeout));
   CHECK(scene.lastBody("/SyncPlay/Join").value(QStringLiteral("GroupId")).toString() == QStringLiteral("b"));
@@ -520,10 +506,8 @@ TEST_CASE("Empty, offline and the user's SyncPlayAccess on the rooms tab") {
   REQUIRE(waitFor([&] { return shown(scene.card("a")); }, Timeout));
   CHECK_FALSE(shown(scene.item("createButton")));
   CHECK_FALSE(shown(scene.item("roomNameField")));
-  QMetaObject::invokeMethod(scene.card("a"), "clicked");
-  REQUIRE(shown(scene.item("joinButton")));
-  CHECK(scene.item("joinButton")->isEnabled());
-  scene.rooms->select(QString());
+  CHECK(scene.card("a")->property("canJoin").toBool());
+  CHECK(shown(find(scene.card("a"), QStringLiteral("roomCardJoin"))));
 
   // None: nothing to list or join (the app also closes the route).
   scene.access = QStringLiteral("None");
@@ -565,23 +549,11 @@ TEST_CASE("The room card reads well and shows the focus ring in the dark and the
       QQuickItem* card = scene.card(id);
       QQuickItem* background = find(card, QStringLiteral("roomCardBackground"));
       REQUIRE(background != nullptr);
-      for (const bool selected : {false, true}) {
-        CAPTURE(selected);
-        scene.rooms->select(selected ? QString::fromLatin1(id) : QString());
-        pump(50);
-        const QColor fill = background->property("color").value<QColor>();
-        for (const char* part : {"roomCardTitle", "roomCardState", "roomCardMembers", "roomCardCount"}) {
-          CAPTURE(std::string(part));
-          CHECK(contrast(find(card, QString::fromLatin1(part)), fill) >= 4.5);
-        }
-        if (selected) {
-          // The open room's line: 3:1 against the card, as a control's edge.
-          CHECK(ui::contrastRatio(background->property("border").value<QObject*>()->property("color").value<QColor>(),
-                                  fill) >= 3.0);
-        }
+      const QColor fill = background->property("color").value<QColor>();
+      for (const char* part : {"roomCardTitle", "roomCardState", "roomCardMembers", "roomCardCount"}) {
+        CAPTURE(std::string(part));
+        CHECK(contrast(find(card, QString::fromLatin1(part)), fill) >= 4.5);
       }
-      scene.rooms->select(QString());
-      scene.rooms->select(QString());
       // The ring by keyboard focus: shown, and 3:1 against the page.
       card->forceActiveFocus(Qt::TabFocusReason);
       pump(50);
@@ -598,8 +570,7 @@ TEST_CASE("The room card reads well and shows the focus ring in the dark and the
   }
   scene.theme->setProperty("colors", ui::depthPalette());
 
-  // The gallery for the App artifact: both themes, four window sizes, the
-  // list and an open card.
+  // The gallery for the App artifact: both themes, four window sizes.
   const QString dir = qEnvironmentVariable("JFD_UI_SCREENSHOTS");
   if (dir.isEmpty()) return;
   QDir().mkpath(dir);
@@ -609,18 +580,14 @@ TEST_CASE("The room card reads well and shows the focus ring in the dark and the
     for (const QSize& size : sizes) {
       scene.window.resize(size);
       scene.shell->setSize(QSizeF(size));
-      for (const bool open : {false, true}) {
-        scene.rooms->select(open ? QStringLiteral("b") : QString());
-        pump(300);
-        const QString file = QStringLiteral("%1/rooms-%2%3-%4x%5.png")
-                                 .arg(dir, QString::fromLatin1(look.name), open ? QStringLiteral("-card") : QString())
-                                 .arg(size.width())
-                                 .arg(size.height());
-        CHECK(scene.window.grabWindow().save(file));
-      }
+      pump(300);
+      const QString file = QStringLiteral("%1/rooms-%2-%3x%4.png")
+                               .arg(dir, QString::fromLatin1(look.name))
+                               .arg(size.width())
+                               .arg(size.height());
+      CHECK(scene.window.grabWindow().save(file));
     }
   }
-  scene.rooms->select(QString());
   // Inside a room, with the Room Members plugin on the server.
   scene.roomMembers = ThreeMembers;
   scene.window.resize(1280, 720);
@@ -642,23 +609,12 @@ TEST_CASE("The rooms tab in TV mode: arrows, Select and Back only, the name from
   // Every control reaches every other, none traps, all in the safe area.
   scene.checkNoTraps(5);
 
-  // Down from the field to a room, Select: its card; Back: the list again,
-  // on the room, without leaving the page.
+  // Down from the field to a room: Join is on it (Select joins).
   SpatialNavigation::focusItem(scene.item("refreshButton"));
   tap(window, Qt::Key_Down);
   CHECK(scene.focusName().startsWith(QLatin1String("room_")));
-  const QString room = scene.focusName();
-  tap(window, Qt::Key_Return);
-  REQUIRE(shown(scene.item("roomDetails")));
-  CHECK(scene.focusName() == QStringLiteral("joinButton"));
-  scene.checkNoTraps(2);
-  SpatialNavigation::focusItem(scene.item("joinButton"));
+  CHECK(shown(find(scene.window.activeFocusItem(), QStringLiteral("roomCardJoin"))));
   const int depth = scene.navigator->depth();
-  tap(window, Qt::Key_Escape);
-  CHECK(scene.rooms->selectedId().isEmpty());
-  CHECK(scene.navigator->depth() == depth);
-  CHECK(scene.focusName() == room);
-
   // Up to the name field: the keyboard opens; "film" on it, Done creates.
   for (int i = 0; i < 6 && scene.focusName() != QStringLiteral("roomNameField"); ++i)
     tap(window, scene.focusName() == QStringLiteral("createButton") ? Qt::Key_Left : Qt::Key_Up);

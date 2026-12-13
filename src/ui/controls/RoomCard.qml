@@ -5,8 +5,8 @@ import Jfd.Ui.Theme
 // A room of watching together (a SyncPlay group) in the rooms list: its
 // name, what it is doing and who is in it. `roomState` is "idle",
 // "waiting", "paused" or "playing"; `participants` the members' names (one
-// per session, as the server lists them). `selected` marks the room whose
-// card is open. Enter, a click or Select opens it (clicked()).
+// per session, as the server lists them). Join sits on the card: Enter, a
+// click or Select on it joins (clicked()); without `canJoin` Join is dimmed.
 //
 // Stock Jellyfin 12.2 tells nothing more about a room; marks for a limit,
 // a password or an invitation come with the rooms extension of the server
@@ -18,7 +18,7 @@ T.ItemDelegate {
 
     property string roomState: "idle"
     property var participants: []
-    property bool selected: false
+    property bool canJoin: true
 
     readonly property string stateText: roomState === "playing" ? qsTr("Playing")
                                       : roomState === "paused" ? qsTr("Paused")
@@ -29,14 +29,15 @@ T.ItemDelegate {
     readonly property int memberCount: participants ? participants.length : 0
     readonly property string memberText: memberCount > 0 ? participants.join(", ") : qsTr("Nobody here")
 
-    implicitWidth: Theme.tvMode ? 480 : 380
+    implicitWidth: Theme.tvMode ? 540 : 440
     implicitHeight: Math.max(content.implicitHeight, tile.height) + topPadding + bottomPadding
     padding: Theme.spacing
     leftPadding: Theme.spacing + tile.width + Theme.spacing
+    rightPadding: Theme.spacing + join.width + Theme.spacing
     focusPolicy: Qt.StrongFocus
     hoverEnabled: true
     Accessible.role: Accessible.Button
-    Accessible.name: text + ", " + stateText + ", " + memberText
+    Accessible.name: qsTr("Join %1").arg(text) + ", " + stateText + ", " + memberText
 
     Keys.onReturnPressed: card.clicked()
     Keys.onEnterPressed: card.clicked()
@@ -58,6 +59,29 @@ T.ItemDelegate {
             source: Icons.group
             size: Math.round(parent.width * 0.4)
             color: "white"
+        }
+    }
+
+    // Join: what pressing the card does.
+    Rectangle {
+        id: join
+        objectName: "roomCardJoin"
+        anchors.right: parent.right
+        anchors.rightMargin: Theme.spacing
+        anchors.verticalCenter: parent.verticalCenter
+        width: joinText.implicitWidth + 2 * Theme.spacingLarge
+        height: Theme.controlHeight
+        radius: Theme.radius
+        readonly property color fill: card.colors.primary !== undefined ? card.colors.primary : card.colors.accent
+        color: card.down || card.hovered ? Qt.darker(fill, 1.1) : fill
+        opacity: card.canJoin ? 1 : 0.45
+        Text {
+            id: joinText
+            anchors.centerIn: parent
+            text: qsTr("Join")
+            color: card.colors.primaryText !== undefined ? card.colors.primaryText : card.colors.accentText
+            font.pixelSize: Theme.fontSizeBody
+            font.weight: Theme.fontWeightBold
         }
     }
 
@@ -122,12 +146,7 @@ T.ItemDelegate {
     background: Rectangle {
         objectName: "roomCardBackground"
         radius: Theme.radiusLarge + 2
-        // The open room keeps the raised fill: its line needs 3:1 on it.
-        color: card.down || (card.hovered && !card.selected) ? card.colors.surfaceHover : card.colors.surfaceRaised
-        // The open room: a thin line in the focus ring's colour (3:1 on
-        // every surface), inside the card where the ring goes outside.
-        border.width: card.selected ? Math.max(1, Theme.focusRingWidth / 2) : 0
-        border.color: card.colors.focusRing
+        color: card.down || card.hovered ? card.colors.surfaceHover : card.colors.surfaceRaised
         FocusFrame { shown: card.visualFocus }
     }
 }
