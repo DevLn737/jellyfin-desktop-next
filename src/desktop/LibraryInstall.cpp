@@ -40,8 +40,6 @@ namespace jfd::desktop {
       domain.type = settings::SettingType::Choice;
       domain.defaultValue = QStringLiteral("io");
       domain.label = QT_TRANSLATE_NOOP("LinkSettings", "Shikimori address");
-      domain.description = QT_TRANSLATE_NOOP(
-          "LinkSettings", "Film and series pages show one Shikimori link, to this address.");
       domain.choices = {{QStringLiteral("io"), "shikimori.io"}, {QStringLiteral("rip"), "shikimori.rip"}};
       section.settings.append(domain);
 

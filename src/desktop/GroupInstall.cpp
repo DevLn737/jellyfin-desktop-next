@@ -50,10 +50,7 @@ namespace jfd::desktop {
     speed.type = settings::SettingType::Bool;
     speed.defaultValue = true;
     speed.label = QT_TRANSLATE_NOOP("GroupSettings", "Catch up by changing speed");
-    speed.description = QT_TRANSLATE_NOOP(
-        "GroupSettings",
-        "Small differences from the group are made up by playing a little faster or slower for a moment, "
-        "without a jump. Off: only by seeking.");
+    speed.description = QT_TRANSLATE_NOOP("GroupSettings", "Small gaps close without a jump");
     section.settings.append(speed);
 
     settings::SettingDescriptor threshold;
@@ -65,10 +62,6 @@ namespace jfd::desktop {
     threshold.step = 50;
     threshold.unit = QT_TRANSLATE_NOOP("GroupSettings", "ms");
     threshold.label = QT_TRANSLATE_NOOP("GroupSettings", "Seek when out of step by more than");
-    threshold.description = QT_TRANSLATE_NOOP(
-        "GroupSettings",
-        "With speed correction on, differences up to about half a second are made up by speed first "
-        "(at most 10% faster or slower than the group).");
     section.settings.append(threshold);
     return registry.registerSection(std::move(section));
   }

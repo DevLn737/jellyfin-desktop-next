@@ -11,16 +11,16 @@
 <context>
     <name>SettingRow</name>
     <message>
-        <source>Takes effect after restarting the app.</source>
-        <translation>Вступит в силу после перезапуска приложения.</translation>
-    </message>
-    <message>
         <source>This value is not allowed.</source>
         <translation>Такое значение недопустимо.</translation>
     </message>
     <message>
         <source>Connected: %1</source>
         <translation>Подключён: %1</translation>
+    </message>
+    <message>
+        <source>After restart</source>
+        <translation>После перезапуска</translation>
     </message>
     <message>
         <source>No gamepad is connected.</source>

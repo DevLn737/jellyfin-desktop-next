@@ -12,8 +12,8 @@
         <translation>Разрешить управление с других устройств</translation>
     </message>
     <message>
-        <source>Jellyfin on your phone or in a browser, signed in as you, can play, pause and seek here and change the volume and tracks (&quot;Play on&quot;).</source>
-        <translation>Jellyfin на телефоне или в браузере под вашей учётной записью может запускать, ставить на паузу и перематывать воспроизведение здесь, менять громкость и дорожки («Воспроизвести на»).</translation>
+        <source>Such as Jellyfin on your phone or in a browser</source>
+        <translation>Например, Jellyfin на телефоне или в браузере</translation>
     </message>
 </context>
 </TS>

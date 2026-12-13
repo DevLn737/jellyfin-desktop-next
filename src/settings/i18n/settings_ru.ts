@@ -83,16 +83,8 @@
         <translation>Масштаб интерфейса</translation>
     </message>
     <message>
-        <source>On top of the scale set in the operating system.</source>
-        <translation>Дополнительно к масштабу, заданному в системе.</translation>
-    </message>
-    <message>
         <source>Text size</source>
         <translation>Размер текста</translation>
-    </message>
-    <message>
-        <source>Only the text, at once; for a big screen read from afar without TV mode.</source>
-        <translation>Только текст, сразу же; для большого экрана, на который смотрят издалека без режима ТВ.</translation>
     </message>
     <message>
         <source>Normal</source>
@@ -111,20 +103,12 @@
         <translation>Активировать окно под мышью (эксперимент)</translation>
     </message>
     <message>
-        <source>The window comes forward and takes the keyboard as soon as the mouse is back over it, without a click. Handy with a second monitor.</source>
-        <translation>Окно выходит вперёд и получает клавиатуру, как только на него возвращается мышь, без клика. Удобно со вторым монитором.</translation>
-    </message>
-    <message>
         <source>Appearance</source>
         <translation>Оформление</translation>
     </message>
     <message>
         <source>Theme</source>
         <translation>Тема</translation>
-    </message>
-    <message>
-        <source>Changes at once, no restart needed. The video player is always dark.</source>
-        <translation>Меняется сразу, перезапуск не нужен. Видеоплеер всегда тёмный.</translation>
     </message>
     <message>
         <source>Depth</source>
@@ -159,16 +143,8 @@
         <translation>Свой цвет акцента</translation>
     </message>
     <message>
-        <source>Like #00a4dc. Used when the accent colour is Custom.</source>
-        <translation>Вида #00a4dc. Применяется, когда выбран свой цвет акцента.</translation>
-    </message>
-    <message>
         <source>Text rendering</source>
         <translation>Отрисовка текста</translation>
-    </message>
-    <message>
-        <source>Try another if the text looks blurry or uneven on your screen.</source>
-        <translation>Попробуйте другой вариант, если текст на вашем экране выглядит размытым или неровным.</translation>
     </message>
     <message>
         <source>Smooth (default)</source>
@@ -191,8 +167,24 @@
         <translation>Упрощённые эффекты</translation>
     </message>
     <message>
-        <source>No blur and shorter animations, for slower graphics. Automatic: on with integrated graphics.</source>
-        <translation>Без размытия и с более короткой анимацией, для слабой графики. «Автоматически»: включены на встроенной графике.</translation>
+        <source>On top of the system scale</source>
+        <translation>Поверх масштаба системы</translation>
+    </message>
+    <message>
+        <source>Large text and controls for the sofa</source>
+        <translation>Крупный текст и кнопки для дивана</translation>
+    </message>
+    <message>
+        <source>In TV mode, for TVs that crop the picture</source>
+        <translation>В режиме ТВ, для ТВ, обрезающих края</translation>
+    </message>
+    <message>
+        <source>Handy with a second monitor</source>
+        <translation>Удобно со вторым монитором</translation>
+    </message>
+    <message>
+        <source>No blur, shorter animations</source>
+        <translation>Без размытия, короче анимации</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -205,6 +197,10 @@
     <message>
         <source>Off</source>
         <translation>Выключены</translation>
+    </message>
+    <message>
+        <source>Try another if the text looks blurry</source>
+        <translation>Попробуйте другой, если текст размыт</translation>
     </message>
     <message>
         <source>Home screen rows</source>
@@ -259,8 +255,8 @@
         <translation>Сохранить отчёт для диагностики</translation>
     </message>
     <message>
-        <source>A zip with the logs, versions, graphics and session journal, without passwords, access keys or server addresses. Nothing is sent anywhere.</source>
-        <translation>Архив с журналами, версиями, данными о графике и журналом сеанса, без паролей, ключей доступа и адресов серверов. Никуда не отправляется.</translation>
+        <source>Logs without passwords. Nothing is sent</source>
+        <translation>Журналы без паролей. Ничего не отправляется</translation>
     </message>
     <message>
         <source>Window</source>
@@ -271,16 +267,8 @@
         <translation>Режим ТВ</translation>
     </message>
     <message>
-        <source>Larger text and controls to read from the sofa; the arrows, Enter and Back of a remote, keyboard or gamepad reach everything. Also in Ctrl+K.</source>
-        <translation>Крупный текст и элементы, чтобы читать с дивана; стрелки, Enter и «Назад» пульта, клавиатуры или геймпада доходят до всего. Есть и в Ctrl+K.</translation>
-    </message>
-    <message>
         <source>Keep clear of the TV&apos;s edges</source>
         <translation>Отступ от краёв телевизора</translation>
-    </message>
-    <message>
-        <source>In TV mode, leaves 5 % free at each edge of the screen, for TVs that cut the edges off.</source>
-        <translation>В режиме ТВ оставляет свободными 5 % у каждого края экрана — для телевизоров, которые обрезают края.</translation>
     </message>
 </context>
 </TS>

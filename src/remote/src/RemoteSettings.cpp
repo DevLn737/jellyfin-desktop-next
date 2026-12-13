@@ -16,9 +16,7 @@ namespace jfd::remote {
     allow.type = settings::SettingType::Bool;
     allow.defaultValue = true;
     allow.label = QT_TRANSLATE_NOOP("RemoteSettings", "Allow control from other devices");
-    allow.description = QT_TRANSLATE_NOOP("RemoteSettings", "Jellyfin on your phone or in a browser, signed in as "
-                                                            "you, can play, pause and seek here and change the "
-                                                            "volume and tracks (\"Play on\").");
+    allow.description = QT_TRANSLATE_NOOP("RemoteSettings", "Such as Jellyfin on your phone or in a browser");
     section.settings.append(allow);
     return registry.registerSection(std::move(section));
   }

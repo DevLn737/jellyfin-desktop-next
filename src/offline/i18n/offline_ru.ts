@@ -20,44 +20,32 @@
         <translation>Место для загрузок</translation>
     </message>
     <message>
-        <source>Downloads use at most this much disk space. 0: no limit.</source>
-        <translation>Загрузки занимают на диске не больше этого. 0 — без ограничения.</translation>
+        <source>0 means no limit</source>
+        <translation>0 — без ограничения</translation>
+    </message>
+    <message>
+        <source>Even when the server can be reached</source>
+        <translation>Даже когда сервер доступен</translation>
+    </message>
+    <message>
+        <source>Compressed: smaller, one audio track</source>
+        <translation>Сжатое: меньше, одна звуковая дорожка</translation>
     </message>
     <message>
         <source>Keep free on the disk</source>
         <translation>Оставлять свободным на диске</translation>
     </message>
     <message>
-        <source>A download waits instead of filling the disk past this much free space.</source>
-        <translation>Загрузка ждёт, а не занимает диск, когда свободного места остаётся меньше этого.</translation>
-    </message>
-    <message>
         <source>Play downloads from disk</source>
         <translation>Воспроизводить загрузки с диска</translation>
-    </message>
-    <message>
-        <source>A downloaded item plays from its file even when the server can be reached. Without the server it always does.</source>
-        <translation>Скачанное воспроизводится из файла, даже когда сервер доступен. Без связи с сервером — всегда.</translation>
-    </message>
-    <message>
-        <source>Where downloaded movies, episodes and music are kept. Downloads already made stay in the old folder and are shown again when you choose it again.</source>
-        <translation>Где хранятся скачанные фильмы, серии и музыка. Уже скачанное остаётся в прежней папке и снова появится, если выбрать её опять.</translation>
     </message>
     <message>
         <source>Downloads at the same time</source>
         <translation>Загрузок одновременно</translation>
     </message>
     <message>
-        <source>More than one at a time can be faster on a fast server, and is harder on it.</source>
-        <translation>Несколько сразу может быть быстрее с быстрым сервером, но сильнее его нагружает.</translation>
-    </message>
-    <message>
         <source>Continue downloads when the app starts</source>
         <translation>Продолжать загрузки при запуске</translation>
-    </message>
-    <message>
-        <source>Off: unfinished downloads wait, paused, until you continue them on the Downloads page.</source>
-        <translation>Если выключено, незавершённые загрузки ждут на паузе, пока вы не продолжите их на странице «Загрузки».</translation>
     </message>
     <message>
         <source>1080p HEVC, about 4 Mbit/s</source>
@@ -74,10 +62,6 @@
     <message>
         <source>Download quality</source>
         <translation>Качество загрузок</translation>
-    </message>
-    <message>
-        <source>Original: the file as it is on the server. A compressed copy is made by the server, is smaller, has one audio track and the text subtitles; music is then compressed to Opus, 128 kbit/s.</source>
-        <translation>Оригинал — файл в том виде, в каком он лежит на сервере. Сжатую копию делает сервер: она меньше, в ней одна звуковая дорожка и текстовые субтитры; музыка тогда сжимается в Opus, 128 кбит/с.</translation>
     </message>
     <message>
         <source>Original</source>
