@@ -756,7 +756,13 @@ TEST_CASE("The Now Playing queue has a menu, moves tracks and asks before it is 
   CHECK(f.player->queueSize() == 5);
   CHECK_FALSE(queueIds(*f.player).contains(QStringLiteral("q2")));
 
-  // A mouse drag moves a track to where it is dropped.
+  // A mouse drag moves a track to where it is dropped (once the removed
+  // row is gone).
+  CHECK(waitFor([&] {
+    QQuickItem* last = rowAt(queue, 4);
+    return last && last->property("title").toString() == QStringLiteral("Queued 5");
+  }));
+  waitFor([] { return false; }, 300);
   const QPoint from = centreOf(rowAt(queue, 5 - 1));
   const QPoint to = centreOf(rowAt(queue, 2 - 1)) - QPoint(0, 4);
   QTest::mousePress(&scene.window, Qt::LeftButton, {}, from);

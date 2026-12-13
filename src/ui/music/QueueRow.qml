@@ -224,7 +224,8 @@ T.ItemDelegate {
         grabPermissions: PointerHandler.CanTakeOverFromAnything
         onActiveChanged: if (!active) row.dragEnded()
         onCentroidChanged: {
-            if (!active) return
+            // Not a row on its way out of the list.
+            if (!active || row.index < 0) return
             const at = row.mapToItem(row.ListView.view.contentItem, centroid.position.x, centroid.position.y)
             row.dragMoved(row.index, at.y)
         }
