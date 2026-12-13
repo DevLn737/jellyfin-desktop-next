@@ -1285,6 +1285,9 @@ RoutePage {
                 // under the pointer, easier to hit.
                 trackHeight: page.tvMode ? 10 : timelineHover.hovered || pressed ? 7 : 4
                 handleSize: page.tvMode ? 32 : 18
+                // What is already loaded past the playing position.
+                loadedValue: page.player.bufferedSeconds > 0
+                    ? page.player.position + page.player.bufferedSeconds : -1
                 // Follows playback except while dragged, or while a held
                 // key in TV mode chooses where to go.
                 Binding on value {

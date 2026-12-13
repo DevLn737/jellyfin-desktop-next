@@ -3,7 +3,9 @@
 #include <QDebug>
 #include <QMetaObject>
 
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <utility>
 #include <vector>
 
@@ -17,6 +19,7 @@ enum PropertyId : std::uint64_t {
   HwdecCurrent,
   MediaTitle,
   Avsync,
+  CacheDuration,
 };
 
 // Reply ids of watched properties: WatchBase + their index.
@@ -102,6 +105,7 @@ MpvPlayer::MpvPlayer(const Options& options, QObject* parent)
   mpv_observe_property(mpv, HwdecCurrent, "hwdec-current", MPV_FORMAT_STRING);
   mpv_observe_property(mpv, MediaTitle, "media-title", MPV_FORMAT_STRING);
   mpv_observe_property(mpv, Avsync, "avsync", MPV_FORMAT_DOUBLE);
+  mpv_observe_property(mpv, CacheDuration, "demuxer-cache-duration", MPV_FORMAT_DOUBLE);
 
   auto* wakeup = new Wakeup {this};
   mpv_set_wakeup_callback(mpv, [](void* context) {
@@ -418,6 +422,18 @@ void MpvPlayer::handleProperty(std::uint64_t id, const mpv_event_property& prope
   case Avsync:
     m_avsync = present && property.format == MPV_FORMAT_DOUBLE ? *static_cast<double*>(property.data) : 0;
     break;
+  case CacheDuration:
+  {
+    const double value =
+        present && property.format == MPV_FORMAT_DOUBLE ? std::max(0.0, *static_cast<double*>(property.data)) : 0;
+    // It moves with every packet read; the seek bar needs far less.
+    if (std::abs(value - m_cachedSeconds) >= 0.25 || (value == 0) != (m_cachedSeconds == 0))
+    {
+      m_cachedSeconds = value;
+      emit cachedSecondsChanged();
+    }
+    break;
+  }
   default:
     break;
   }
