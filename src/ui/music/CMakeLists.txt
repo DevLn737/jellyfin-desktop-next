@@ -33,7 +33,6 @@ qt_add_qml_module(jfd_ui_music
     TrackListPage.qml
     TrackRow.qml
   RESOURCES
-    icons/expand.svg
     icons/more.svg
     icons/music.svg
     icons/next.svg
@@ -43,6 +42,15 @@ qt_add_qml_module(jfd_ui_music
     icons/repeat.svg
     icons/repeatOne.svg
     icons/shuffle.svg
+    icons-dark/more.svg
+    icons-dark/music.svg
+    icons-dark/next.svg
+    icons-dark/pause.svg
+    icons-dark/previous.svg
+    icons-dark/queue.svg
+    icons-dark/repeat.svg
+    icons-dark/repeatOne.svg
+    icons-dark/shuffle.svg
   DEPENDENCIES Jfd.Ui.Theme Jfd.Ui.Controls Jfd.Ui.Shell Jfd.Ui.Library)
 target_link_libraries(jfd_ui_music
   PUBLIC Qt6::Core Qt6::Gui Qt6::Quick Qt6::Qml jfd::music jfd::library jfd::jellyfin_api jfd_ui_shell jfd_ui_library

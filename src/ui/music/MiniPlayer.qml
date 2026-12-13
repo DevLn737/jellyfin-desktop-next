@@ -215,7 +215,7 @@ Item {
                 id: expand
                 objectName: "miniExpand"
                 anchors.verticalCenter: parent.verticalCenter
-                iconSource: MusicIcons.expand
+                iconSource: Icons.up
                 toolTipText: qsTr("Now playing")
                 onClicked: Navigator.navigate("nowplaying")
             }

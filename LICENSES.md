@@ -140,7 +140,6 @@ only reformatted.
 | `src/ui/library/icons/sites/shikimori.svg` | Simple Icons `shikimori` (16.38.1) on a rounded tile in the site's colours | CC0-1.0 (the mark is a trademark of its owner) |
 | `src/ui/library/icons/sites/tmdb.svg` | Simple Icons `themoviedatabase` (16.38.1) on a rounded tile in the site's colours | CC0-1.0 (the mark is a trademark of its owner) |
 | `src/ui/library/icons/sites/tvdb.svg` | [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) `svg/tvdb.svg`, unchanged | Apache-2.0 (the mark is a trademark of its owner) |
-| `src/ui/music/icons/expand.svg` | Material Icons `keyboard_arrow_down` | Apache-2.0 |
 | `src/ui/music/icons/more.svg` | Material Icons `more_vert` | Apache-2.0 |
 | `src/ui/music/icons/music.svg` | Material Icons `music_note` | Apache-2.0 |
 | `src/ui/music/icons/next.svg` | Material Icons `skip_next` | Apache-2.0 |
@@ -150,6 +149,15 @@ only reformatted.
 | `src/ui/music/icons/repeat.svg` | Material Icons `repeat` | Apache-2.0 |
 | `src/ui/music/icons/repeatOne.svg` | Material Icons `repeat_one` | Apache-2.0 |
 | `src/ui/music/icons/shuffle.svg` | Material Icons `shuffle` | Apache-2.0 |
+| `src/ui/music/icons-dark/more.svg` | Material Icons `more_vert` (dark fill) | Apache-2.0 |
+| `src/ui/music/icons-dark/music.svg` | Material Icons `music_note` (dark fill) | Apache-2.0 |
+| `src/ui/music/icons-dark/next.svg` | Material Icons `skip_next` (dark fill) | Apache-2.0 |
+| `src/ui/music/icons-dark/pause.svg` | Material Icons `pause` (dark fill) | Apache-2.0 |
+| `src/ui/music/icons-dark/previous.svg` | Material Icons `skip_previous` (dark fill) | Apache-2.0 |
+| `src/ui/music/icons-dark/queue.svg` | Material Icons `queue_music` (dark fill) | Apache-2.0 |
+| `src/ui/music/icons-dark/repeat.svg` | Material Icons `repeat` (dark fill) | Apache-2.0 |
+| `src/ui/music/icons-dark/repeatOne.svg` | Material Icons `repeat_one` (dark fill) | Apache-2.0 |
+| `src/ui/music/icons-dark/shuffle.svg` | Material Icons `shuffle` (dark fill) | Apache-2.0 |
 | `src/ui/player/icons/audio.svg` | Material Icons `music_note` | Apache-2.0 |
 | `src/ui/player/icons/chapters.svg` | Keyline Icons `bookmarks` (stroke) | MIT |
 | `src/ui/player/icons-dark/chapters.svg` | Keyline Icons `bookmarks` (stroke, dark) | MIT |
