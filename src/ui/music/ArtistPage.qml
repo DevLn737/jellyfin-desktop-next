@@ -7,7 +7,7 @@ import Jfd.Ui.Controls
 import Jfd.Ui.Shell
 import Jfd.Ui.Library
 
-// An artist: route "artist/<id>". The portrait, Shuffle / Play buttons and
+// An artist: route "artist/<id>". The portrait, Play / Shuffle buttons and
 // the artist's albums.
 RoutePage {
     id: page
@@ -85,23 +85,25 @@ RoutePage {
                     Layout.fillWidth: true
                     spacing: Theme.spacingSmall
                     ActionButton {
-                        objectName: "musicShuffle"
-                        primary: true
-                        text: qsTr("Shuffle")
-                        iconSource: MusicIcons.shuffle
-                        enabled: MusicSession.available
-                        onClicked: guard.run(() => MusicSession.playArtist(page.routeArgument, true))
-                    }
-                    ActionButton {
                         objectName: "musicPlay"
+                        primary: true
                         text: qsTr("Play")
                         iconSource: Icons.play
                         enabled: MusicSession.available
                         onClicked: guard.run(() => MusicSession.playArtist(page.routeArgument, false))
                     }
                     ActionButton {
+                        objectName: "musicShuffle"
+                        text: qsTr("Shuffle")
+                        iconSource: MusicIcons.shuffle
+                        enabled: MusicSession.available
+                        onClicked: guard.run(() => MusicSession.playArtist(page.routeArgument, true))
+                    }
+                    ToggleIconButton {
                         objectName: "musicFavorite"
-                        text: page.item.favorite ? qsTr("Remove from favorites") : qsTr("Favorite")
+                        iconSource: page.item.favorite ? Icons.favorite : Icons.favoriteBorder
+                        toolTipText: page.item.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+                        on: page.item.favorite
                         onClicked: page.item.toggleFavorite()
                     }
                 }

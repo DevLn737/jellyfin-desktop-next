@@ -364,6 +364,26 @@ namespace jfd::ui {
     }
   }
 
+  void MusicListModel::toggleFavorite(int row) {
+    const api::Item* it = item(row);
+    if (!it || it->id.isEmpty()) return;
+    const QString id = it->id;
+    const bool wanted = !it->userData.isFavorite;
+    m_client.setFavorite(id, wanted, this, [this, id, wanted](api::Result<api::UserItemData> result) {
+      const bool favorite = result ? result->isFavorite : !wanted;
+      // The row may have moved or gone since (a reload): found by its id.
+      for (auto page = m_pages.begin(); page != m_pages.end(); ++page) {
+        for (int at = 0; at < page->size(); ++at) {
+          api::Item& entry = (*page)[at].item;
+          if (entry.id != id || entry.userData.isFavorite == favorite) continue;
+          entry.userData.isFavorite = favorite;
+          const QModelIndex changed = index(page.key() * pageSize() + at);
+          Q_EMIT dataChanged(changed, changed, {FavoriteRole});
+        }
+      }
+    });
+  }
+
   void MusicListModel::removeEntry(int row) {
     if (m_kind != QLatin1String("playlistTracks") || m_parentId.isEmpty()) return;
     const api::Item* it = item(row);

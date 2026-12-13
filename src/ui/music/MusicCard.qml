@@ -7,7 +7,8 @@ import Jfd.Ui.Shell
 import Jfd.Ui.Library
 
 // An album, artist, playlist or genre in a grid or row. Clicking opens its
-// page; the context menu plays it, shuffles it or queues it.
+// page; the round Play over the cover plays it, the heart marks it a
+// favourite, the context menu plays, shuffles or queues it.
 PosterCard {
     id: card
 
@@ -24,18 +25,24 @@ PosterCard {
     subtitle: model.subtitle || ""
     imageSource: model.loaded === false ? "" : Library.image(model.imageUrl)
 
+    // Play and the heart over the cover on hover and focus; the menu by a
+    // right click or the Menu key.
+    quickActions: playable
+    canMarkPlayed: false
+    favorite: model.favorite === true
+
     onClicked: {
         const route = listModel ? listModel.routeFor(index) : ""
         if (route.length > 0)
             Navigator.navigate(route)
     }
-
-    TapHandler {
-        acceptedButtons: Qt.RightButton
-        enabled: card.playable
-        onTapped: menu.popup()
+    onPlayRequested: {
+        const play = () => card.listModel.play(card.index, false)
+        if (card.guard) card.guard.run(play)
+        else if (MusicSession.available) play()
     }
-    Keys.onMenuPressed: if (card.playable) menu.popup()
+    onFavoriteToggled: card.listModel.toggleFavorite(card.index)
+    onMenuRequested: menu.popup()
 
     ActionMenu {
         id: menu

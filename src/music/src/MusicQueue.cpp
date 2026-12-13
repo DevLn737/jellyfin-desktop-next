@@ -14,6 +14,8 @@ namespace jfd::music {
     track.albumId = item.albumId;
     track.artist = item.artists.isEmpty() ? item.albumArtist : item.artists.join(QStringLiteral(", "));
     track.albumArtist = item.albumArtist;
+    if (!item.artistItems.isEmpty()) track.artistId = item.artistItems.front().id;
+    else if (!item.albumArtists.isEmpty()) track.artistId = item.albumArtists.front().id;
     if (!item.albumId.isEmpty() && !item.albumPrimaryImageTag.isEmpty()) {
       track.imageItemId = item.albumId;
       track.imageTag = item.albumPrimaryImageTag;
@@ -38,6 +40,7 @@ namespace jfd::music {
                   {QStringLiteral("runTime"), static_cast<double>(runTimeTicks)},
                   {QStringLiteral("entry"), static_cast<double>(entryId)}};
     if (normalizationGain) o.insert(QStringLiteral("gain"), *normalizationGain);
+    if (!artistId.isEmpty()) o.insert(QStringLiteral("artistId"), artistId);
     return o;
   }
 
@@ -49,6 +52,7 @@ namespace jfd::music {
     track.album = o.value(QLatin1String("album")).toString();
     track.albumId = o.value(QLatin1String("albumId")).toString();
     track.artist = o.value(QLatin1String("artist")).toString();
+    track.artistId = o.value(QLatin1String("artistId")).toString();
     track.albumArtist = o.value(QLatin1String("albumArtist")).toString();
     track.imageItemId = o.value(QLatin1String("imageItemId")).toString();
     track.imageTag = o.value(QLatin1String("imageTag")).toString();
@@ -162,6 +166,12 @@ namespace jfd::music {
     const std::int64_t currentEntry = currentTrack() ? currentTrack()->entryId : 0;
     m_tracks.move(from, to);
     if (currentEntry) m_current = indexOfEntry(currentEntry);
+  }
+
+  int MusicQueue::nextSlot(int from) const {
+    if (from < 0 || from >= size() || from == m_current) return -1;
+    if (m_current < 0) return 0;
+    return from < m_current ? m_current : m_current + 1;
   }
 
   void MusicQueue::clear() {

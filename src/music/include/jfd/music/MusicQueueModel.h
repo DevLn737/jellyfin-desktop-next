@@ -29,6 +29,8 @@ namespace jfd::music {
       ImageItemId,
       ImageTag,
       IsCurrent,
+      AlbumId,
+      ArtistId,
     };
 
     explicit MusicQueueModel(QObject* parent = nullptr) : QAbstractListModel(parent) {}

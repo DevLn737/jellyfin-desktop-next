@@ -6,10 +6,12 @@ import Jfd.Ui.Theme
 import Jfd.Ui.Controls
 import Jfd.Ui.Shell
 
-// A track in an album, a playlist or the song list: number (or the speaker
-// of the track playing now), title and artist, album, length. Clicking
-// plays it with the tracks after it; the menu queues it or goes to its
-// album and artist.
+// A track in an album, a playlist or the song list: number, title and
+// artist, album, length. The track playing now is in the accent colour with
+// moving bars for its number (still while paused). Pointing at a row or
+// focusing it turns the number into a Play button. A click selects the
+// row; a double click, Enter (gamepad A) or that Play button plays it with
+// the tracks after it. The menu queues it or goes to its album and artist.
 T.ItemDelegate {
     id: row
 
@@ -28,6 +30,13 @@ T.ItemDelegate {
     signal removeRequested()
 
     readonly property bool current: (MusicSession.currentTrack.id || "") === (model.itemId || "") && (model.itemId || "").length > 0
+    // The number gives way to a Play (or Pause) button.
+    readonly property bool hot: hovered || visualFocus
+
+    function play() {
+        if (current && MusicSession.active) MusicSession.togglePause()
+        else if (guard) guard.run(() => listModel.play(index, false))
+    }
 
     implicitHeight: Theme.controlHeight + Theme.spacingSmall
     focusPolicy: Qt.StrongFocus
@@ -36,35 +45,60 @@ T.ItemDelegate {
     rightPadding: Theme.spacingSmall
     Accessible.name: model.name || ""
 
-    Keys.onReturnPressed: row.clicked()
-    Keys.onEnterPressed: row.clicked()
+    Keys.onReturnPressed: row.play()
+    Keys.onEnterPressed: row.play()
     Keys.onMenuPressed: menu.popup()
-    onClicked: if (guard) guard.run(() => listModel.play(index, false))
+    onClicked: {
+        if (row.ListView.view)
+            row.ListView.view.currentIndex = row.index
+        row.forceActiveFocus(Qt.MouseFocusReason)
+    }
+    onDoubleClicked: row.play()
 
     background: Rectangle {
         radius: Theme.radius
-        color: row.hovered || row.visualFocus ? Theme.surfaceHover : "transparent"
+        color: row.hovered || row.visualFocus ? Theme.surfaceHover
+             : row.activeFocus ? Qt.alpha(Theme.text, 0.05) : "transparent"
         FocusFrame { shown: row.visualFocus }
     }
 
     contentItem: Item {
-        Text {
+        Item {
             id: number
             width: 36
-            anchors.verticalCenter: parent.verticalCenter
-            visible: !row.current
-            text: row.numbered ? row.index + 1 : (row.model.indexNumber || "")
-            color: Theme.textSecondary
-            font.pixelSize: Theme.fontSizeBody
-            horizontalAlignment: Text.AlignRight
-            rightPadding: Theme.spacing
-        }
-        Icon {
-            width: 36
-            anchors.verticalCenter: parent.verticalCenter
-            visible: row.current
-            source: MusicSession.playing ? Icons.play : MusicIcons.pause
-            size: 18
+            height: parent.height
+            Text {
+                anchors.fill: parent
+                visible: !row.current && !row.hot
+                text: row.numbered ? row.index + 1 : (row.model.indexNumber || "")
+                color: Theme.textSecondary
+                font.pixelSize: Theme.fontSizeBody
+                horizontalAlignment: Text.AlignRight
+                verticalAlignment: Text.AlignVCenter
+                rightPadding: Theme.spacing
+            }
+            PlayingBars {
+                objectName: "trackPlayingBars"
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.spacing
+                anchors.verticalCenter: parent.verticalCenter
+                visible: row.current && !row.hot
+                playing: MusicSession.playing
+            }
+            Icon {
+                objectName: "trackPlayIcon"
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.spacing - 3
+                anchors.verticalCenter: parent.verticalCenter
+                visible: row.hot
+                source: row.current && MusicSession.playing ? MusicIcons.pause : Icons.play
+                size: 20
+            }
+            TapHandler {
+                enabled: row.hot
+                onTapped: row.play()
+            }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
         }
 
         Column {

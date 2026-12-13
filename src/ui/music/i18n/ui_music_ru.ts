@@ -12,16 +12,16 @@
         <translation>Перемешать</translation>
     </message>
     <message>
+        <source>Add to favorites</source>
+        <translation>В избранное</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>Играть</translation>
     </message>
     <message>
         <source>Remove from favorites</source>
         <translation>Убрать из избранного</translation>
-    </message>
-    <message>
-        <source>Favorite</source>
-        <translation>В избранное</translation>
     </message>
     <message>
         <source>Albums</source>
@@ -285,6 +285,10 @@
         <translation>Очистить</translation>
     </message>
     <message>
+        <source>Clear the queue?</source>
+        <translation>Очистить очередь?</translation>
+    </message>
+    <message>
         <source>Lyrics</source>
         <translation>Текст песни</translation>
     </message>
@@ -295,6 +299,10 @@
     <message>
         <source>Show lyrics</source>
         <translation>Показать текст</translation>
+    </message>
+    <message>
+        <source>The queue is empty</source>
+        <translation>Очередь пуста</translation>
     </message>
     <message>
         <source>No lyrics</source>
@@ -314,6 +322,45 @@
     <message>
         <source>Play music</source>
         <translation>Включить музыку</translation>
+    </message>
+</context>
+<context>
+    <name>QueueRow</name>
+    <message>
+        <source>Next up</source>
+        <translation>Далее</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+    <message>
+        <source>Play now</source>
+        <translation>Играть сейчас</translation>
+    </message>
+    <message>
+        <source>Play next</source>
+        <translation>Играть следом</translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation>Выше</translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation>Ниже</translation>
+    </message>
+    <message>
+        <source>Remove from queue</source>
+        <translation>Убрать из очереди</translation>
+    </message>
+    <message>
+        <source>Go to album</source>
+        <translation>К альбому</translation>
+    </message>
+    <message>
+        <source>Go to artist</source>
+        <translation>К исполнителю</translation>
     </message>
 </context>
 <context>
@@ -339,6 +386,14 @@
         <translation>Перемешать</translation>
     </message>
     <message>
+        <source>Add to favorites</source>
+        <translation>В избранное</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
+    </message>
+    <message>
         <source>Play next</source>
         <translation>Играть следом</translation>
     </message>
@@ -349,10 +404,6 @@
     <message>
         <source>Remove from favorites</source>
         <translation>Убрать из избранного</translation>
-    </message>
-    <message>
-        <source>Favorite</source>
-        <translation>В избранное</translation>
     </message>
     <message>
         <source>This playlist is empty.</source>
