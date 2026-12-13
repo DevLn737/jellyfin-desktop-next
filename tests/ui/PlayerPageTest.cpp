@@ -1494,11 +1494,21 @@ TEST_CASE("The player settings show the focus frame only after keys, not after t
   REQUIRE(waitFor([&] { return f.player->active() && !f.player->loading(); }, 5000));
 
   const auto click = [&](QQuickItem* item) {
-    const QPoint at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+    const auto centre = [item] { return item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint(); };
     // The bar may fade on a slow machine: the first move brings it back,
-    // the second reaches the button once it is shown.
-    QTest::mouseMove(&f.window, at + QPoint(0, 2));
+    // the second reaches the button once it is shown. The row may still
+    // be fitting itself (the duration arrives late): wait until the
+    // button stays put.
+    QTest::mouseMove(&f.window, centre() + QPoint(0, 2));
     REQUIRE(waitFor([&] { return f.page->property("osdShown").toBool() && item->isVisible(); }, 2000));
+    QPoint at = centre();
+    REQUIRE(waitFor([&] {
+      QTest::qWait(100);
+      const QPoint now = centre();
+      const bool still = now == at;
+      at = now;
+      return still;
+    }, 3000));
     QTest::mouseMove(&f.window, at);
     QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, at);
   };
