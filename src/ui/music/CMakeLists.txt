@@ -29,6 +29,7 @@ qt_add_qml_module(jfd_ui_music
     MusicPage.qml
     NowPlayingPage.qml
     PlayGuard.qml
+    PlayingBars.qml
     PlaylistPage.qml
     TrackListPage.qml
     TrackRow.qml
