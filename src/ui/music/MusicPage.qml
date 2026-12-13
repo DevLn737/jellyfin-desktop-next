@@ -8,8 +8,9 @@ import Jfd.Ui.Controls
 import Jfd.Ui.Shell
 import Jfd.Ui.Library
 
-// The music library: an overview (recently added and favourites to play at
-// once, recently played and artists), then albums, artists, playlists,
+// The music library: an overview (recently added and favourites, each
+// opening its list or playing at once from its round button, recently
+// played and artists), then albums, artists, playlists,
 // genres, songs and recently played as tabs in a frame, with Shuffle all.
 // Every tab is one list that loads its pages as they come into view, so a
 // library of tens of thousands of albums opens at once.
@@ -60,6 +61,7 @@ RoutePage {
         list.sortBy = "name"
         list.descending = false
         list.searchTerm = ""
+        list.favoritesOnly = false
         search.text = ""
         list.kind = kind
     }
@@ -206,6 +208,13 @@ RoutePage {
                     page.list.descending = currentValue === "added" || currentValue === "plays"
                 }
             }
+            ToggleIconButton {
+                objectName: "musicFavoritesOnly"
+                iconSource: page.list.favoritesOnly ? Icons.favorite : Icons.favoriteBorder
+                toolTipText: qsTr("Favourites")
+                on: page.list.favoritesOnly
+                onClicked: page.list.favoritesOnly = !page.list.favoritesOnly
+            }
             GroupHint { Layout.fillWidth: true }
         }
 
@@ -257,7 +266,7 @@ RoutePage {
                 }
             }
 
-            // The overview: two cards to play at once, then rows.
+            // The overview: two cards to open or play, then rows.
             Flickable {
                 id: overviewPane
                 objectName: "musicOverview"
@@ -298,7 +307,10 @@ RoutePage {
                             title: qsTr("Favourites")
                             subtitle: page.favouriteList ? qsTr("%n track(s)", "", page.favouriteList.count) : ""
                             enabled: page.favouriteList !== null && page.favouriteList.count > 0
-                            onOpened: page.favouriteList.playAll(false)
+                            onOpened: {
+                                page.showTab("songs")
+                                page.list.favoritesOnly = true
+                            }
                             onPlayed: guard.run(() => page.favouriteList.playAll(false))
                         }
                     }
@@ -361,8 +373,8 @@ RoutePage {
         focusPolicy: Qt.StrongFocus
         hoverEnabled: true
         Accessible.name: title
-        Keys.onReturnPressed: card.played()
-        Keys.onEnterPressed: card.played()
+        Keys.onReturnPressed: card.opened()
+        Keys.onEnterPressed: card.opened()
         onClicked: card.opened()
 
         background: Rectangle {
