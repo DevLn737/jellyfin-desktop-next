@@ -10,11 +10,24 @@ T.Button {
     readonly property var colors: Theme.colorsFor(control)
 
     property bool primary: false
+    // A primary button that deletes or ends something: the error colour.
+    property bool destructive: false
+    // The error colour as a fill under white text: darkened when it is too
+    // light for that (the dark palettes' error is a light red).
+    readonly property color dangerFill: {
+        const linear = (c) => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+        const e = colors.error
+        const luminance = 0.2126 * linear(e.r) + 0.7152 * linear(e.g) + 0.0722 * linear(e.b)
+        return luminance > 0.18 ? Qt.darker(e, 1.25) : e
+    }
     // The main action's colours: the palette's own (a pale button in the
-    // "Depth" look), otherwise the accent.
-    readonly property color primaryFill: colors.primary !== undefined ? colors.primary : colors.accent
-    readonly property color primaryHoverFill: colors.primary !== undefined ? Qt.darker(colors.primary, 1.1) : colors.accentHover
-    readonly property color primaryOn: colors.primaryText !== undefined ? colors.primaryText : colors.accentText
+    // "Depth" look), otherwise the accent; red when destructive.
+    readonly property color primaryFill: destructive ? dangerFill
+        : colors.primary !== undefined ? colors.primary : colors.accent
+    readonly property color primaryHoverFill: destructive ? Qt.lighter(dangerFill, 1.12)
+        : colors.primary !== undefined ? Qt.darker(colors.primary, 1.1) : colors.accentHover
+    readonly property color primaryOn: destructive ? "#ffffff"
+        : colors.primaryText !== undefined ? colors.primaryText : colors.accentText
     property url iconSource
     // The part already watched, as a line along the bottom edge (0 to 1);
     // below 0 there is none.

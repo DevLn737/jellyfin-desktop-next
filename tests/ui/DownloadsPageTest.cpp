@@ -228,6 +228,14 @@ namespace {
       QCoreApplication::processEvents();
     }
 
+    // JFD_UI_SCREENSHOTS=<dir>: the window as it is now, as <name>.png.
+    void screenshot(const QString& name) {
+      const QString shots = qEnvironmentVariable("JFD_UI_SCREENSHOTS");
+      if (shots.isEmpty()) return;
+      waitFor([] { return false; }, 400);
+      CHECK(window->grabWindow().save(shots + QLatin1Char('/') + name + QStringLiteral(".png")));
+    }
+
     // The focused item, or one of its parents, has this objectName.
     bool focusIn(const QString& name) const {
       for (QQuickItem* item = focused(); item != nullptr; item = item->parentItem())
@@ -345,7 +353,12 @@ TEST_CASE("The Downloads page is in the account menu and works with the keyboard
   REQUIRE(confirm != nullptr);
   REQUIRE(waitFor([&] { return confirm->property("opened").toBool(); }));
   CHECK(confirm->property("text").toString().contains(QStringLiteral("Song for Alice")));
-  REQUIRE(waitFor([&] { return scene.focusIn(QStringLiteral("dialogAccept")); }));
+  // A destructive question starts on Cancel: Enter there keeps the file;
+  // Right reaches Delete.
+  REQUIRE(waitFor([&] { return scene.focusIn(QStringLiteral("dialogReject")); }));
+  scene.screenshot(QStringLiteral("downloads-delete-confirm"));
+  scene.key(Qt::Key_Right);
+  REQUIRE(scene.focusIn(QStringLiteral("dialogAccept")));
   scene.key(Qt::Key_Return);
   REQUIRE(waitFor([&] { return scene.controller->stateOf(songId).isEmpty(); }));
   CHECK_FALSE(scene.catalog.find(test::ServerId, test::UserId, songId));
@@ -396,6 +409,7 @@ TEST_CASE("Download shows the total and queues on Enter; without permission ther
   CHECK(scene.queue->order().isEmpty());
   // The accept button has the focus: Enter queues both.
   REQUIRE(waitFor([&] { return scene.focusIn(QStringLiteral("dialogAccept")); }));
+  scene.screenshot(QStringLiteral("download-dialog"));
   scene.key(Qt::Key_Return);
   REQUIRE(waitFor([&] { return scene.queue->order().size() == 2; }));
   // Queued, not yet transferring: the season says so, as one item would.

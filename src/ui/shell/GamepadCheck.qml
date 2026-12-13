@@ -36,7 +36,7 @@ AppDialog {
 
         Text {
             width: parent.width
-            text: qsTr("Press any button on the gamepad: its action shows below. Press Back twice to finish.")
+            text: qsTr("Press any button on the gamepad")
             color: Theme.textSecondary
             font.pixelSize: Theme.fontSizeBody
             wrapMode: Text.Wrap

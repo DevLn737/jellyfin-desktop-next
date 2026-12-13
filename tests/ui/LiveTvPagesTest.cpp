@@ -679,10 +679,21 @@ RecordingsPage { routeName: "recordings"; route: "recordings" }
   CHECK(s.dvr.calls.isEmpty());
   CHECK(recordings->count() == 3);
 
-  // The Delete key on the row asks too; Enter deletes it and its file.
+  // The Delete key on the row asks too. The question starts on Cancel:
+  // Enter there keeps it; Right and Enter delete it and its file.
   s.key(Qt::Key_Left);
   s.key(Qt::Key_Delete);
   REQUIRE(waitFor([&] { return confirm->property("opened").toBool(); }));
+  REQUIRE(waitFor([&] { return s.focusedName() == QStringLiteral("dialogReject"); }));
+  s.key(Qt::Key_Return);
+  REQUIRE(waitFor([&] { return !confirm->property("visible").toBool(); }));
+  CHECK(s.dvr.calls.isEmpty());
+  REQUIRE(waitFor([&] { return list->hasActiveFocus(); }));
+  s.key(Qt::Key_Delete);
+  REQUIRE(waitFor([&] { return confirm->property("opened").toBool(); }));
+  REQUIRE(waitFor([&] { return s.focusedName() == QStringLiteral("dialogReject"); }));
+  s.key(Qt::Key_Right);
+  CHECK(s.focusedName() == QStringLiteral("dialogAccept"));
   s.key(Qt::Key_Return);
   REQUIRE(waitFor([&] { return recordings->count() == 2; }, 3000));
   CHECK(s.dvr.calls == QStringList{QStringLiteral("delete:r2")});
@@ -694,6 +705,8 @@ RecordingsPage { routeName: "recordings"; route: "recordings" }
   auto* stop = s.root->findChild<QObject*>(QStringLiteral("confirmStopRecording"));
   REQUIRE(stop != nullptr);
   REQUIRE(waitFor([&] { return stop->property("opened").toBool(); }));
+  REQUIRE(waitFor([&] { return s.focusedName() == QStringLiteral("dialogReject"); }));
+  s.key(Qt::Key_Right);
   s.key(Qt::Key_Return);
   REQUIRE(waitFor([&] { return s.dvr.calls.size() == 2; }, 3000));
   CHECK(s.dvr.calls.last() == QStringLiteral("cancel:t1"));
