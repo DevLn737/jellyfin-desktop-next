@@ -699,6 +699,16 @@ TEST_CASE("Clicks on the bar leave the keys to the page; a double-click or a cli
 }
 
 TEST_CASE("Clicks on the bars, around the buttons and in the menus never pause; the setting can stop video clicks") {
+  // The offscreen platform turns hover off; buttons need it here, and read
+  // it when they are made.
+  QStyleHints* hints = QGuiApplication::styleHints();
+  const bool hoverEffects = hints->useHoverEffects();
+  hints->setUseHoverEffects(true);
+  struct RestoreHover {
+    QStyleHints* hints;
+    bool value;
+    ~RestoreHover() { hints->setUseHoverEffects(value); }
+  } restoreHover{hints, hoverEffects};
   Fixture f;
   f.open();
   REQUIRE(waitFor([&] { return f.player->active() && !f.player->loading() && f.player->position() > 0.2; }, 5000));
