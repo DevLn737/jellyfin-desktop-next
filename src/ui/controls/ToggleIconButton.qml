@@ -3,7 +3,8 @@ import QtQuick.Templates as T
 import Jfd.Ui.Theme
 
 // A square button with only an icon that shows an on/off state (favorite,
-// watched): a hairline edge when off, an accent tint and edge when on.
+// watched): a hairline edge when off, filled with the accent when on (as the
+// quick buttons on the cards).
 // `toolTipText` is also the accessible name; `on` is the state to show (the
 // owner flips it when the action has been done).
 T.Button {
@@ -30,17 +31,17 @@ T.Button {
             anchors.centerIn: parent
             source: control.iconSource
             size: Theme.iconSize - 2
-            color: colors.text
+            color: control.on ? colors.accentText : colors.text
             opacity: control.enabled ? 1 : 0.45
         }
     }
 
     background: Rectangle {
         radius: Theme.radius
-        color: control.on ? Qt.alpha(colors.accent, control.hovered ? 0.28 : 0.18)
+        color: control.on ? (control.down || control.hovered ? colors.accentHover : colors.accent)
              : control.down || control.hovered ? colors.surfaceHover : colors.surfaceRaised
-        border.width: 1
-        border.color: control.on ? Qt.alpha(colors.accent, 0.6) : (colors.glassBorder !== undefined ? colors.glassBorder : colors.border)
+        border.width: control.on ? 0 : 1
+        border.color: colors.glassBorder !== undefined ? colors.glassBorder : colors.border
         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
 
         FocusFrame { shown: control.visualFocus }

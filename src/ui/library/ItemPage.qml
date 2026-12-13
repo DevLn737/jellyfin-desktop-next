@@ -12,11 +12,9 @@ import Jfd.Ui.Library
 // (under the navigation bar), fading into the page on the left and at the
 // bottom; over it the series (for a season or episode) or the kind, the logo
 // or the title, genres, year, seasons, episodes, length, age rating, score,
-// quality and studio, the description, then Play or Resume, From the
-// beginning, favorite and watched, Download and a menu (Refresh, Go to
-// series). The episode Play starts shows under the buttons, then a movie's
-// or series' pages on other sites (Shikimori, IMDb, ...), which open in the
-// browser.
+// quality and studio, the description, then Play or Resume (on a series
+// with the episode it plays), favorite, watched, Download and a menu (From
+// the beginning, Trailer, Version, Go to series, Delete download, Refresh).
 //
 // A series or season then lists its episodes in a grid, four across on a
 // wide page, by season (tabs named "Season N" from the season's number,
@@ -24,8 +22,9 @@ import Jfd.Ui.Library
 // more than 24 episodes is split into ranges (1–24, 25–48, ...; a last few
 // episodes join the range before) and opens at the range of the next
 // episode to watch. Then the cast, the details
-// (studio, genres, audio, subtitles, quality), the collections and similar
-// items.
+// (studio, genres, audio, subtitles, quality, and the pages on other sites
+// such as Shikimori or IMDb, opened in the browser), the collections and
+// similar items.
 RoutePage {
     id: page
 
@@ -91,16 +90,6 @@ RoutePage {
         return h > 0 ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s)
     }
 
-    function kindName(type) {
-        switch (type) {
-        case "Movie": return qsTr("Film")
-        case "Series": return qsTr("Series")
-        case "Season": return qsTr("Season")
-        case "Episode": return qsTr("Episode")
-        default: return ""
-        }
-    }
-
     // A crew member's job, which the server names in English.
     function roleName(role) {
         switch (role) {
@@ -122,8 +111,8 @@ RoutePage {
         anchors.centerIn: parent
         width: Math.min(parent.width - 2 * Theme.pageMargin, 600)
         visible: page.details && !page.details.loaded && page.details.errorText.length > 0
-        kind: Library.online ? "error" : "offline"
-        description: page.details ? page.details.errorText : ""
+        kind: !Library.online ? "offline" : page.details && page.details.notFound ? "notFound" : "error"
+        description: kind === "notFound" || !page.details ? "" : page.details.errorText
         onRetry: if (page.details) page.details.reload()
     }
 
@@ -197,8 +186,7 @@ RoutePage {
             width: Math.min(flick.width - 2 * Theme.pageMargin, Theme.tvMode ? 1200 : 860)
             spacing: Theme.spacing
 
-            // The series of a season or episode (it leads there), or the
-            // kind.
+            // The series of a season or episode (it leads there).
             Text {
                 objectName: "itemSeries"
                 width: parent.width
@@ -215,18 +203,6 @@ RoutePage {
                     onClicked: Navigator.navigate(Library.routeFor(page.details.seriesId, "Series"))
                 }
             }
-            Text {
-                objectName: "itemKind"
-                width: parent.width
-                visible: !page.inSeries && text.length > 0
-                text: page.details ? page.kindName(page.details.type).toUpperCase() : ""
-                color: Theme.accent
-                font.pixelSize: Theme.fontSizeSmall + 1
-                font.weight: Font.ExtraBold
-                font.letterSpacing: 1.6
-                elide: Text.ElideRight
-            }
-
             TitleLogo {
                 objectName: "itemName"
                 width: parent.width
@@ -414,75 +390,38 @@ RoutePage {
                     iconSource: Icons.play
                     visible: page.details && page.details.playTargetId.length > 0
                     progress: page.details && page.details.resumePositionTicks > 0 ? page.details.playTargetProgress : -1
-                    text: page.details && page.details.resumePositionTicks > 0
-                        ? qsTr("Resume from %1").arg(page.clock(page.details.resumePositionTicks))
-                        : qsTr("Play")
+                    // A series names the episode it plays: "S1:E3 · Resume
+                    // from 12:40".
+                    readonly property string episode: page.isSeries ? page.details.playTargetSubtitle : ""
+                    text: (episode.length > 0 ? episode + " · " : "")
+                        + (page.details && page.details.resumePositionTicks > 0
+                           ? qsTr("Resume from %1").arg(page.clock(page.details.resumePositionTicks))
+                           : qsTr("Play"))
                     onClicked: page.details.resumePositionTicks > 0 ? page.details.resume() : page.details.play()
                 }
-                ActionButton {
-                    objectName: "playFromStartButton"
-                    implicitHeight: parent.buttonHeight
-                    font.pixelSize: Theme.fontSizeLarge - 1
-                    visible: page.details && page.details.resumePositionTicks > 0
-                    text: qsTr("From the beginning")
-                    onClicked: page.details.play()
-                }
-                ActionButton {
-                    objectName: "trailerButton"
-                    implicitHeight: parent.buttonHeight
-                    font.pixelSize: Theme.fontSizeLarge - 1
-                    visible: page.details !== null && page.details.hasTrailer
-                    text: qsTr("Trailer")
-                    // A trailer on the server plays here; one on the web opens
-                    // in the browser.
-                    onClicked: if (!page.details.playTrailer()) Qt.openUrlExternally(page.details.remoteTrailerUrl)
-                }
-                ActionButton {
-                    id: versionButton
-                    objectName: "versionButton"
-                    implicitHeight: parent.buttonHeight
-                    font.pixelSize: Theme.fontSizeLarge - 1
-                    visible: page.details !== null && page.details.versions.length > 1
-                    readonly property string current: {
-                        if (!page.details) return ""
-                        const list = page.details.versions
-                        for (let i = 0; i < list.length; ++i)
-                            if (list[i].id === page.details.versionId) return list[i].name
-                        return list.length > 0 ? list[0].name : ""
-                    }
-                    text: qsTr("Version: %1").arg(current)
-                    onClicked: versionMenu.open()
-                    PopupMenu {
-                        id: versionMenu
-                        objectName: "versionMenu"
-                        anchorItem: versionButton
-                        entries: page.details ? page.details.versions.map(v => v.name) : []
-                        onActivated: (index) => page.details.versionId = page.details.versions[index].id
-                    }
-                }
-                IconButton {
+                ToggleIconButton {
                     objectName: "favoriteButton"
-                    square: true
                     implicitWidth: parent.buttonHeight
                     implicitHeight: parent.buttonHeight
-                    iconSource: page.details !== null && page.details.favorite ? Icons.favorite : Icons.favoriteBorder
-                    toolTipText: page.details !== null && page.details.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+                    on: page.details !== null && page.details.favorite
+                    iconSource: on ? Icons.favorite : Icons.favoriteBorder
+                    toolTipText: on ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                     onClicked: page.details.toggleFavorite()
                 }
-                IconButton {
+                ToggleIconButton {
                     objectName: "playedButton"
-                    square: true
                     implicitWidth: parent.buttonHeight
                     implicitHeight: parent.buttonHeight
+                    on: page.details !== null && page.details.played
                     iconSource: Icons.check
-                    opacity: page.details !== null && page.details.played ? 1 : 0.75
-                    toolTipText: page.details !== null && page.details.played ? qsTr("Watched") : qsTr("Mark watched")
+                    toolTipText: on ? qsTr("Mark as not watched") : qsTr("Mark as watched")
                     onClicked: page.details.togglePlayed()
                 }
                 DownloadActions {
+                    id: downloadActions
                     objectName: "downloadActions"
+                    compact: true
                     buttonHeight: parent.buttonHeight
-                    buttonFontSize: Theme.fontSizeLarge - 1
                     itemId: page.details ? page.details.itemId : ""
                     itemType: page.loaded ? page.details.type : ""
                     itemName: page.title
@@ -495,72 +434,71 @@ RoutePage {
                     implicitHeight: parent.buttonHeight
                     iconSource: Icons.more
                     toolTipText: qsTr("More actions")
-                    toolTipSuppressed: moreMenu.visible
+                    toolTipSuppressed: moreMenu.visible || versionMenu.visible
                     onClicked: moreMenu.open()
+
+                    // The version in use, by its name.
+                    readonly property string version: {
+                        if (!page.details) return ""
+                        const list = page.details.versions
+                        for (let i = 0; i < list.length; ++i)
+                            if (list[i].id === page.details.versionId) return list[i].name
+                        return list.length > 0 ? list[0].name : ""
+                    }
+                    // What the menu offers here: { key, label, icon }.
+                    readonly property var actions: {
+                        const d = page.details
+                        const out = []
+                        if (!d)
+                            return out
+                        if (d.resumePositionTicks > 0)
+                            out.push({ key: "start", label: qsTr("From the beginning"), icon: Icons.retry })
+                        if (d.hasTrailer)
+                            out.push({ key: "trailer", label: qsTr("Trailer"), icon: Icons.play })
+                        if (d.versions.length > 1)
+                            out.push({ key: "version", label: qsTr("Version: %1").arg(version), icon: Icons.tune })
+                        if (page.inSeries)
+                            out.push({ key: "series", label: qsTr("Go to series"), icon: Icons.tv })
+                        if (downloadActions.canDelete)
+                            out.push({ key: "deleteDownload", label: downloadActions.deleteText, icon: Icons.remove })
+                        out.push({ key: "refresh", label: qsTr("Refresh"), icon: "" })
+                        return out
+                    }
                     PopupMenu {
                         id: moreMenu
                         objectName: "itemMoreMenu"
                         anchorItem: moreButton
-                        entries: page.inSeries ? [qsTr("Refresh"), qsTr("Go to series")] : [qsTr("Refresh")]
+                        entries: moreButton.actions.map((a) => a.label)
+                        icons: moreButton.actions.map((a) => a.icon)
                         onActivated: (index) => {
-                            if (index === 0)
-                                page.details.reload()
-                            else
-                                Navigator.navigate(Library.routeFor(page.details.seriesId, "Series"))
+                            const d = page.details
+                            switch (moreButton.actions[index].key) {
+                            case "start": d.play(); break
+                            case "trailer":
+                                // A trailer on the server plays here; one on
+                                // the web opens in the browser.
+                                if (!d.playTrailer()) Qt.openUrlExternally(d.remoteTrailerUrl)
+                                break
+                            case "version": Qt.callLater(versionMenu.open); break
+                            case "series": Navigator.navigate(Library.routeFor(d.seriesId, "Series")); break
+                            case "deleteDownload": downloadActions.deleteDownload(); break
+                            case "refresh": d.reload(); break
+                            }
                         }
                     }
-                }
-            }
-
-            // The episode Play starts (a series), with the time left.
-            Row {
-                id: targetLine
-                visible: playTarget.text.length > 0
-                spacing: Theme.spacing
-                readonly property real progress: page.details ? page.details.playTargetProgress : 0
-                Text {
-                    id: playTarget
-                    objectName: "playTarget"
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, info.width * 0.7)
-                    text: {
-                        const d = page.details
-                        if (!d || d.type !== "Series" || d.playTargetName.length === 0)
-                            return ""
-                        const what = d.playTargetSubtitle.length > 0
-                            ? d.playTargetSubtitle + " «" + d.playTargetName + "»" : d.playTargetName
-                        return targetLine.progress > 0 ? what : qsTr("Next: %1").arg(what)
+                    PopupMenu {
+                        id: versionMenu
+                        objectName: "versionMenu"
+                        anchorItem: moreButton
+                        entries: page.details ? page.details.versions.map(v => v.name) : []
+                        currentIndex: {
+                            const list = page.details ? page.details.versions : []
+                            for (let i = 0; i < list.length; ++i)
+                                if (list[i].id === page.details.versionId) return i
+                            return 0
+                        }
+                        onActivated: (index) => page.details.versionId = page.details.versions[index].id
                     }
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSizeSmall + 1
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                }
-                Text {
-                    visible: targetLine.progress > 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: {
-                        const d = page.details
-                        if (!d)
-                            return ""
-                        const left = Math.max(0, d.playTargetRunTimeTicks - d.resumePositionTicks)
-                        return qsTr("%n min left", "", Math.max(1, Math.round(left / 600000000)))
-                    }
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSizeSmall + 1
-                }
-            }
-
-            // The film or series on other sites, in the browser.
-            Flow {
-                objectName: "externalLinks"
-                width: parent.width
-                spacing: Theme.spacingSmall
-                visible: linkRepeater.count > 0
-                Repeater {
-                    id: linkRepeater
-                    model: page.details ? page.details.externalLinks : []
-                    ExternalLinkButton {}
                 }
             }
         }
@@ -669,20 +607,88 @@ RoutePage {
                     }
                 }
 
-                // A long season in ranges of episodes.
-                Row {
+                // A long season in ranges of episodes: a row that scrolls,
+                // with arrows at its ends for the pointer when it does not
+                // fit (keys and a gamepad scroll it by moving along).
+                Item {
+                    id: rangeBar
                     objectName: "episodeRanges"
                     visible: episodes.rangeCount > 1
-                    spacing: Theme.spacingSmall
-                    Repeater {
+                    width: parent.width
+                    height: Theme.tvMode ? 44 : 32
+                    readonly property bool scrolls: ranges.contentWidth > width + 1
+
+                    function page(direction) {
+                        rangeScroll.to = Math.max(ranges.originX, Math.min(ranges.originX + ranges.contentWidth - ranges.width,
+                                                                         ranges.contentX + direction * ranges.width * 0.8))
+                        rangeScroll.restart()
+                    }
+                    NumberAnimation {
+                        id: rangeScroll
+                        target: ranges
+                        property: "contentX"
+                        duration: Theme.durationSlow
+                        easing.type: Theme.easing
+                    }
+
+                    IconButton {
+                        objectName: "episodeRangesPrevious"
+                        visible: rangeBar.scrolls && !Theme.tvMode
+                        anchors.left: parent.left
+                        width: parent.height
+                        height: parent.height
+                        square: true
+                        focusPolicy: Qt.NoFocus
+                        enabled: ranges.contentX > ranges.originX + 1
+                        iconSource: Icons.left
+                        toolTipText: qsTr("Scroll left")
+                        onClicked: rangeBar.page(-1)
+                    }
+
+                    ListView {
+                        id: ranges
+                        objectName: "episodeRangeTabs"
+                        readonly property bool enterAtCurrent: true
+                        readonly property real arrowRoom: rangeBar.scrolls && !Theme.tvMode ? rangeBar.height + Theme.spacingSmall : 0
+                        x: arrowRoom
+                        width: parent.width - 2 * arrowRoom
+                        height: parent.height
+                        orientation: ListView.Horizontal
+                        spacing: Theme.spacingSmall
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        highlightFollowsCurrentItem: false
                         model: episodes.rangeCount
-                        T.AbstractButton {
+                        // Every tab made (they are small and few): their
+                        // widths differ, and an estimated contentWidth would
+                        // cut the last one at the end.
+                        cacheBuffer: 20000
+                        currentIndex: episodes.range
+                        // The chosen range comes into view.
+                        readonly property int chosen: episodes.range
+                        function showChosen() {
+                            if (chosen >= 0 && chosen < count)
+                                positionViewAtIndex(chosen, ListView.Contain)
+                        }
+                        onChosenChanged: Qt.callLater(showChosen)
+                        onCountChanged: Qt.callLater(showChosen)
+                        onWidthChanged: Qt.callLater(showChosen)
+
+                        // Shift + wheel scrolls it sideways (as a row of cards).
+                        WheelHandler {
+                            orientation: Qt.Vertical
+                            acceptedModifiers: Qt.ShiftModifier
+                            target: null
+                            onWheel: (event) => ranges.flick(event.angleDelta.y * 8, 0)
+                        }
+
+                        delegate: T.AbstractButton {
                             id: rangeTab
                             required property int index
                             readonly property bool selected: index === episodes.range
                             objectName: "episodeRange_" + index
                             implicitWidth: rangeText.implicitWidth + 28
-                            implicitHeight: Theme.tvMode ? 44 : 32
+                            height: ListView.view.height
                             focusPolicy: Qt.StrongFocus
                             hoverEnabled: true
                             Accessible.role: Accessible.PageTab
@@ -690,6 +696,8 @@ RoutePage {
                             Keys.onReturnPressed: rangeTab.clicked()
                             Keys.onEnterPressed: rangeTab.clicked()
                             onClicked: episodes.range = index
+                            // Moving along by keys scrolls the row.
+                            onActiveFocusChanged: if (activeFocus) ranges.positionViewAtIndex(index, ListView.Contain)
                             contentItem: Text {
                                 id: rangeText
                                 horizontalAlignment: Text.AlignHCenter
@@ -707,6 +715,20 @@ RoutePage {
                                 FocusFrame { shown: rangeTab.visualFocus; inset: 0 }
                             }
                         }
+                    }
+
+                    IconButton {
+                        objectName: "episodeRangesNext"
+                        visible: rangeBar.scrolls && !Theme.tvMode
+                        anchors.right: parent.right
+                        width: parent.height
+                        height: parent.height
+                        square: true
+                        focusPolicy: Qt.NoFocus
+                        enabled: ranges.contentX + ranges.width < ranges.originX + ranges.contentWidth - 1
+                        iconSource: Icons.right
+                        toolTipText: qsTr("Scroll right")
+                        onClicked: rangeBar.page(1)
                     }
                 }
 
@@ -783,7 +805,8 @@ RoutePage {
                 }
             }
 
-            // Studio, genres, audio, subtitles, quality.
+            // Studio, genres, audio, subtitles, quality, then the film or
+            // series on other sites (opened in the browser).
             Column {
                 id: detailsTable
                 objectName: "detailsSection"
@@ -801,7 +824,7 @@ RoutePage {
                     if (d.quality.length > 0) out.push({ label: qsTr("Quality"), value: d.quality })
                     return out
                 }
-                visible: rows.length > 0
+                visible: rows.length > 0 || linkRepeater.count > 0
 
                 SectionHeader { text: qsTr("Details") }
 
@@ -822,6 +845,18 @@ RoutePage {
                             font.weight: isLabel ? Font.Normal : Font.DemiBold
                             wrapMode: Text.Wrap
                         }
+                    }
+                }
+
+                Flow {
+                    objectName: "externalLinks"
+                    width: parent.width
+                    spacing: Theme.spacingSmall
+                    visible: linkRepeater.count > 0
+                    Repeater {
+                        id: linkRepeater
+                        model: page.details ? page.details.externalLinks : []
+                        ExternalLinkButton {}
                     }
                 }
             }

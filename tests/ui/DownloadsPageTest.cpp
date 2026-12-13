@@ -364,7 +364,7 @@ TEST_CASE("The Downloads page is in the account menu and works with the keyboard
   CHECK_FALSE(scene.catalog.find(test::ServerId, test::UserId, songId));
 }
 
-TEST_CASE("Download shows the total and queues on Enter; without permission there is no button") {
+TEST_CASE("Download shows the total and queues on Enter; one icon on an item page; without permission there is no button") {
   Scene scene;
   scene.allow(true);
   const QJsonObject e1 = video(11, QStringLiteral("Episode"), QStringLiteral("One"), 300 * MiB);
@@ -385,13 +385,31 @@ TEST_CASE("Download shows the total and queues on Enter; without permission ther
             itemType: "Season"
             itemName: "Season 1"
         }
+        // As on an item page: one icon, Delete left to the page's menu.
+        DownloadActions {
+            objectName: "compactActions"
+            y: 100
+            compact: true
+            itemId: "5ea5000000000000000000000000000a"
+            itemType: "Season"
+            itemName: "Season 1"
+        }
     })");
-  QQuickItem* root = scene.window->contentItem();
+  QQuickItem* contentRoot = scene.window->contentItem();
+  QQuickItem* root = find(contentRoot, QStringLiteral("actions"));
+  QQuickItem* compact = find(contentRoot, QStringLiteral("compactActions"));
+  REQUIRE(root != nullptr);
+  REQUIRE(compact != nullptr);
   QQuickItem* button = find(root, QStringLiteral("downloadButton"));
   REQUIRE(button != nullptr);
   REQUIRE(waitFor([&] { return button->isVisible(); }));
-  CHECK_FALSE(shown(root, QStringLiteral("downloadNotAllowed")));
   CHECK_FALSE(shown(root, QStringLiteral("deleteDownloadButton")));
+  QQuickItem* icon = find(compact, QStringLiteral("downloadIconButton"));
+  REQUIRE(icon != nullptr);
+  CHECK(icon->isVisible());
+  CHECK_FALSE(shown(compact, QStringLiteral("downloadButton")));
+  CHECK(icon->property("toolTipText").toString() == QStringLiteral("Download"));
+  CHECK_FALSE(compact->property("canDelete").toBool());
   button->forceActiveFocus(Qt::TabFocusReason);
   scene.key(Qt::Key_Return);
 
@@ -419,16 +437,21 @@ TEST_CASE("Download shows the total and queues on Enter; without permission ther
   }));
   CHECK(shown(root, QStringLiteral("deleteDownloadButton")));
   CHECK_FALSE(messages.isEmpty());
+  // The icon tells the same in its tooltip; Delete is for the page's menu.
+  CHECK(icon->property("toolTipText").toString() == button->property("text").toString());
+  CHECK(compact->property("canDelete").toBool());
+  CHECK_FALSE(shown(compact, QStringLiteral("deleteDownloadButton")));
 
   // The server takes the permission away (a new sign-in asks again): no
-  // Download, a line says why; Delete stays for what is there.
+  // Download and no words about it; Delete stays for what is there.
   scene.mayDownload = false;
   scene.controller->setUser(QString(), QString());
   scene.controller->setUser(test::ServerId, test::UserId);
   REQUIRE(waitFor([&] { return scene.controller->permissionKnown(); }));
-  REQUIRE(waitFor([&] { return shown(root, QStringLiteral("downloadNotAllowed")); }));
-  CHECK_FALSE(button->isVisible());
+  REQUIRE(waitFor([&] { return !button->isVisible(); }));
+  CHECK_FALSE(icon->isVisible());
   CHECK(shown(root, QStringLiteral("deleteDownloadButton")));
+  CHECK(compact->property("canDelete").toBool());
 }
 
 TEST_CASE("Without the server the home page shows the downloads, which play from the keyboard") {

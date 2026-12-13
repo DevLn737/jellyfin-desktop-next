@@ -214,7 +214,8 @@ TEST_CASE("Sign in, open a series from the library, an episode from its season, 
   REQUIRE(screens.waitCount("seasonTabs", 1));
   REQUIRE(screens.waitCount("episodes", 2));
   CHECK(screens.find("playButton")->property("visible").toBool());
-  CHECK_FALSE(screens.find("playTarget")->property("text").toString().isEmpty());
+  // Play names the episode it starts: "S1:E1 · Play".
+  CHECK(screens.find("playButton")->property("text").toString().contains(QStringLiteral(" · ")));
   screens.screenshot(QStringLiteral("series"));
 
   // Rooms are made and joined on the watch-together page only: an item
@@ -486,7 +487,7 @@ TEST_CASE("Year, several genres and collections in the library; the collection p
   QObject* show = screens.find("libraryShow");
   REQUIRE(show != nullptr);
   CHECK(show->property("visible").toBool());
-  choose(show, 1);
+  Screens::click(show);
   REQUIRE(
       waitFor([&] { return cardFor(screens, "libraryGrid", collectionId) != nullptr; }, Timeout));
   screens.screenshot(QStringLiteral("library-collections"));
