@@ -88,6 +88,7 @@ namespace jfd::music {
             {QStringLiteral("artist"), track->artist},
             {QStringLiteral("album"), track->album},
             {QStringLiteral("albumId"), track->albumId},
+            {QStringLiteral("artistId"), track->artistId},
             {QStringLiteral("imageItemId"), track->imageItemId},
             {QStringLiteral("imageTag"), track->imageTag},
             {QStringLiteral("duration"), static_cast<double>(track->runTimeTicks) / TicksPerSecond}};
@@ -169,6 +170,12 @@ namespace jfd::music {
     m_model.move(from, to);
     Q_EMIT currentChanged();
     queueEdited(true);
+  }
+
+  void MusicPlayer::moveNext(int index) {
+    const int to = m_queue.nextSlot(index);
+    if (to < 0 || to == index) return;
+    move(index, to);
   }
 
   void MusicPlayer::clear() {

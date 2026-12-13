@@ -31,11 +31,15 @@ T.Dialog {
     // A templated Dialog has no height of its own (ChoiceBox's popup has
     // the same trap): without this it is 0 high, the background collapses
     // and the footer lands above the header.
+    // The plain text takes no room when there is none (the title is the
+    // whole question).
+    readonly property real contentShown: contentItem && contentItem.objectName === "dialogText" && text.length === 0
+        ? 0 : implicitContentHeight
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding,
                             implicitHeaderWidth, implicitFooterWidth)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
-                             implicitContentHeight + topPadding + bottomPadding
+                             contentShown + topPadding + bottomPadding
                              + (header && header.visible ? implicitHeaderHeight + spacing : 0)
                              + (footer && footer.visible ? implicitFooterHeight + spacing : 0))
     closePolicy: T.Popup.CloseOnEscape
@@ -79,6 +83,7 @@ T.Dialog {
     }
 
     contentItem: Text {
+        objectName: "dialogText"
         text: dialog.text
         color: colors.textSecondary
         font.pixelSize: Theme.fontSizeBody

@@ -139,6 +139,8 @@ namespace jfd::music {
     Q_INVOKABLE void seek(double seconds);
     Q_INVOKABLE void removeAt(int index);
     Q_INVOKABLE void move(int from, int to);
+    // Moves a queued track to play right after the current one.
+    Q_INVOKABLE void moveNext(int index);
     Q_INVOKABLE void clear();
 
     // The queue and the position as saved in the profile; restoreState

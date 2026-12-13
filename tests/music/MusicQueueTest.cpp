@@ -95,6 +95,30 @@ TEST_CASE("Removing and moving keep the current track") {
   CHECK(queue.isEmpty());
 }
 
+TEST_CASE("A queued track moves to play right after the current one") {
+  MusicQueue queue;
+  queue.replace(tracks(6), 2);
+  // From later in the queue.
+  queue.move(5, queue.nextSlot(5));
+  CHECK(ids(queue) == QStringList{QStringLiteral("t0"), QStringLiteral("t1"), QStringLiteral("t2"),
+                                  QStringLiteral("t5"), QStringLiteral("t3"), QStringLiteral("t4")});
+  CHECK(queue.current() == 2);
+  // From before the current track: it plays again next.
+  queue.move(0, queue.nextSlot(0));
+  CHECK(ids(queue) == QStringList{QStringLiteral("t1"), QStringLiteral("t2"), QStringLiteral("t0"),
+                                  QStringLiteral("t5"), QStringLiteral("t3"), QStringLiteral("t4")});
+  CHECK(queue.currentTrack()->id == QStringLiteral("t2"));
+  CHECK(queue.nextIndex(false) == 2);
+  // Already next, the current track itself, out of range.
+  CHECK(queue.nextSlot(2) == 2);
+  CHECK(queue.nextSlot(1) == -1);
+  CHECK(queue.nextSlot(6) == -1);
+  CHECK(queue.nextSlot(-1) == -1);
+  // Nothing chosen: to the start.
+  queue.setCurrent(-1);
+  CHECK(queue.nextSlot(3) == 0);
+}
+
 TEST_CASE("Shuffle mixes what follows, keeps the played tracks, and undoes itself") {
   MusicQueue queue;
   queue.seed(7);
@@ -139,6 +163,8 @@ TEST_CASE("A saved queue comes back as it was") {
   QList<Track> extra = tracks(1, "g");
   extra[0].normalizationGain = -4.5;
   extra[0].runTimeTicks = 1234567;
+  extra[0].albumId = QStringLiteral("album");
+  extra[0].artistId = QStringLiteral("artist");
   queue.append(extra);
 
   const QByteArray text = QJsonDocument(queue.toJson()).toJson(QJsonDocument::Compact);
@@ -150,6 +176,8 @@ TEST_CASE("A saved queue comes back as it was") {
   CHECK(restored->repeat() == Repeat::Queue);
   CHECK(restored->tracks().last().normalizationGain == doctest::Approx(-4.5));
   CHECK(restored->tracks().last().runTimeTicks == 1234567);
+  CHECK(restored->tracks().last().albumId == QStringLiteral("album"));
+  CHECK(restored->tracks().last().artistId == QStringLiteral("artist"));
 
   // New entries do not collide with the restored ones, and shuffle undoes.
   restored->append(tracks(1, "z"));

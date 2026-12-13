@@ -27,6 +27,8 @@ namespace jfd::music {
     QString albumId;
     // The artists as shown: "A, B".
     QString artist;
+    // The first artist's (else the album artist's) id, for its page.
+    QString artistId;
     QString albumArtist;
     // The item whose Primary image is the cover, and its tag.
     QString imageItemId;
@@ -74,6 +76,10 @@ namespace jfd::music {
     // followed it (or the last one), so playback can go on from there.
     Removed remove(int index);
     void move(int from, int to);
+    // Where move() takes the track at `from` so that it plays right after
+    // the current one (from the start when none is chosen); -1 for the
+    // current track itself or an index out of range.
+    int nextSlot(int from) const;
     void clear();
     void setCurrent(int index);
 

@@ -19,6 +19,8 @@ namespace jfd::music {
     case ImageItemId: return track.imageItemId;
     case ImageTag: return track.imageTag;
     case IsCurrent: return index.row() == m_queue->current();
+    case AlbumId: return track.albumId;
+    case ArtistId: return track.artistId;
     }
     return {};
   }
@@ -26,7 +28,8 @@ namespace jfd::music {
   QHash<int, QByteArray> MusicQueueModel::roleNames() const {
     return {{TrackId, "trackId"},       {EntryId, "entryId"},         {Title, "title"},
             {Artist, "artist"},         {Album, "album"},             {Duration, "duration"},
-            {ImageItemId, "imageItemId"}, {ImageTag, "imageTag"},     {IsCurrent, "isCurrent"}};
+            {ImageItemId, "imageItemId"}, {ImageTag, "imageTag"},     {IsCurrent, "isCurrent"},
+            {AlbumId, "albumId"},       {ArtistId, "artistId"}};
   }
 
   void MusicQueueModel::setQueue(MusicQueue* queue) {

@@ -8,7 +8,8 @@ import Jfd.Ui.Shell
 import Jfd.Ui.Library
 
 // What plays now: the big cover, title, a seek bar, the controls and the
-// queue, where a click jumps to a track and the menu takes one out. The
+// queue (QueueRow: played, playing, next up; a menu, drag to reorder).
+// Clear asks first and leaves the page empty, not closed. The
 // Lyrics button shows the track's lyrics in place of the queue: synced
 // ones follow the track (the line sung now stands out and stays in view,
 // a click on a line seeks there), plain ones are shown as they are.
@@ -231,10 +232,7 @@ RoutePage {
                     visible: !page.showLyrics
                     text: qsTr("Clear")
                     enabled: MusicSession.queueSize > 0
-                    onClicked: {
-                        MusicSession.clear()
-                        Navigator.back()
-                    }
+                    onClicked: confirmClear.open()
                 }
             }
 
@@ -251,23 +249,37 @@ RoutePage {
                 boundsBehavior: Flickable.StopAtBounds
                 model: MusicSession.queue
                 currentIndex: MusicSession.currentIndex
-                delegate: ListItem {
-                    id: entry
-                    required property int index
-                    required property string title
-                    required property string artist
-                    required property double duration
-                    required property bool isCurrent
+                // A mouse drag moves a track, not the list; the wheel and
+                // the keys still scroll it.
+                interactive: false
+                // The drag in progress: the row taken and where it would go.
+                property int dragFrom: -1
+                property int dropAt: -1
+                delegate: QueueRow {
                     width: ListView.view.width
-                    text: (isCurrent ? "\u25B6 " : "") + title
-                    subtitle: artist
-                    trailingText: Music.formatDuration(duration)
-                    onClicked: MusicSession.jumpTo(index)
-                    TapHandler {
-                        acceptedButtons: Qt.RightButton
-                        onTapped: MusicSession.removeAt(entry.index)
+                    dragFrom: queue.dragFrom
+                    dropAt: queue.dropAt
+                    onDragMoved: (from, listY) => {
+                        queue.dragFrom = from
+                        const at = queue.indexAt(10, listY)
+                        queue.dropAt = at >= 0 ? at : (listY < 0 ? 0 : queue.count - 1)
                     }
-                    Keys.onDeletePressed: MusicSession.removeAt(entry.index)
+                    onDragEnded: {
+                        const from = queue.dragFrom
+                        const to = queue.dropAt
+                        queue.dragFrom = -1
+                        queue.dropAt = -1
+                        if (from >= 0 && to >= 0 && from !== to)
+                            MusicSession.move(from, to)
+                    }
+                }
+                StateMessage {
+                    objectName: "nowQueueEmpty"
+                    anchors.centerIn: parent
+                    width: parent.width
+                    visible: MusicSession.queueSize === 0
+                    kind: "empty"
+                    title: qsTr("The queue is empty")
                 }
             }
 
@@ -343,5 +355,14 @@ RoutePage {
                 }
             }
         }
+    }
+
+    AppDialog {
+        id: confirmClear
+        objectName: "nowClearDialog"
+        title: qsTr("Clear the queue?")
+        acceptText: qsTr("Clear")
+        destructive: true
+        onAccepted: MusicSession.clear()
     }
 }

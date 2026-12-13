@@ -31,6 +31,7 @@ qt_add_qml_module(jfd_ui_music
     PlayGuard.qml
     PlayingBars.qml
     PlaylistPage.qml
+    QueueRow.qml
     TrackListPage.qml
     TrackRow.qml
   RESOURCES
