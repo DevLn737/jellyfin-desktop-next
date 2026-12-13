@@ -7,25 +7,35 @@ import Jfd.Ui.Theme
 import Jfd.Ui.Controls
 import Jfd.Ui.Player
 
-// The player's settings: a list of rows with their values (quality, speed,
-// the subtitles' size, position and delay, the audio delay), the automatic skip of
-// intros and credits, and the statistics. A row with a value opens its
-// choices in place, under a header that goes back. Only what the player
-// can change now is listed.
+// The player's settings: a list of rows with their values (quality, the
+// subtitles' size, position and delay, the audio delay), the automatic skip
+// of intros and credits, and the statistics. A row with a value opens its
+// choices in place, under a header that goes back. The speed has its own
+// button and menu.
 Rectangle {
     id: menu
 
-    // Alone always; in a group only when the server can change its speed
-    // (then it asks the group, so everyone follows).
-    property bool speedAvailable: true
     // The statistics overlay shows.
     property bool statsShown: false
-    // "" (the list), "quality", "speed", "subtitles" or "audio".
+    // "" (the list), "quality", "subtitles" or "audio".
     property string section: ""
+    // Opened on a page from elsewhere (the subtitle style from the tracks
+    // menu): back leaves the menu for there instead of showing the list.
+    property bool backLeaves: false
 
     signal statsToggled()
+    signal leaveRequested()
 
-    readonly property var speeds: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
+    // The subtitles in use draw their own style (ASS) or are pictures (PGS,
+    // DVD): the size and position here do not change them.
+    readonly property bool styledSubtitles: {
+        const styled = ["ass", "ssa", "pgssub", "pgs", "hdmv_pgs_subtitle", "dvdsub", "dvd_subtitle",
+                        "dvbsub", "dvb_subtitle", "vobsub"]
+        for (const track of PlayerSession.subtitleTracks)
+            if (track.index === PlayerSession.subtitleIndex)
+                return styled.indexOf((track.codec || "").toString().toLowerCase()) >= 0
+        return false
+    }
     // Bits per second; 0 is the original, -1 Auto (the measured connection).
     readonly property var qualities: [-1, 0, 20000000, 10000000, 6000000, 3000000, 1500000]
     // mpv's sub-font-size, as in the settings; -1 the default.
@@ -55,8 +65,7 @@ Rectangle {
     }
     function pageTitle() {
         return section === "quality" ? qsTr("Quality")
-            : section === "speed" ? qsTr("Speed")
-            : section === "subtitles" ? qsTr("Subtitles")
+            : section === "subtitles" ? qsTr("Subtitle style")
             : section === "audio" ? qsTr("Audio delay")
             : qsTr("Player settings")
     }
@@ -80,6 +89,10 @@ Rectangle {
     // A row or the back button: the page `name` ("" the list). `byKeys`:
     // the control was used with keys (it showed the focus frame).
     function show(name, byKeys) {
+        if (name.length === 0 && backLeaves) {
+            leaveRequested()
+            return
+        }
         keyed = byKeys || Theme.focusDriven
         section = name
     }
@@ -168,15 +181,8 @@ Rectangle {
                     onClicked: menu.show("quality", visualFocus)
                 }
                 SettingRow {
-                    objectName: "tuneSpeed"
-                    visible: menu.speedAvailable
-                    text: qsTr("Speed")
-                    value: PlayerSession.baseRate + "×"
-                    onClicked: menu.show("speed", visualFocus)
-                }
-                SettingRow {
                     objectName: "tuneSubtitles"
-                    text: qsTr("Subtitles")
+                    text: qsTr("Subtitle style")
                     value: menu.sizeText(PlayerSession.subtitleSize)
                     onClicked: menu.show("subtitles", visualFocus)
                 }
@@ -195,9 +201,6 @@ Rectangle {
                 }
                 SettingRow {
                     objectName: "tuneStats"
-                    // The mouse has the video's right-click menu and the
-                    // keyboard I; a gamepad or TV mode has only this row.
-                    visible: Theme.focusDriven
                     text: menu.statsShown ? qsTr("Hide stats") : qsTr("Stats")
                     value: "I"
                     chevron: false
@@ -221,38 +224,6 @@ Rectangle {
                         onClicked: PlayerSession.maxBitrate = modelData
                     }
                 }
-                Hint {
-                    visible: PlayerSession.playMethod === "Transcode"
-                    text: qsTr("The server converts this video.")
-                    leftPadding: Theme.spacing
-                    rightPadding: Theme.spacing
-                    topPadding: Theme.spacingSmall
-                }
-            }
-
-            // Speed.
-            Column {
-                width: parent.width
-                visible: menu.section === "speed"
-                spacing: 2
-                topPadding: Theme.spacingTiny
-                Repeater {
-                    model: menu.section === "speed" ? menu.speeds : []
-                    ChoiceRow {
-                        required property real modelData
-                        objectName: "speed" + modelData
-                        text: modelData + "×"
-                        selected: Math.abs(PlayerSession.baseRate - modelData) < 0.001
-                        onClicked: PlayerSession.setRate(modelData)
-                    }
-                }
-                Hint {
-                    visible: PlayerSession.inGroup
-                    text: qsTr("Changes the speed for everyone in the room.")
-                    leftPadding: Theme.spacing
-                    rightPadding: Theme.spacing
-                    topPadding: Theme.spacingSmall
-                }
             }
 
             // The subtitles: size, position and delay, live on the video.
@@ -262,46 +233,34 @@ Rectangle {
                 spacing: Theme.spacingSmall
                 topPadding: Theme.spacingSmall
 
-                Caption { text: qsTr("Size") }
-                Flow {
-                    width: parent.width
-                    spacing: Theme.spacingSmall
-                    Repeater {
-                        model: menu.sizes
-                        ActionButton {
-                            required property var modelData
-                            objectName: "subtitleSize" + modelData.value
-                            text: modelData.label
-                            primary: PlayerSession.subtitleSize === modelData.value
-                            onClicked: PlayerSession.subtitleSize = modelData.value
-                        }
-                    }
+                // Styled or picture subtitles keep their own size and
+                // place: the choices are off for them.
+                Caption { text: qsTr("Size"); enabled: !menu.styledSubtitles }
+                Segmented {
+                    objectName: "subtitleSizes"
+                    enabled: !menu.styledSubtitles
+                    options: menu.sizes
+                    current: PlayerSession.subtitleSize
+                    namePrefix: "subtitleSize"
+                    onPicked: (value) => PlayerSession.subtitleSize = value
                 }
-                Caption { text: qsTr("Position") }
-                Flow {
-                    width: parent.width
-                    spacing: Theme.spacingSmall
-                    Repeater {
-                        model: [
-                            { value: "", label: qsTr("Bottom") },
-                            { value: "center,top", label: qsTr("Top") },
-                        ]
-                        ActionButton {
-                            required property var modelData
-                            text: modelData.label
-                            primary: PlayerSession.subtitlePlacement === modelData.value
-                            onClicked: PlayerSession.subtitlePlacement = modelData.value
-                        }
-                    }
+                Caption { text: qsTr("Position"); enabled: !menu.styledSubtitles }
+                Segmented {
+                    objectName: "subtitlePlacements"
+                    width: Math.min(parent.width, 240)
+                    enabled: !menu.styledSubtitles
+                    options: [
+                        { value: "", label: qsTr("Bottom") },
+                        { value: "center,top", label: qsTr("Top") },
+                    ]
+                    current: PlayerSession.subtitlePlacement
+                    onPicked: (value) => PlayerSession.subtitlePlacement = value
                 }
                 Caption { text: qsTr("Delay") }
                 DelayRow {
                     objectName: "subtitleDelayRow"
                     value: PlayerSession.subtitleDelay
                     onAdjusted: (value) => PlayerSession.subtitleDelay = value
-                }
-                Hint {
-                    text: qsTr("Size and position apply to plain subtitles (SRT, VTT); more in Settings.")
                 }
             }
 
@@ -393,35 +352,124 @@ Rectangle {
     }
 
     component Caption: Text {
+        opacity: enabled ? 1 : 0.45
         color: Overlay.textSecondary
         font.pixelSize: Theme.fontSizeSmall
         font.weight: Theme.fontWeightBold
     }
 
-    // A short note under a page.
-    component Hint: Text {
+    // One choice of a few, side by side: the one in use filled.
+    component Segmented: Rectangle {
+        id: segmented
+        property var options: []
+        property var current
+        // Each segment's objectName: the prefix and its value.
+        property string namePrefix
+        signal picked(var value)
         width: parent.width
-        color: Overlay.textSecondary
-        font.pixelSize: Theme.fontSizeSmall
-        wrapMode: Text.Wrap
+        implicitHeight: Theme.controlHeight
+        radius: Theme.radius
+        color: Overlay.surfaceRaised
+        opacity: enabled ? 1 : 0.45
+        Row {
+            anchors.fill: parent
+            anchors.margins: 3
+            spacing: 2
+            Repeater {
+                model: segmented.options
+                T.Button {
+                    id: segment
+                    required property var modelData
+                    readonly property bool selected: segmented.current === modelData.value
+                    objectName: segmented.namePrefix.length > 0 ? segmented.namePrefix + modelData.value : ""
+                    width: (segmented.width - 6 - (segmented.options.length - 1) * 2) / segmented.options.length
+                    height: parent.height
+                    focusPolicy: Qt.StrongFocus
+                    hoverEnabled: true
+                    checkable: false
+                    checked: selected
+                    text: modelData.label
+                    Accessible.name: text
+                    Keys.onReturnPressed: segment.clicked()
+                    Keys.onEnterPressed: segment.clicked()
+                    onClicked: segmented.picked(modelData.value)
+                    contentItem: Text {
+                        text: segment.text
+                        color: segment.selected ? Overlay.text : Overlay.textSecondary
+                        font.pixelSize: Theme.fontSizeSmall + 1
+                        font.weight: segment.selected ? Theme.fontWeightBold : Font.Medium
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
+                    background: Rectangle {
+                        radius: Theme.radius - 2
+                        color: segment.selected ? Overlay.surfaceHover
+                             : segment.hovered ? Qt.alpha(Overlay.surfaceHover, 0.5) : "transparent"
+                        border.width: segment.selected ? 1 : 0
+                        border.color: Overlay.border
+                        FocusFrame { shown: segment.visualFocus }
+                    }
+                }
+            }
+        }
     }
 
+    // A round button with a sign in it: − or +.
+    component SignButton: IconButton {
+        id: signButton
+        property string sign
+        focusPolicy: Qt.StrongFocus
+        contentItem: Text {
+            text: signButton.sign
+            color: Overlay.text
+            font.pixelSize: Theme.fontSizeLarge + 2
+            font.weight: Theme.fontWeightBold
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+        background: Rectangle {
+            radius: width / 2
+            color: signButton.down || signButton.hovered ? Overlay.surfaceHover : Overlay.surfaceRaised
+            FocusFrame { shown: signButton.visualFocus; radius: width / 2 }
+        }
+    }
+
+    // A delay: − value +, and a way back to none.
     component DelayRow: Row {
         id: delay
         property real value
         signal adjusted(real value)
-        spacing: Theme.spacingSmall
-        ActionButton { text: "−0.1"; onClicked: delay.adjusted(delay.value - 0.1) }
+        spacing: Theme.spacingTiny
+        SignButton {
+            objectName: "delayLess"
+            sign: "−"
+            toolTipText: "−0.1 " + qsTr("s")
+            onClicked: delay.adjusted(delay.value - 0.1)
+        }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            width: 76
+            width: 72
             horizontalAlignment: Text.AlignHCenter
             text: menu.delayText(delay.value)
             color: Overlay.text
             font.pixelSize: Theme.fontSizeBody
             font.weight: Theme.fontWeightBold
+            font.features: { "tnum": 1 }
         }
-        ActionButton { text: "+0.1"; onClicked: delay.adjusted(delay.value + 0.1) }
-        ActionButton { text: qsTr("Reset"); enabled: delay.value !== 0; onClicked: delay.adjusted(0) }
+        SignButton {
+            objectName: "delayMore"
+            sign: "+"
+            toolTipText: "+0.1 " + qsTr("s")
+            onClicked: delay.adjusted(delay.value + 0.1)
+        }
+        IconButton {
+            objectName: "delayReset"
+            focusPolicy: Qt.StrongFocus
+            enabled: delay.value !== 0
+            iconSource: Icons.retry
+            toolTipText: qsTr("Reset")
+            onClicked: delay.adjusted(0)
+        }
     }
 }

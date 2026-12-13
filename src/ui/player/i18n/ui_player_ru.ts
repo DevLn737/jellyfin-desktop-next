@@ -157,10 +157,6 @@
         <translation>Вперёд на %1 с</translation>
     </message>
     <message>
-        <source>Audio and subtitles (%1)</source>
-        <translation>Аудио и субтитры (%1)</translation>
-    </message>
-    <message>
         <source>Player settings</source>
         <translation>Настройки плеера</translation>
     </message>
@@ -245,10 +241,6 @@
         <translation>Главы</translation>
     </message>
     <message>
-        <source>Segments</source>
-        <translation>Фрагменты</translation>
-    </message>
-    <message>
         <source>Episodes</source>
         <translation>Серии</translation>
     </message>
@@ -285,43 +277,12 @@
         <translation>Следующий канал</translation>
     </message>
     <message>
+        <source>Speed %1</source>
+        <translation>Скорость %1</translation>
+    </message>
+    <message>
         <source>Settings</source>
         <translation>Настройки</translation>
-    </message>
-</context>
-<context>
-    <name>SegmentsMenu</name>
-    <message>
-        <source>Intro</source>
-        <translation>Заставка</translation>
-    </message>
-    <message>
-        <source>Credits</source>
-        <translation>Титры</translation>
-    </message>
-    <message>
-        <source>Recap</source>
-        <translation>Краткое содержание</translation>
-    </message>
-    <message>
-        <source>Preview</source>
-        <translation>Анонс</translation>
-    </message>
-    <message>
-        <source>Commercial</source>
-        <translation>Реклама</translation>
-    </message>
-    <message>
-        <source>Segment</source>
-        <translation>Фрагмент</translation>
-    </message>
-    <message>
-        <source>Segments</source>
-        <translation>Фрагменты</translation>
-    </message>
-    <message>
-        <source>This video has no marked segments.</source>
-        <translation>В этом видео нет отмеченных фрагментов.</translation>
     </message>
 </context>
 <context>
@@ -498,8 +459,8 @@
         <translation>Субтитры</translation>
     </message>
     <message>
-        <source>Subtitle settings</source>
-        <translation>Настройки субтитров</translation>
+        <source>Subtitle style</source>
+        <translation>Вид субтитров</translation>
     </message>
 </context>
 <context>
@@ -507,6 +468,10 @@
     <message>
         <source>s</source>
         <translation>с</translation>
+    </message>
+    <message>
+        <source>Subtitle style</source>
+        <translation>Вид субтитров</translation>
     </message>
     <message>
         <source>Player settings</source>
@@ -537,16 +502,8 @@
         <translation>Задержка</translation>
     </message>
     <message>
-        <source>Size and position apply to plain subtitles (SRT, VTT); more in Settings.</source>
-        <translation>Размер и положение действуют на обычные субтитры (SRT, VTT); остальное в настройках.</translation>
-    </message>
-    <message>
         <source>Reset</source>
         <translation>Сбросить</translation>
-    </message>
-    <message>
-        <source>Speed</source>
-        <translation>Скорость</translation>
     </message>
     <message>
         <source>Quality</source>
@@ -589,10 +546,6 @@
         <translation>%1 Мбит/с</translation>
     </message>
     <message>
-        <source>Subtitles</source>
-        <translation>Субтитры</translation>
-    </message>
-    <message>
         <source>Audio delay</source>
         <translation>Задержка звука</translation>
     </message>
@@ -607,14 +560,6 @@
     <message>
         <source>Stats</source>
         <translation>Статистика</translation>
-    </message>
-    <message>
-        <source>The server converts this video.</source>
-        <translation>Сервер перекодирует это видео.</translation>
-    </message>
-    <message>
-        <source>Changes the speed for everyone in the room.</source>
-        <translation>Меняет скорость для всех в комнате.</translation>
     </message>
 </context>
 </TS>

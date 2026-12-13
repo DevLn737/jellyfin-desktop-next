@@ -10,8 +10,11 @@ import Jfd.Ui.Player
 
 // The player: video under an on-screen display that hides after a few
 // seconds without the mouse. Top: back, title and the group indicator.
-// Bottom: the timeline, play/pause, jumps, next, volume, track and playback
-// menus, fullscreen. A skip button shows during intros and credits.
+// Bottom: the timeline; on the left the previous episode, play/pause, the
+// next episode and the episode list, the jumps and the volume; on the right
+// the track menu, the speed, the chapters, the player settings, picture in
+// picture and fullscreen. Each menu opens over its own button. A skip button
+// shows during intros and credits.
 //
 // Keys: Space or K play/pause, ←/→ ∓10 s, ↑/↓ volume, M mute, F fullscreen,
 // S skip, N next, E episodes, P picture in picture, A audio, C subtitles, J/L subtitle delay ∓0.1 s,
@@ -21,7 +24,7 @@ import Jfd.Ui.Player
 // focused, Left and Right seek (held: faster and faster, one seek when let
 // go), Up and Down show it with the timeline focused and Select plays or
 // pauses; shown, the arrows move between its controls. The menus are one row of named buttons
-// (Episodes, Subtitles, Audio, Settings). Back closes a menu, then the
+// (Episodes, Chapters, Subtitles, Audio, Speed, Settings). Back closes a menu, then the
 // display, then the player. On a Live TV channel: Page Up / Channel
 // Up (and a gamepad's LB) the next channel, Page Down / Channel Down (RB) the
 // one before; N the next channel.
@@ -42,10 +45,13 @@ RoutePage {
     readonly property var player: PlayerSession
     readonly property bool fullscreen: Window.window !== null && Window.window.visibility === Window.FullScreen
     property bool osdVisible: true
-    // "audio", "subtitles", "tune", "episodes", "chapters", "segments" or "".
+    // "audio", "subtitles", "speed", "tune", "episodes", "chapters" or "".
     property string openMenu: ""
     // The page the settings menu opens on ("subtitles" from the tracks menu).
     property string tunePage: ""
+    // The settings menu was opened from the tracks menu: back from its page
+    // goes back there.
+    property bool tuneFromTracks: false
     // The statistics overlay (right-click on the video, or I).
     property bool statsShown: false
     readonly property bool osdShown: osdVisible || openMenu.length > 0 || player.paused || !player.active
@@ -80,26 +86,46 @@ RoutePage {
     component OsdButton: IconButton {
         focusPolicy: Qt.TabFocus
     }
-    // A step back or forward: the circling arrow with the seconds inside.
+    // A step back or forward, written: "−15", "+15".
     component StepButton: OsdButton {
         id: stepButton
-        property int seconds: 15
+        property string label
+        implicitWidth: Math.max(Theme.controlHeight, stepText.implicitWidth + 2 * Theme.spacingSmall)
         contentItem: Item {
-            Icon {
-                id: stepIcon
-                anchors.centerIn: parent
-                source: stepButton.iconSource
-                size: Theme.iconSize + 6
-            }
-            // Inside the circle, under the arrow's head.
             Text {
-                anchors.horizontalCenter: stepIcon.horizontalCenter
-                anchors.verticalCenter: stepIcon.verticalCenter
-                anchors.verticalCenterOffset: Math.round(stepIcon.size * 0.09)
-                text: stepButton.seconds
+                id: stepText
+                anchors.centerIn: parent
+                text: stepButton.label
                 color: Overlay.text
-                font.pixelSize: Math.round(stepIcon.size * (stepButton.seconds >= 100 ? 0.24 : 0.3))
-                font.weight: Font.Bold
+                font.pixelSize: Theme.fontSizeBody
+                font.weight: Theme.fontWeightBold
+                font.features: { "tnum": 1 }
+            }
+        }
+    }
+    // An icon with a short word beside it: the subtitles in use ("Rus").
+    component LabelButton: OsdButton {
+        id: labelButton
+        property string label
+        implicitWidth: labelButton.label.length > 0 ? labelRow.implicitWidth + Theme.spacingSmall + Theme.spacing
+                                        : Theme.controlHeight
+        contentItem: Item {
+            Row {
+                id: labelRow
+                anchors.centerIn: parent
+                spacing: Theme.spacingTiny + 2
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: labelButton.iconSource
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: labelButton.label.length > 0
+                    text: labelButton.label
+                    color: Overlay.text
+                    font.pixelSize: Theme.fontSizeBody
+                    font.weight: Theme.fontWeightBold
+                }
             }
         }
     }
@@ -107,6 +133,7 @@ RoutePage {
     // A closed menu gives the keys back to the page, focus-driven to the
     // button that opened it.
     onOpenMenuChanged: {
+        if (openMenu !== "tune") tuneFromTracks = false
         if (openMenu.length > 0) return
         if (focusDriven && menuOpener && menuOpener.visible) menuOpener.forceActiveFocus(Qt.TabFocusReason)
         else page.forceActiveFocus()
@@ -287,6 +314,9 @@ RoutePage {
     // the short corrections that keep it in step).
     readonly property date endsAt: new Date(now.getTime()
         + Math.max(0, player.duration - player.position) / Math.max(0.1, player.baseRate) * 1000)
+    // Alone always; in a room only when the server can change its speed
+    // (then it asks the room, so everyone follows).
+    readonly property bool speedAvailable: !player.inGroup || GroupSession.rateSupported
     // In a group the chosen episode goes to the group's queue.
     readonly property bool hasEpisodes: player.episodes.length > 1
     // The episode that plays, from the series' list (null for a film).
@@ -394,6 +424,25 @@ RoutePage {
         openMenu = opening ? name : ""
         poke()
         if (opening && focusDriven) focusMenu()
+    }
+
+    // The button a menu belongs to: the menu opens over it. The subtitle
+    // style, opened from the tracks menu, stays over the tracks button.
+    function menuButton(name) {
+        if (tvMode)
+            return name === "tune" ? tvSettings : name === "speed" ? tvSpeed : name === "chapters" ? tvChapters
+                 : name === "audio" ? tvAudio : name === "subtitles" ? tvSubtitles : null
+        return name === "tune" ? (tuneFromTracks ? tracksButton : tuneButton) : name === "speed" ? speedButton
+             : name === "chapters" ? chaptersButton : name === "audio" || name === "subtitles" ? tracksButton : null
+    }
+    // Where a menu `menuWidth` wide starts: centred over its button, inside
+    // the window's margins (without a button, on the right).
+    function menuX(button, menuWidth) {
+        const margin = Theme.spacing + safeX
+        const right = width - margin - menuWidth
+        if (!button || !button.visible) return right
+        const centre = button.mapToItem(page, button.width / 2, 0).x
+        return Math.max(margin, Math.min(right, Math.round(centre - menuWidth / 2)))
     }
 
     // A short line in the middle of the screen for a key's effect.
@@ -819,8 +868,8 @@ RoutePage {
         }
     }
 
-    // Skip the intro or the like: on the right over the bar, with a line
-    // showing how much of the part has played.
+    // Skip the intro or the like: on the right over the bar, its fill
+    // growing from the left as the part plays.
     ActionButton {
         id: skipButton
         objectName: "skipSegment"
@@ -830,13 +879,12 @@ RoutePage {
         anchors.rightMargin: Theme.spacingLarge + page.safeX
         primary: true
         visible: page.player.segment.length > 0 && page.openMenu !== "episodes"
-        iconSource: PlayerIcons.forward
         text: page.player.segment === "Intro" ? qsTr("Skip intro")
             : page.player.segment === "Outro" ? qsTr("Skip credits")
             : page.player.segment === "Recap" ? qsTr("Skip recap")
             : page.player.segment === "Preview" ? qsTr("Skip preview")
             : qsTr("Skip")
-        rightPadding: Theme.spacingLarge + skipProgress.width + Theme.spacing
+        rightPadding: Theme.spacing
         onClicked: page.player.skipSegment()
 
         // The part playing now and how far into it.
@@ -847,23 +895,41 @@ RoutePage {
                     return segment
             return null
         }
-        Rectangle {
-            id: skipProgress
-            objectName: "skipProgress"
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.spacingLarge
-            anchors.verticalCenter: parent.verticalCenter
-            width: 40
-            height: 3
-            radius: 1.5
-            color: Qt.alpha(Overlay.text, 0.25)
-            Rectangle {
-                height: parent.height
-                radius: parent.radius
-                color: Theme.accent
-                width: skipButton.part ? parent.width * Math.max(0, Math.min(1,
-                    (page.player.position - skipButton.part.start) / Math.max(0.1, skipButton.part.end - skipButton.part.start))) : 0
+        readonly property real played: part ? Math.max(0, Math.min(1,
+            (page.player.position - part.start) / Math.max(0.1, part.end - part.start))) : 0
+
+        // The text, then a chevron.
+        contentItem: Row {
+            spacing: Theme.spacingTiny
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: skipButton.text
+                font: skipButton.font
+                color: skipButton.primaryOn
             }
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                source: Icons.right
+                color: skipButton.primaryOn
+                size: Theme.iconSize
+            }
+        }
+        background: Rectangle {
+            radius: Theme.radius
+            color: skipButton.down || skipButton.hovered ? skipButton.primaryHoverFill : skipButton.primaryFill
+            clip: true
+            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+            // How much of the part has played: a darker fill from the left.
+            Rectangle {
+                objectName: "skipProgress"
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: parent.width * skipButton.played
+                radius: parent.radius
+                color: Qt.alpha(skipButton.primaryOn, 0.14)
+            }
+            FocusFrame { shown: skipButton.visualFocus }
         }
     }
 
@@ -889,24 +955,30 @@ RoutePage {
         height: sheetLoader.height
         visible: sheetLoader.item !== null
     }
-    // Menus open just above the row of buttons, on the right.
+    // Menus open just above the row of buttons, over their own button.
     Loader {
         id: menuLoader
-        anchors.right: parent.right
+        // The row's layout moves the buttons: read again when it changes.
+        x: {
+            void (bottomBar.width + leftControls.width + rightControls.width + tvMenus.width)
+            return page.menuX(page.menuButton(page.openMenu), item ? item.width : 0)
+        }
         anchors.bottom: parent.bottom
-        anchors.rightMargin: Theme.spacing + page.safeX
         // Just above the bar, seek line included.
         anchors.bottomMargin: bottomBar.height - Theme.spacing + Math.round((Theme.spacing + Theme.spacingSmall) / 2)
         active: page.openMenu.length > 0 && page.openMenu !== "episodes" && page.openMenu !== "chapters"
         sourceComponent: page.openMenu === "tune" ? tuneMenu
-            : page.openMenu === "segments" ? segmentsMenu : trackMenu
+            : page.openMenu === "speed" ? speedMenu : trackMenu
     }
-    // The chapters: a strip of pictures just above the bar, across.
+    // The chapters: a strip of pictures just above the bar, over its button
+    // as far as the window lets it.
     Loader {
         id: chapterLoader
-        anchors.left: parent.left
+        x: {
+            void (bottomBar.width + leftControls.width + rightControls.width + tvMenus.width)
+            return page.menuX(page.menuButton("chapters"), width)
+        }
         anchors.bottom: parent.bottom
-        anchors.leftMargin: Theme.spacing + page.safeX
         width: Math.min(page.width - 2 * (Theme.spacing + page.safeX), item ? item.implicitWidth : 0)
         anchors.bottomMargin: bottomBar.height + Theme.spacingSmall
         active: page.openMenu === "chapters"
@@ -953,9 +1025,14 @@ RoutePage {
                 page.player.selectSubtitle(streamIndex)
                 page.openMenu = ""
             }
+            // The subtitle style, as a page of the settings whose way back
+            // leads here again.
             onTuneRequested: {
                 page.tunePage = "subtitles"
-                page.toggleMenu("tune")
+                page.tuneFromTracks = true
+                page.openMenu = "tune"
+                page.poke()
+                if (page.focusDriven) page.focusMenu()
             }
         }
     }
@@ -971,12 +1048,11 @@ RoutePage {
         }
     }
     Component {
-        id: segmentsMenu
-        SegmentsMenu {
-            segments: page.player.segments
-            position: page.player.position
-            onChosen: (start) => {
-                page.player.seek(start)
+        id: speedMenu
+        SpeedMenu {
+            rate: page.player.baseRate
+            onChosen: (rate) => {
+                page.player.setRate(rate)
                 page.openMenu = ""
             }
         }
@@ -984,8 +1060,13 @@ RoutePage {
     Component {
         id: tuneMenu
         TuneMenu {
-            speedAvailable: !page.player.inGroup || GroupSession.rateSupported
             statsShown: page.statsShown
+            backLeaves: page.tuneFromTracks
+            onLeaveRequested: {
+                page.openMenu = "subtitles"
+                page.poke()
+                if (page.focusDriven) page.focusMenu()
+            }
             // Once, at the start: the menu goes on from there.
             Component.onCompleted: {
                 section = page.tunePage
@@ -1106,8 +1187,9 @@ RoutePage {
                 visible: !page.player.live
                 stepSize: 10
                 focusPolicy: Qt.TabFocus
-                // Larger in TV mode, read from across the room.
-                trackHeight: page.tvMode ? 10 : 4
+                // Larger in TV mode, read from across the room; thicker
+                // under the pointer, easier to hit.
+                trackHeight: page.tvMode ? 10 : timelineHover.hovered || pressed ? 7 : 4
                 handleSize: page.tvMode ? 32 : 18
                 // Follows playback except while dragged, or while a held
                 // key in TV mode chooses where to go.
@@ -1193,11 +1275,29 @@ RoutePage {
 
                 Row {
                     id: leftControls
+                    objectName: "leftControls"
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.spacingSmall
 
-                    // Play and pause: the round light button.
+                    // The previous episode, play and pause (the round light
+                    // button), the next episode and the list of episodes.
+                    OsdButton {
+                        objectName: "previous"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !page.player.live && !page.player.inGroup && page.player.hasPrevious
+                        iconSource: PlayerIcons.previous
+                        toolTipText: qsTr("Previous episode")
+                        onClicked: page.player.previous()
+                    }
+                    OsdButton {
+                        objectName: "channelDown"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: page.player.live && page.player.canChangeChannel
+                        iconSource: PlayerIcons.previous
+                        toolTipText: qsTr("Previous channel")
+                        onClicked: page.changeChannel(-1)
+                    }
                     OsdButton {
                         id: playPauseButton
                         objectName: "playPause"
@@ -1222,14 +1322,6 @@ RoutePage {
                         }
                     }
                     OsdButton {
-                        objectName: "previous"
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: !page.player.live && !page.player.inGroup && page.player.hasPrevious
-                        iconSource: PlayerIcons.previous
-                        toolTipText: qsTr("Previous episode")
-                        onClicked: page.player.previous()
-                    }
-                    OsdButton {
                         objectName: "next"
                         anchors.verticalCenter: parent.verticalCenter
                         // A group's queue is the server's; alone, the series'.
@@ -1239,14 +1331,6 @@ RoutePage {
                         onClicked: page.player.next()
                     }
                     OsdButton {
-                        objectName: "channelDown"
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: page.player.live && page.player.canChangeChannel
-                        iconSource: PlayerIcons.previous
-                        toolTipText: qsTr("Previous channel")
-                        onClicked: page.changeChannel(-1)
-                    }
-                    OsdButton {
                         objectName: "channelUp"
                         anchors.verticalCenter: parent.verticalCenter
                         visible: page.player.live && page.player.canChangeChannel
@@ -1254,26 +1338,34 @@ RoutePage {
                         toolTipText: qsTr("Next channel")
                         onClicked: page.changeChannel(1)
                     }
-                    // A step back and forward: the circling arrow with the
-                    // step's seconds inside (Settings, Playback, Seek step).
+                    OsdButton {
+                        objectName: "episodes"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: page.hasEpisodes && !page.tvMode
+                        iconSource: PlayerIcons.episodes
+                        toolTipText: qsTr("Episodes")
+                        onClicked: page.toggleMenu("episodes")
+                    }
+                    // A step back and forward, the step's seconds written
+                    // (Settings, Playback, Seek step).
                     StepButton {
                         objectName: "stepBack"
                         anchors.verticalCenter: parent.verticalCenter
-                        // A live channel cannot be sought.
-                        visible: !page.player.live
-                        seconds: page.stepSeconds
+                        // A live channel cannot be sought; a narrow window
+                        // keeps the seek bar and the arrow keys.
+                        visible: !page.player.live && page.width >= 720
+                        label: "−" + page.stepSeconds
                         onClicked: page.player.seekBy(-page.stepSeconds)
-                        iconSource: PlayerIcons.replay
                         toolTipText: qsTr("Back %1 s").arg(page.stepSeconds)
                     }
                     StepButton {
                         objectName: "stepForward"
                         anchors.verticalCenter: parent.verticalCenter
-                        // A live channel cannot be sought.
-                        visible: !page.player.live
-                        seconds: page.stepSeconds
+                        // A live channel cannot be sought; a narrow window
+                        // keeps the seek bar and the arrow keys.
+                        visible: !page.player.live && page.width >= 720
+                        label: "+" + page.stepSeconds
                         onClicked: page.player.seekBy(page.stepSeconds)
-                        iconSource: PlayerIcons.forward
                         toolTipText: qsTr("Forward %1 s").arg(page.stepSeconds)
                     }
                     OsdButton {
@@ -1290,7 +1382,7 @@ RoutePage {
                         focusPolicy: Qt.TabFocus
                         anchors.verticalCenter: parent.verticalCenter
                         // The mute button stays when the window is narrow.
-                        visible: page.width >= 800
+                        visible: page.width >= 900
                         width: page.tvMode ? 140 : 96
                         from: 0
                         to: 100
@@ -1339,7 +1431,8 @@ RoutePage {
                         Text {
                             objectName: "durationText"
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: page.hasEnd
+                            // A narrow window keeps the time alone.
+                            visible: page.hasEnd && page.width >= 720
                             text: " / " + page.clock(page.player.duration)
                             color: Overlay.textSecondary
                             font.pixelSize: Theme.fontSizeBody
@@ -1350,75 +1443,73 @@ RoutePage {
 
                 Row {
                     id: rightControls
+                    objectName: "rightControls"
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.spacingSmall
 
-                    OsdButton {
+                    // Audio and subtitles, with the subtitles in use
+                    // beside the icon ("Rus").
+                    LabelButton {
+                        id: tracksButton
                         objectName: "tracksButton"
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !page.tvMode
                         iconSource: PlayerIcons.subtitles
-                        toolTipText: page.subtitleLabel.length > 0
-                            ? qsTr("Audio and subtitles (%1)").arg(page.subtitleLabel) : qsTr("Audio and subtitles")
+                        label: page.width >= 900 ? page.subtitleLabel : ""
+                        toolTipText: qsTr("Audio and subtitles")
+                        toolTipSuppressed: page.openMenu === "audio" || page.openMenu === "subtitles"
                         onClicked: page.toggleMenu(page.openMenu === "audio" ? "audio" : "subtitles")
                     }
-                    // The speed: the speedometer, with the speed written in
-                    // it when it is not normal. In a group it is everyone's.
+                    // The speed: the dial, with the speed beside it when it
+                    // is not normal; its own menu. In a room it is everyone's.
                     SpeedButton {
+                        id: speedButton
                         objectName: "speedButton"
                         focusPolicy: Qt.TabFocus
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: page.width >= 720 && (!page.player.inGroup || GroupSession.rateSupported)
+                        visible: !page.tvMode && page.speedAvailable
                         iconSource: PlayerIcons.speed
-                        gaugeSource: PlayerIcons.speedGauge
                         changed: Math.abs(page.player.baseRate - 1) > 0.001
                         text: changed ? page.player.baseRate + "×" : ""
                         toolTipText: qsTr("Speed")
-                        onClicked: page.toggleMenu("tune")
+                        toolTipSuppressed: page.openMenu === "speed"
+                        onClicked: page.toggleMenu("speed")
                     }
                     // The chapters: a strip of pictures over the bar.
                     OsdButton {
+                        id: chaptersButton
                         objectName: "chaptersButton"
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: page.player.chapters.length > 1 && !page.tvMode
+                        visible: page.player.chapters.length > 1 && !page.tvMode && page.width >= 800
                         iconSource: PlayerIcons.chapters
                         toolTipText: qsTr("Chapters")
+                        toolTipSuppressed: page.openMenu === "chapters"
                         onClicked: page.toggleMenu("chapters")
                     }
                     OsdButton {
-                        objectName: "segmentsButton"
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: page.player.segments.length > 0
-                        iconSource: PlayerIcons.segments
-                        toolTipText: qsTr("Segments")
-                        onClicked: page.toggleMenu("segments")
-                    }
-                    OsdButton {
-                        objectName: "episodes"
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: page.hasEpisodes && !page.tvMode
-                        iconSource: PlayerIcons.episodes
-                        toolTipText: qsTr("Episodes")
-                        onClicked: page.toggleMenu("episodes")
-                    }
-                    OsdButton {
+                        id: tuneButton
                         objectName: "tuneButton"
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !page.tvMode
                         iconSource: Icons.settings
                         toolTipText: qsTr("Player settings")
+                        toolTipSuppressed: page.openMenu === "tune"
                         onClicked: page.toggleMenu("tune")
                     }
+                    // A narrower window drops, in turn, picture in picture,
+                    // the volume slider and the subtitles' name, the
+                    // chapters, then the steps and the duration.
                     OsdButton {
                         objectName: "pip"
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: page.pipAvailable
+                        visible: page.pipAvailable && page.width >= 960
                         iconSource: PlayerIcons.pip
                         toolTipText: qsTr("Picture in picture")
                         onClicked: page.enterPip()
                     }
                     OsdButton {
+                        objectName: "fullscreenButton"
                         anchors.verticalCenter: parent.verticalCenter
                         iconSource: page.fullscreen ? PlayerIcons.fullscreenExit : PlayerIcons.fullscreen
                         toolTipText: page.fullscreen ? qsTr("Exit fullscreen") : qsTr("Fullscreen")
@@ -1429,6 +1520,7 @@ RoutePage {
 
             // TV mode: the menus as one row of named buttons.
             Row {
+                id: tvMenus
                 objectName: "tvMenus"
                 visible: page.tvMode
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -1442,6 +1534,7 @@ RoutePage {
                     onClicked: page.toggleMenu("episodes")
                 }
                 ActionButton {
+                    id: tvChapters
                     objectName: "tvChapters"
                     visible: page.player.chapters.length > 1
                     focusPolicy: Qt.TabFocus
@@ -1449,18 +1542,30 @@ RoutePage {
                     onClicked: page.toggleMenu("chapters")
                 }
                 ActionButton {
+                    id: tvSubtitles
                     objectName: "tvSubtitles"
                     focusPolicy: Qt.TabFocus
                     text: qsTr("Subtitles")
                     onClicked: page.toggleMenu("subtitles")
                 }
                 ActionButton {
+                    id: tvAudio
                     objectName: "tvAudio"
                     focusPolicy: Qt.TabFocus
                     text: qsTr("Audio")
                     onClicked: page.toggleMenu("audio")
                 }
                 ActionButton {
+                    id: tvSpeed
+                    objectName: "tvSpeed"
+                    visible: page.speedAvailable
+                    focusPolicy: Qt.TabFocus
+                    text: Math.abs(page.player.baseRate - 1) > 0.001 ? qsTr("Speed %1").arg(page.player.baseRate + "×")
+                                                                     : qsTr("Speed")
+                    onClicked: page.toggleMenu("speed")
+                }
+                ActionButton {
+                    id: tvSettings
                     objectName: "tvSettings"
                     focusPolicy: Qt.TabFocus
                     text: qsTr("Settings")
