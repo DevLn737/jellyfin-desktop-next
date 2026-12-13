@@ -3,11 +3,9 @@ import QtQuick.Templates as T
 import Jfd.Ui.Theme
 import Jfd.Ui.Controls
 
-// The player bar's speed button, as small as the icon buttons around it.
-// At normal speed it is the speedometer icon. At another speed the
-// speedometer's rim holds the speed itself ("1.5"), in the accent colour,
-// instead of a needle and a label beside it. `text` stays the full speed
-// ("1.5×") for screen readers and the tooltip.
+// The player bar's speed button. At normal speed it is the speed dial alone,
+// as small as the icon buttons around it; at another speed the speed itself
+// ("1.25×") stands beside the dial in the bar's own type size.
 T.Button {
     id: control
     readonly property var colors: Theme.colorsFor(control)
@@ -15,14 +13,14 @@ T.Button {
     property string toolTipText
     property bool changed: false
     property url iconSource
-    property url gaugeSource
-    // The number drawn in the gauge.
-    property string value: text.replace("×", "")
+    // Hides the tooltip while the speed menu shows.
+    property bool toolTipSuppressed: false
 
-    readonly property int gaugeSize: Theme.iconSize + 6
-
-    implicitWidth: Theme.controlHeight
+    implicitWidth: changed ? Math.max(Theme.controlHeight, contentItem.implicitWidth + leftPadding + rightPadding)
+                           : Theme.controlHeight
     implicitHeight: Theme.controlHeight
+    leftPadding: changed ? Theme.spacingSmall + 2 : 0
+    rightPadding: changed ? Theme.spacing - 2 : 0
     focusPolicy: Qt.StrongFocus
     Accessible.name: text.length > 0 ? toolTipText + " " + text : toolTipText
 
@@ -30,52 +28,37 @@ T.Button {
     Keys.onEnterPressed: control.clicked()
 
     contentItem: Item {
-        Icon {
+        implicitWidth: row.implicitWidth
+        Row {
+            id: row
             anchors.centerIn: parent
-            visible: !control.changed
-            source: control.iconSource
-        }
-        Item {
-            objectName: "speedGauge"
-            anchors.centerIn: parent
-            width: control.gaugeSize
-            height: control.gaugeSize
-            visible: control.changed
-
+            spacing: Theme.spacingTiny
             Icon {
-                anchors.fill: parent
-                size: control.gaugeSize
-                source: control.gaugeSource
+                anchors.verticalCenter: parent.verticalCenter
+                source: control.iconSource
             }
             Text {
                 objectName: "speedValue"
-                // The room inside the rim.
-                readonly property real room: parent.width * 0.72
-                // Inside the rim: its centre is a little above the middle.
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height * 0.565 - height / 2
-                text: control.value
-                color: control.colors.accent
-                font.pixelSize: Math.round(control.gaugeSize * (control.value.length > 3 ? 0.34 : 0.4))
+                anchors.verticalCenter: parent.verticalCenter
+                visible: control.changed
+                text: control.text
+                color: control.colors.text
+                font.pixelSize: Theme.fontSizeBody
                 font.weight: Theme.fontWeightBold
-                font.letterSpacing: -0.3
-                // Any font's width fits: shrunk when it is wider than the room.
-                scale: implicitWidth > room ? room / implicitWidth : 1
-                style: Text.Outline
-                styleColor: "#80000000"
+                font.features: { "tnum": 1 }
             }
         }
     }
 
     background: Rectangle {
         radius: height / 2
-        color: control.down || control.hovered ? control.colors.surfaceHover : "transparent"
+        color: control.down || control.hovered || control.highlighted ? control.colors.surfaceHover : "transparent"
         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
         FocusFrame { shown: control.visualFocus; radius: height / 2 }
     }
 
     ToolTipLabel {
         text: control.text.length > 0 ? control.toolTipText + " " + control.text : control.toolTipText
-        shown: control.hovered && control.toolTipText.length > 0
+        shown: control.hovered && !control.down && !control.toolTipSuppressed && control.toolTipText.length > 0
     }
 }

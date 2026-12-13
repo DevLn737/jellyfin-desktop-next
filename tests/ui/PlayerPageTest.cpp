@@ -18,8 +18,10 @@
 #include <ChapterFrames.h>
 
 #include <QDateTime>
+#include <QFont>
 #include <QGuiApplication>
 #include <QKeyEvent>
+#include <QWheelEvent>
 #include <QQmlComponent>
 #include <QStyleHints>
 #include <QTest>
@@ -300,6 +302,8 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   QQuickItem* bar = find(f.page, "timeline");
   CHECK(cards[0]->mapToScene(QPointF(0, cards[0]->height())).y() < bar->mapToScene(QPointF(0, 0)).y());
   shoot("player-1280-chapters");
+  // A picture that does not load leaves the chapter's number, not a blank.
+  CHECK(waitFor([&] { return find(cards[1], "chapterNumber")->isVisible(); }, 2000));
   // A card jumps to its chapter and closes the strip, without pausing.
   const QPoint onMiddle = cards[1]->mapToScene(QPointF(cards[1]->width() / 2, 20)).toPoint();
   QTest::mouseMove(&f.window, onMiddle);
@@ -319,24 +323,24 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   QQuickItem* speed = find(f.page, "speedButton");
   REQUIRE(speed != nullptr);
   CHECK(speed->property("text").toString().isEmpty());
+  CHECK_FALSE(find(speed, "speedValue")->isVisible());
+  // At normal speed the dial alone, as narrow as the icons beside it.
+  CHECK(speed->width() == doctest::Approx(speed->height()));
   f.player->setRate(1.5);
   REQUIRE(waitFor([&] { return speed->property("text").toString() == QStringLiteral("1.5×"); }, 3000));
-  // Written in the speedometer, the button as narrow as the icons beside it.
+  // Written beside the dial in the bar's type size, the button wider.
   {
-    QQuickItem* gauge = find(speed, "speedGauge");
-    REQUIRE(gauge != nullptr);
-    CHECK(gauge->isVisible());
-    CHECK(find(speed, "speedValue")->property("text").toString() == QStringLiteral("1.5"));
-    CHECK(speed->width() == doctest::Approx(speed->height()));
+    QQuickItem* value = find(speed, "speedValue");
+    CHECK(value->isVisible());
+    CHECK(value->property("text").toString() == QStringLiteral("1.5×"));
+    CHECK(value->property("font").value<QFont>().pixelSize() >= 14);
+    CHECK(value->scale() == doctest::Approx(1));
+    CHECK(waitFor([&] { return speed->width() > speed->height() + 10; }, 1000));
   }
   shoot("player-1280-chapter");
   f.player->setRate(1.25);
   REQUIRE(waitFor([&] { return speed->property("text").toString() == QStringLiteral("1.25×"); }, 3000));
-  CHECK(find(speed, "speedValue")->property("text").toString() == QStringLiteral("1.25"));
-  {
-    QQuickItem* value = find(speed, "speedValue");
-    CHECK(value->implicitWidth() * value->scale() <= value->property("room").toDouble() + 0.5);
-  }
+  CHECK(find(speed, "speedValue")->property("text").toString() == QStringLiteral("1.25×"));
   shoot("player-1280-speed-125");
   f.player->setRate(1);
   REQUIRE(waitFor([&] { return speed->property("text").toString().isEmpty(); }, 3000));
@@ -361,12 +365,14 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
     QQuickItem* subs = find(menu, "subtitleTrack_2");
     CHECK(subs->property("text").toString() == QStringLiteral("full_old"));
     CHECK(subs->property("subtitle").toString() == QStringLiteral("English"));
-    CHECK(subs->property("trailingText").toString() == QStringLiteral("SUBRIP"));
+    // The codec only where two tracks would read the same.
+    CHECK(subs->property("trailingText").toString().isEmpty());
   }
   shoot("player-1280-tracks");
 
-  // "Size, position and delay" opens the player settings at the subtitles,
-  // and a size there is the player's (the application keeps it).
+  // "Subtitle style" opens the player settings at the subtitles, over the
+  // same button, and a size there is the player's (the application keeps
+  // it). No note under the choices.
   QMetaObject::invokeMethod(find(menu, "subtitleTune"), "clicked");
   QQuickItem* tune = nullptr;
   REQUIRE(waitFor([&] { return (tune = find(f.page, "tuneMenu")) != nullptr; }, 2000));
@@ -374,10 +380,21 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   QQuickItem* large = find(tune, "subtitleSize42");
   REQUIRE(large != nullptr);
   CHECK(large->isVisible());
+  CHECK(large->isEnabled());
   QMetaObject::invokeMethod(large, "clicked");
   CHECK(f.player->subtitleSize() == 42);
+  CHECK(large->property("selected").toBool());
   shoot("player-1280-subtitles");
-  // Back: the list with the values.
+  // Back: to the tracks it came from.
+  QMetaObject::invokeMethod(find(tune, "tuneBack"), "clicked");
+  REQUIRE(waitFor([&] { return f.page->property("openMenu").toString() == QStringLiteral("subtitles"); }, 2000));
+  REQUIRE(waitFor([&] { return (menu = find(f.page, "tracksMenu")) != nullptr; }, 2000));
+  // The settings from their own button: back from a page goes to the list.
+  QMetaObject::invokeMethod(f.page, "toggleMenu", Q_ARG(QVariant, QStringLiteral("tune")));
+  REQUIRE(waitFor([&] { return (tune = find(f.page, "tuneMenu")) != nullptr; }, 2000));
+  CHECK(tune->property("section").toString().isEmpty());
+  QMetaObject::invokeMethod(find(tune, "tuneSubtitles"), "clicked");
+  CHECK(tune->property("section").toString() == QStringLiteral("subtitles"));
   QMetaObject::invokeMethod(find(tune, "tuneBack"), "clicked");
   CHECK(tune->property("section").toString().isEmpty());
   QQuickItem* subtitlesRow = find(tune, "tuneSubtitles");
@@ -465,7 +482,8 @@ TEST_CASE("The episodes panel shows each episode's still, the watched check and 
   CHECK(tabs->isVisible());
   QQuickItem* watched = find(f.page, "episodesWatched");
   REQUIRE(watched != nullptr);
-  CHECK(watched->property("text").toString() == QStringLiteral("1 of 4 watched"));
+  // Counted in the season shown.
+  CHECK(watched->property("text").toString() == QStringLiteral("1 of 2 watched"));
   // The playing episode's season opens: its two episodes, one with a check.
   REQUIRE(waitFor([&] { return visible(f.page, "episodeRow") == 2; }, 2000));
   CHECK(visible(f.page, "episodeStill") == 2);
@@ -484,6 +502,81 @@ TEST_CASE("The episodes panel shows each episode's still, the watched check and 
   REQUIRE(waitFor([&] { return visible(f.page, "episodeProgress") == 1; }, 2000));
   CHECK(visible(f.page, "episodeRow") == 2);
   CHECK(visible(f.page, "episodeWatched") == 0);
+  CHECK(watched->property("text").toString() == QStringLiteral("0 of 2 watched"));
+}
+
+TEST_CASE("The bar: the episodes beside the next episode, the subtitles named, everything fits a narrow window") {
+  test::FakeServer server([](const test::HttpRequest& r) {
+    const auto json = [](const char* body) { return test::HttpResponse{200, QByteArray(body), "application/json", 0}; };
+    if (r.path == QStringLiteral("/Shows/series/Episodes"))
+      return json(R"({"TotalRecordCount": 3, "Items": [
+        {"Id": "e1", "Name": "Log", "Type": "Episode", "ParentIndexNumber": 1, "IndexNumber": 1},
+        {"Id": "episode", "Name": "First storm", "Type": "Episode", "ParentIndexNumber": 1, "IndexNumber": 2},
+        {"Id": "e3", "Name": "Fog", "Type": "Episode", "ParentIndexNumber": 1, "IndexNumber": 3}]})");
+    return test::HttpResponse{404, {}, {}, 0};
+  });
+  Fixture f;
+  f.client.setServerUrl(server.url());
+  f.client.setSession(QStringLiteral("token"), QStringLiteral("user"));
+  f.open(false, QStringLiteral("episode"), api::PlayMethod::DirectPlay, QStringLiteral("series"));
+  REQUIRE(waitFor([&] { return f.player->active() && !f.player->loading(); }, 5000));
+  REQUIRE(waitFor([&] { return f.player->episodes().size() == 3; }, 5000));
+  f.player->selectSubtitle(4);
+  f.player->setRate(1.25);
+  f.page->setProperty("osdVisible", true);
+
+  QQuickItem* tracks = find(f.page, "tracksButton");
+  QQuickItem* episodes = find(f.page, "episodes");
+  QQuickItem* next = find(f.page, "next");
+  QQuickItem* play = find(f.page, "playPause");
+  QQuickItem* back = find(f.page, "stepBack");
+  QQuickItem* fullscreen = find(f.page, "fullscreenButton");
+  REQUIRE(tracks != nullptr);
+  REQUIRE(episodes != nullptr);
+  REQUIRE(fullscreen != nullptr);
+  REQUIRE(waitFor([&] { return episodes->isVisible() && next->isVisible(); }, 2000));
+  // The subtitles in use beside their icon.
+  CHECK(tracks->property("label").toString() == QStringLiteral("Eng"));
+  const auto left = [](QQuickItem* item) { return item->mapToScene(QPointF(0, 0)).x(); };
+  const auto right = [](QQuickItem* item) { return item->mapToScene(QPointF(item->width(), 0)).x(); };
+  const QString shots = qEnvironmentVariable("JFD_UI_SCREENSHOTS");
+  for (const QSize size : {QSize(1920, 1080), QSize(1280, 720), QSize(960, 600), QSize(900, 600), QSize(899, 600),
+                           QSize(800, 600), QSize(720, 480), QSize(719, 480), QSize(640, 480)}) {
+    CAPTURE(size.width());
+    f.window.resize(size);
+    f.page->setSize(QSizeF(size));
+    QTest::qWait(100);
+    // ⏮ ▶ ⏭ ≡, then the steps.
+    CHECK(left(play) < left(next));
+    CHECK(right(next) <= left(episodes));
+    // The window's width sets the least that is left out; wider fonts
+    // (Windows) may leave out more, never less.
+    if (back->isVisible()) CHECK(right(episodes) <= left(back));
+    if (size.width() < 720) CHECK_FALSE(back->isVisible());
+    // The halves of the row never meet; the last button stays in the window.
+    CHECK(right(find(f.page, "leftControls")) < left(find(f.page, "rightControls")));
+    CHECK(right(fullscreen) <= size.width());
+    CHECK(find(f.page, "speedButton")->isVisible());
+    if (!shots.isEmpty()) {
+      QTest::qWait(200);
+      if (size.width() % 10 == 0)
+        f.window.grabWindow().save(shots + QStringLiteral("/player-bar-%1.png").arg(size.width()));
+    }
+  }
+  // Wider text than the width rules expect (another font, as on Windows):
+  // the row leaves out more, and its halves still never meet.
+  f.window.resize(QSize(960, 600));
+  f.page->setSize(QSizeF(960, 600));
+  QQuickItem* time = find(f.page, "timeText");
+  REQUIRE(time != nullptr);
+  QFont wide = time->property("font").value<QFont>();
+  wide.setPixelSize(48);
+  time->setProperty("font", wide);
+  CHECK(waitFor([&] { return f.page->property("barLevel").toInt() > 0; }, 2000));
+  QTest::qWait(100);
+  CHECK(right(find(f.page, "leftControls")) < left(find(f.page, "rightControls")));
+  CHECK(find(f.page, "speedButton")->isVisible());
+  f.player->setRate(1);
 }
 
 TEST_CASE("Delays are rounded to tenths and reset for the next file") {
@@ -587,13 +680,35 @@ TEST_CASE("Clicks on the bar leave the keys to the page; a double-click or a cli
   CHECK(f.page->property("osdVisible").toBool());
   CHECK_FALSE(waitFor([&] { return f.player->paused(); }, doubleClick + 300));
 
-  // With the bar shown, a single click pauses once the double-click time
-  // has passed.
+  // With the bar shown, a single click pauses at once, as Space does: it
+  // does not wait out the double-click time.
   QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, middle);
-  CHECK(waitFor([&] { return f.player->paused(); }, doubleClick + 2000));
+  CHECK(f.player->paused());
+  QTest::qWait(doubleClick + 50);
+  QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, middle);
+  CHECK_FALSE(f.player->paused());
+
+  // Paused, a double-click toggles fullscreen and stays paused.
+  QTest::qWait(doubleClick + 50);
+  QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, middle);
+  REQUIRE(f.player->paused());
+  QTest::qWait(doubleClick + 50);
+  QTest::mouseDClick(&f.window, Qt::LeftButton, Qt::NoModifier, middle);
+  CHECK(f.player->paused());
+  CHECK_FALSE(waitFor([&] { return !f.player->paused(); }, doubleClick + 300));
 }
 
 TEST_CASE("Clicks on the bars, around the buttons and in the menus never pause; the setting can stop video clicks") {
+  // The offscreen platform turns hover off; buttons need it here, and read
+  // it when they are made.
+  QStyleHints* hints = QGuiApplication::styleHints();
+  const bool hoverEffects = hints->useHoverEffects();
+  hints->setUseHoverEffects(true);
+  struct RestoreHover {
+    QStyleHints* hints;
+    bool value;
+    ~RestoreHover() { hints->setUseHoverEffects(value); }
+  } restoreHover{hints, hoverEffects};
   Fixture f;
   f.open();
   REQUIRE(waitFor([&] { return f.player->active() && !f.player->loading() && f.player->position() > 0.2; }, 5000));
@@ -617,9 +732,22 @@ TEST_CASE("Clicks on the bars, around the buttons and in the menus never pause; 
     CHECK_FALSE(waitFor([&] { return f.player->paused(); }, doubleClick + 300));
   }
 
-  // While the pointer rests on a bar, the display stays.
-  QTest::mouseMove(&f.window, barMiddle);
+  // While the pointer rests on a control, the display stays; on a bar's
+  // empty space it fades as over the video, and a move brings it back.
+  QQuickItem* mute = find(f.page, "mute");
+  REQUIRE(mute != nullptr);
+  const QPoint onMute = mute->mapToScene(QPointF(mute->width() / 2, mute->height() / 2)).toPoint();
+  // The bar may have faded during the clicks above: the first move brings
+  // it back, a second one reaches the now visible button.
+  QTest::mouseMove(&f.window, onMute + QPoint(0, 2));
+  REQUIRE(waitFor([&] { return f.page->property("osdShown").toBool() && mute->isVisible(); }, 2000));
+  QTest::mouseMove(&f.window, onMute);
+  REQUIRE(waitFor([&] { return mute->property("hovered").toBool(); }, 2000));
   CHECK_FALSE(waitFor([&] { return !f.page->property("osdVisible").toBool(); }, 3600));
+  QTest::mouseMove(&f.window, barMiddle);
+  CHECK(waitFor([&] { return !f.page->property("osdShown").toBool(); }, 4000));
+  QTest::mouseMove(&f.window, barMiddle + QPoint(0, 4));
+  CHECK(waitFor([&] { return f.page->property("osdShown").toBool(); }, 1000));
 
   // A click in an open menu's padding keeps the menu and the video going.
   QMetaObject::invokeMethod(f.page, "toggleMenu", Q_ARG(QVariant, QStringLiteral("tune")));
@@ -661,10 +789,8 @@ TEST_CASE("The header shows the clock and when the file ends; the episodes butto
   const QRegularExpression seconds(QStringLiteral("\\d\\d?[:.]\\d\\d[:.]\\d\\d"));
   CHECK_FALSE(text(lines[0]).contains(seconds));
   CHECK_FALSE(text(lines[1]).contains(seconds));
-  // No segments in this file: no segments button, and the menu keys do nothing.
-  QQuickItem* segmentsButton = find(f.page, "segmentsButton");
-  REQUIRE(segmentsButton != nullptr);
-  CHECK_FALSE(segmentsButton->isVisible());
+  // No segments button: the seek bar marks them and Skip shows on its own.
+  CHECK(find(f.page, "segmentsButton") == nullptr);
   // No series list for this file: no button.
   QQuickItem* episodes = find(f.page, "episodes");
   REQUIRE(episodes != nullptr);
@@ -1234,8 +1360,23 @@ TEST_CASE("A gamepad without TV mode reaches every control and menu of the playe
   CHECK(window.activeFocusItem() == tracks);
   CHECK(f.navigator->depth() == 2);
 
-  // Episodes: the sheet, focused, with the gamepad's hints.
-  REQUIRE(f.walkTo(InputAction::Right, "episodes"));
+  // The speed: its own menu over its button, the speed in use focused; A
+  // chooses and closes it, back on the button.
+  REQUIRE(f.walkTo(InputAction::Right, "speedButton"));
+  f.press(InputAction::Select);
+  CHECK(f.page->property("openMenu").toString() == QLatin1String("speed"));
+  CHECK(f.focused() == QStringLiteral("speed1"));
+  f.press(InputAction::Down);
+  CHECK(f.focused() == QStringLiteral("speed1.25"));
+  f.press(InputAction::Select);
+  CHECK(f.page->property("openMenu").toString().isEmpty());
+  CHECK(f.focused() == QStringLiteral("speedButton"));
+  REQUIRE(waitFor([&] { return std::abs(f.player->baseRate() - 1.25) < 0.001; }, 2000));
+  f.player->setRate(1);
+
+  // Episodes, left beside the next episode: the sheet, focused, with the
+  // gamepad's hints.
+  REQUIRE(f.walkTo(InputAction::Left, "episodes"));
   f.press(InputAction::Select);
   CHECK(f.page->property("openMenu").toString() == QLatin1String("episodes"));
   CHECK(within(window.activeFocusItem(), f.page));
@@ -1321,7 +1462,7 @@ TEST_CASE("Right-click on the video shows the statistics; I hides them; a transc
     return !values.isEmpty();
   }, 2000));
   CHECK(values.contains(QStringLiteral("Transcoding on the server")));
-  CHECK(values.contains(QStringLiteral("VideoCodecNotSupported, SubtitleCodecNotSupported")));
+  CHECK(values.contains(QStringLiteral("Video codec, Subtitle format")));
   if (const QString dir = qEnvironmentVariable("JFD_UI_SCREENSHOTS"); !dir.isEmpty()) {
     QTest::qWait(300);
     f.window.grabWindow().save(dir + QStringLiteral("/player-stats.png"));
@@ -1354,6 +1495,10 @@ TEST_CASE("The player settings show the focus frame only after keys, not after t
 
   const auto click = [&](QQuickItem* item) {
     const QPoint at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+    // The bar may fade on a slow machine: the first move brings it back,
+    // the second reaches the button once it is shown.
+    QTest::mouseMove(&f.window, at + QPoint(0, 2));
+    REQUIRE(waitFor([&] { return f.page->property("osdShown").toBool() && item->isVisible(); }, 2000));
     QTest::mouseMove(&f.window, at);
     QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, at);
   };
@@ -1379,17 +1524,18 @@ TEST_CASE("The player settings show the focus frame only after keys, not after t
     QTest::qWait(300);
     f.window.grabWindow().save(dir + QStringLiteral("/player-tune.png"));
   }
-  // Discord's switch lives in the main settings; the statistics, with a
-  // mouse, in the video's right-click menu (and I).
+  // Discord's switch lives in the main settings; the statistics show for
+  // the mouse too. The speed has its own button, not a row here.
   CHECK(find(tune, "tuneDiscordHidden") == nullptr);
   REQUIRE(find(tune, "tuneStats") != nullptr);
-  CHECK_FALSE(find(tune, "tuneStats")->isVisible());
+  CHECK(find(tune, "tuneStats")->isVisible());
+  CHECK(find(tune, "tuneSpeed") == nullptr);
 
-  // Speed, then back, both with the mouse.
-  QQuickItem* speedRow = find(tune, "tuneSpeed");
-  REQUIRE(speedRow != nullptr);
-  click(speedRow);
-  CHECK(tune->property("section").toString() == QStringLiteral("speed"));
+  // Quality, then back, both with the mouse.
+  QQuickItem* qualityRow = find(tune, "tuneQuality");
+  REQUIRE(qualityRow != nullptr);
+  click(qualityRow);
+  CHECK(tune->property("section").toString() == QStringLiteral("quality"));
   QTest::qWait(50);
   CHECK(framed(tune).isEmpty());
   click(find(tune, "tuneBack"));
@@ -1398,9 +1544,9 @@ TEST_CASE("The player settings show the focus frame only after keys, not after t
   CHECK(framed(tune).isEmpty());
 
   // The keys still reach the menu, and a key shows the frame.
-  click(speedRow);
+  click(qualityRow);
   QTest::qWait(50);
-  CHECK(tune->property("section").toString() == QStringLiteral("speed"));
+  CHECK(tune->property("section").toString() == QStringLiteral("quality"));
   REQUIRE(f.window.activeFocusItem() != nullptr);
   QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
   QCoreApplication::sendEvent(&f.window, &escape);
@@ -1408,4 +1554,124 @@ TEST_CASE("The player settings show the focus frame only after keys, not after t
   QCoreApplication::sendEvent(&f.window, &escapeUp);
   CHECK(tune->property("section").toString().isEmpty());
   CHECK(waitFor([&] { return framed(tune) == QStringLiteral("tuneQuality"); }, 1000));
+}
+
+TEST_CASE("The speed button opens its own menu over itself; each menu stands over its own button") {
+  Fixture f;
+  f.open();
+  REQUIRE(waitFor([&] { return f.player->active() && !f.player->loading() && f.player->position() > 0.2; }, 5000));
+  const auto click = [&](QQuickItem* item) {
+    const QPoint at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+    QTest::mouseMove(&f.window, at);
+    QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, at);
+  };
+  const auto centreX = [](QQuickItem* item) { return item->mapToScene(QPointF(item->width() / 2, 0)).x(); };
+  QQuickItem* speed = find(f.page, "speedButton");
+  QQuickItem* tuneButton = find(f.page, "tuneButton");
+  REQUIRE(speed != nullptr);
+  REQUIRE(tuneButton != nullptr);
+  QTest::mouseMove(&f.window, QPoint(640, 300));
+  REQUIRE(waitFor([&] { return speed->isVisible() && speed->opacity() > 0.99; }, 2000));
+
+  // The speed button: the speeds, the one in use checked, over the button.
+  click(speed);
+  CHECK(f.page->property("openMenu").toString() == QStringLiteral("speed"));
+  QQuickItem* menu = nullptr;
+  REQUIRE(waitFor([&] { return (menu = find(f.page, "speedMenu")) != nullptr; }, 2000));
+  CHECK(find(f.page, "tuneMenu") == nullptr);
+  for (const char* name : {"speed0.5", "speed0.75", "speed1", "speed1.25", "speed1.5", "speed1.75", "speed2"})
+    CHECK(find(menu, name) != nullptr);
+  CHECK(find(menu, "speed1")->property("selected").toBool());
+  QTest::qWait(50);
+  CHECK(centreX(menu) == doctest::Approx(centreX(speed)).epsilon(0.01));
+  CHECK(menu->mapToScene(QPointF(0, menu->height())).y() <= speed->mapToScene(QPointF(0, 0)).y());
+  if (const QString dir = qEnvironmentVariable("JFD_UI_SCREENSHOTS"); !dir.isEmpty()) {
+    QTest::qWait(300);
+    f.window.grabWindow().save(dir + QStringLiteral("/player-speed-menu.png"));
+  }
+  // A choice applies and closes the menu; the button shows the speed.
+  click(find(menu, "speed1.5"));
+  REQUIRE(waitFor([&] { return std::abs(f.player->baseRate() - 1.5) < 0.001; }, 2000));
+  CHECK(f.page->property("openMenu").toString().isEmpty());
+  REQUIRE(waitFor([&] { return speed->property("text").toString() == QStringLiteral("1.5×"); }, 2000));
+
+  // The gear: the settings alone, over the gear. The speed button then
+  // switches to its own menu instead of closing the settings.
+  click(tuneButton);
+  CHECK(f.page->property("openMenu").toString() == QStringLiteral("tune"));
+  QQuickItem* tune = nullptr;
+  REQUIRE(waitFor([&] { return (tune = find(f.page, "tuneMenu")) != nullptr; }, 2000));
+  QTest::qWait(50);
+  // Centred over the gear unless the window's edge is nearer.
+  const double right = f.page->width() - tune->width() - 12;
+  CHECK(tune->mapToScene(QPointF(0, 0)).x() ==
+        doctest::Approx(std::min(right, centreX(tuneButton) - tune->width() / 2)).epsilon(0.01));
+  click(speed);
+  CHECK(f.page->property("openMenu").toString() == QStringLiteral("speed"));
+  click(speed);
+  CHECK(f.page->property("openMenu").toString().isEmpty());
+  f.player->setRate(1);
+}
+
+TEST_CASE("The wheel on the speed button steps the speed, on the volume the volume; nothing seeks") {
+  Fixture f;
+  f.open();
+  REQUIRE(waitFor([&] { return f.player->active() && !f.player->loading() && f.player->position() > 0.2; }, 5000));
+  f.player->togglePause();
+  REQUIRE(waitFor([&] { return f.player->paused(); }, 2000));
+  const double position = f.player->position();
+  const auto wheel = [&](QQuickItem* item, QPoint angle, QPoint pixels = {}) {
+    const QPointF at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+    QTest::mouseMove(&f.window, at.toPoint());
+    QWheelEvent event(at, f.window.mapToGlobal(at), pixels, angle, Qt::NoButton, Qt::NoModifier,
+                      pixels.isNull() ? Qt::NoScrollPhase : Qt::ScrollUpdate, false);
+    QCoreApplication::sendEvent(&f.window, &event);
+  };
+  QQuickItem* speed = find(f.page, "speedButton");
+  QQuickItem* volume = find(f.page, "volume");
+  QQuickItem* mute = find(f.page, "mute");
+  REQUIRE(speed != nullptr);
+  REQUIRE(volume != nullptr);
+  REQUIRE(mute != nullptr);
+  REQUIRE(waitFor([&] { return speed->isVisible() && speed->opacity() > 0.99; }, 2000));
+
+  // Up: faster, one step of the menu's list per notch; down: slower; held
+  // at the ends.
+  wheel(speed, QPoint(0, 120));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(1.25); }, 2000));
+  wheel(speed, QPoint(0, 240));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(1.75); }, 2000));
+  wheel(speed, QPoint(0, 360));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(2); }, 2000));
+  wheel(speed, QPoint(0, -120));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(1.75); }, 2000));
+  for (int i = 0; i < 8; ++i)
+    wheel(speed, QPoint(0, -120));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(0.5); }, 2000));
+  // A high-resolution wheel: half notches add up to a step.
+  wheel(speed, QPoint(0, 60));
+  QTest::qWait(100);
+  CHECK(f.player->baseRate() == doctest::Approx(0.5));
+  wheel(speed, QPoint(0, 60));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(0.75); }, 2000));
+  f.player->setRate(1);
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(1); }, 2000));
+
+  // The volume, on its slider or the mute button: 5 per notch.
+  REQUIRE(f.player->volume() == 100);
+  wheel(volume, QPoint(0, -120));
+  CHECK(f.player->volume() == 95);
+  wheel(mute, QPoint(0, -240));
+  CHECK(f.player->volume() == 85);
+  wheel(volume, QPoint(0, 120));
+  CHECK(f.player->volume() == 90);
+  // A touchpad: 40 px a step.
+  wheel(volume, QPoint(0, -20), QPoint(0, -20));
+  CHECK(f.player->volume() == 90);
+  wheel(volume, QPoint(0, -20), QPoint(0, -20));
+  CHECK(f.player->volume() == 85);
+
+  QTest::qWait(200);
+  CHECK(std::abs(f.player->position() - position) < 0.5);
+  CHECK(f.player->paused());
 }

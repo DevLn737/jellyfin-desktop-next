@@ -23,8 +23,8 @@ qt_add_qml_module(jfd_ui_player
     PlayerIcons.qml
     PipWindow.qml
     PlayerPage.qml
-    SegmentsMenu.qml
     SpeedButton.qml
+    SpeedMenu.qml
     StatsOverlay.qml
     TracksMenu.qml
     TuneMenu.qml
@@ -32,23 +32,21 @@ qt_add_qml_module(jfd_ui_player
     icons/audio.svg
     icons/chapters.svg
     icons/episodes.svg
-    icons/forward.svg
     icons/fullscreen.svg
     icons/fullscreenExit.svg
     icons/next.svg
     icons/pause.svg
     icons/pip.svg
     icons/previous.svg
-    icons/replay.svg
-    icons/segments.svg
     icons/speed.svg
-    icons/speedGauge.svg
     icons/subtitles.svg
     icons/tune.svg
     icons/volume.svg
     icons/volumeOff.svg
-    icons-dark/forward.svg
+    icons-dark/chapters.svg
+    icons-dark/episodes.svg
     icons-dark/pause.svg
+    icons-dark/speed.svg
   DEPENDENCIES Jfd.Ui.Theme Jfd.Ui.Controls Jfd.Ui.Shell Jfd.Ui.Group Jfd.Ui.Settings)
 target_link_libraries(jfd_ui_player
   PUBLIC Qt6::Core Qt6::Quick Qt6::Qml jfd::session_runtime jfd::playback jfd::media_backend jfd::platform

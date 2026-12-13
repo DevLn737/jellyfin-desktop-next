@@ -29,6 +29,42 @@ Rectangle {
             : method
     }
 
+    // The server's transcode reason ("VideoCodecNotSupported") in a few
+    // words; one it does not know, spaced out.
+    function reasonName(reason) {
+        const names = {
+            ContainerNotSupported: qsTr("Container"),
+            VideoCodecNotSupported: qsTr("Video codec"),
+            AudioCodecNotSupported: qsTr("Audio codec"),
+            SubtitleCodecNotSupported: qsTr("Subtitle format"),
+            AudioIsExternal: qsTr("External audio"),
+            SecondaryAudioNotSupported: qsTr("Second audio track"),
+            VideoProfileNotSupported: qsTr("Video profile"),
+            VideoLevelNotSupported: qsTr("Video level"),
+            VideoResolutionNotSupported: qsTr("Resolution"),
+            VideoBitDepthNotSupported: qsTr("Video bit depth"),
+            VideoFramerateNotSupported: qsTr("Frame rate"),
+            VideoRangeTypeNotSupported: qsTr("HDR type"),
+            VideoCodecTagNotSupported: qsTr("Video codec tag"),
+            RefFramesNotSupported: qsTr("Reference frames"),
+            AnamorphicVideoNotSupported: qsTr("Anamorphic video"),
+            InterlacedVideoNotSupported: qsTr("Interlaced video"),
+            AudioChannelsNotSupported: qsTr("Audio channels"),
+            AudioProfileNotSupported: qsTr("Audio profile"),
+            AudioSampleRateNotSupported: qsTr("Sample rate"),
+            AudioBitDepthNotSupported: qsTr("Audio bit depth"),
+            ContainerBitrateExceedsLimit: qsTr("Bitrate limit"),
+            VideoBitrateNotSupported: qsTr("Video bitrate"),
+            AudioBitrateNotSupported: qsTr("Audio bitrate"),
+            UnknownVideoStreamInfo: qsTr("Unknown video"),
+            UnknownAudioStreamInfo: qsTr("Unknown audio"),
+            DirectPlayError: qsTr("Direct play failed"),
+            StreamCountExceedsLimit: qsTr("Too many streams"),
+        }
+        const key = reason.trim()
+        return names[key] !== undefined ? names[key] : key.replace(/([a-z])([A-Z])/g, "$1 $2")
+    }
+
     function number(value, digits) {
         return Number(value).toLocaleString(Qt.locale(), "f", digits)
     }
@@ -43,8 +79,7 @@ Rectangle {
         const out = []
         const add = (name, value) => { if (value !== undefined && value !== "") out.push([name, value]) }
         if (s.method !== undefined) add(qsTr("Playback"), methodName(s.method))
-        // The server's own words, as its dashboard shows them.
-        if (s.transcodeReasons) add(qsTr("Why"), s.transcodeReasons.split(",").join(", "))
+        if (s.transcodeReasons) add(qsTr("Why"), s.transcodeReasons.split(",").map(reasonName).join(", "))
         add(qsTr("Container"), s.container)
         if (s.videoCodec !== undefined || s.width !== undefined) {
             let video = s.videoCodec !== undefined ? s.videoCodec : ""

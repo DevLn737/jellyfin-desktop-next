@@ -14,7 +14,10 @@ The program is GPL-2.0-or-later (see LICENSE). It includes:
   [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons),
   Apache-2.0;
   the marks are trademarks of their owners, used only to name the site a
-  link opens.
+  link opens. A few player icons are outlines from
+  [Keyline Icons](https://github.com/keyline-icons/keyline-icons),
+  [MIT licence](src/ui/player/LICENSE-Keyline-Icons.txt), copyright 2026
+  Keyline Icons, with only the stroke colour set.
   The `licenses_check` test fails when an icon file has no row here or a row
   names a file that is gone.
 - **Nunito** typeface (`src/ui/theme/fonts`: Regular, Medium, SemiBold, Bold,
@@ -146,21 +149,19 @@ only reformatted.
 | `src/ui/music/icons/repeatOne.svg` | Material Icons `repeat_one` | Apache-2.0 |
 | `src/ui/music/icons/shuffle.svg` | Material Icons `shuffle` | Apache-2.0 |
 | `src/ui/player/icons/audio.svg` | Material Icons `music_note` | Apache-2.0 |
-| `src/ui/player/icons/chapters.svg` | Material Icons `burst_mode` | Apache-2.0 |
-| `src/ui/player/icons/episodes.svg` | Material Icons `playlist_play` | Apache-2.0 |
-| `src/ui/player/icons/forward.svg` | Material Icons `replay`, mirrored | Apache-2.0 |
+| `src/ui/player/icons/chapters.svg` | Keyline Icons `bookmarks` (stroke) | MIT |
+| `src/ui/player/icons-dark/chapters.svg` | Keyline Icons `bookmarks` (stroke, dark) | MIT |
+| `src/ui/player/icons/episodes.svg` | Keyline Icons `list-video` (stroke) | MIT |
+| `src/ui/player/icons-dark/episodes.svg` | Keyline Icons `list-video` (stroke, dark) | MIT |
 | `src/ui/player/icons/fullscreen.svg` | Material Icons `fullscreen` | Apache-2.0 |
 | `src/ui/player/icons/fullscreenExit.svg` | Material Icons `fullscreen_exit` | Apache-2.0 |
 | `src/ui/player/icons/next.svg` | Material Icons `skip_next` | Apache-2.0 |
 | `src/ui/player/icons/pause.svg` | Material Icons `pause` | Apache-2.0 |
-| `src/ui/player/icons-dark/forward.svg` | Material Icons `replay`, mirrored (dark fill) | Apache-2.0 |
 | `src/ui/player/icons-dark/pause.svg` | Material Icons `pause` (dark fill) | Apache-2.0 |
 | `src/ui/player/icons/pip.svg` | Material Icons `picture_in_picture` | Apache-2.0 |
 | `src/ui/player/icons/previous.svg` | Material Icons `skip_previous` | Apache-2.0 |
-| `src/ui/player/icons/replay.svg` | Material Icons `replay` | Apache-2.0 |
-| `src/ui/player/icons/segments.svg` | Part of this program: a plain geometric shape, no Material Icons match found | GPL-2.0-or-later |
-| `src/ui/player/icons/speed.svg` | Material Icons `speed` | Apache-2.0 |
-| `src/ui/player/icons/speedGauge.svg` | Part of this program: a plain arc (the speedometer's rim, the speed is written inside) | GPL-2.0-or-later |
+| `src/ui/player/icons/speed.svg` | Part of this program: a speed dial drawn for it in the Keyline Icons style (24 px grid, 2 px round stroke) | GPL-2.0-or-later |
+| `src/ui/player/icons-dark/speed.svg` | Part of this program: the same speed dial (dark) | GPL-2.0-or-later |
 | `src/ui/player/icons/subtitles.svg` | Material Icons `subtitles` | Apache-2.0 |
 | `src/ui/player/icons/tune.svg` | Material Icons `tune` | Apache-2.0 |
 | `src/ui/player/icons/volume.svg` | Material Icons `volume_up` | Apache-2.0 |
