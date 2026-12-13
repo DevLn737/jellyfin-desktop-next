@@ -10,7 +10,8 @@ import Jfd.Ui.Library
 // cover, title with artist and album, previous / play / next, the elapsed
 // time, a seek line and the length, the volume on a wide window and Now
 // Playing. Clicking the title or cover opens Now Playing too. The shell
-// hides it in the video player and on the sign-in page.
+// hides it in the video player and on the sign-in page. It also holds the
+// music keys (MusicKeys).
 Item {
     id: bar
 
@@ -23,6 +24,9 @@ Item {
         const s = total % 60
         return m + ":" + (s < 10 ? "0" + s : s)
     }
+
+    // The music keys work on every screen, the mini-player shown or not.
+    MusicKeys {}
 
     anchors.left: parent ? parent.left : undefined
     anchors.right: parent ? parent.right : undefined

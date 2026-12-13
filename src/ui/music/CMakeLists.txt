@@ -26,6 +26,7 @@ qt_add_qml_module(jfd_ui_music
     MiniPlayer.qml
     MusicCard.qml
     MusicIcons.qml
+    MusicKeys.qml
     MusicPage.qml
     NowPlayingPage.qml
     PlayGuard.qml
