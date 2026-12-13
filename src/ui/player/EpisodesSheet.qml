@@ -33,7 +33,8 @@ Rectangle {
     property int chosenSeason: -1
     readonly property int season: chosenSeason >= 0 ? chosenSeason : currentSeason()
     readonly property var shown: hasTabs ? episodes.filter(e => (e.season || 0) === season) : episodes
-    readonly property int watched: episodes.filter(e => e.played === true).length
+    // Of the season shown.
+    readonly property int watched: shown.filter(e => e.played === true).length
     // The card the strip opens at: the one after the episode that plays.
     readonly property int nextRow: {
         const current = currentRow()
@@ -44,9 +45,6 @@ Rectangle {
         for (let i = 0; i < episodes.length; ++i)
             if (episodes[i].current) return episodes[i].season || 0
         return seasons.length > 0 ? seasons[0] : 0
-    }
-    function count(season) {
-        return episodes.filter(e => (e.season || 0) === season).length
     }
     function seasonName(season) {
         return season > 0 ? qsTr("Season %1").arg(season) : qsTr("Specials")
@@ -187,12 +185,6 @@ Rectangle {
                                     font.pixelSize: Theme.fontSizeBody
                                     font.weight: tab.selected ? Theme.fontWeightBold : Font.Medium
                                 }
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: sheet.count(tab.modelData)
-                                    color: Overlay.textSecondary
-                                    font.pixelSize: Theme.fontSizeSmall
-                                }
                             }
                         }
                         background: Rectangle {
@@ -227,7 +219,7 @@ Rectangle {
                 objectName: "episodesWatched"
                 anchors.verticalCenter: parent.verticalCenter
                 visible: sheet.episodes.length > 0 && !Theme.tvMode
-                text: qsTr("%1 of %2 watched").arg(sheet.watched).arg(sheet.episodes.length)
+                text: qsTr("%1 of %2 watched").arg(sheet.watched).arg(sheet.shown.length)
                 color: Overlay.textSecondary
                 font.pixelSize: Theme.fontSizeSmall
             }

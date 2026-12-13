@@ -301,6 +301,8 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   QQuickItem* bar = find(f.page, "timeline");
   CHECK(cards[0]->mapToScene(QPointF(0, cards[0]->height())).y() < bar->mapToScene(QPointF(0, 0)).y());
   shoot("player-1280-chapters");
+  // A picture that does not load leaves the chapter's number, not a blank.
+  CHECK(waitFor([&] { return find(cards[1], "chapterNumber")->isVisible(); }, 2000));
   // A card jumps to its chapter and closes the strip, without pausing.
   const QPoint onMiddle = cards[1]->mapToScene(QPointF(cards[1]->width() / 2, 20)).toPoint();
   QTest::mouseMove(&f.window, onMiddle);
@@ -479,7 +481,8 @@ TEST_CASE("The episodes panel shows each episode's still, the watched check and 
   CHECK(tabs->isVisible());
   QQuickItem* watched = find(f.page, "episodesWatched");
   REQUIRE(watched != nullptr);
-  CHECK(watched->property("text").toString() == QStringLiteral("1 of 4 watched"));
+  // Counted in the season shown.
+  CHECK(watched->property("text").toString() == QStringLiteral("1 of 2 watched"));
   // The playing episode's season opens: its two episodes, one with a check.
   REQUIRE(waitFor([&] { return visible(f.page, "episodeRow") == 2; }, 2000));
   CHECK(visible(f.page, "episodeStill") == 2);
@@ -498,6 +501,7 @@ TEST_CASE("The episodes panel shows each episode's still, the watched check and 
   REQUIRE(waitFor([&] { return visible(f.page, "episodeProgress") == 1; }, 2000));
   CHECK(visible(f.page, "episodeRow") == 2);
   CHECK(visible(f.page, "episodeWatched") == 0);
+  CHECK(watched->property("text").toString() == QStringLiteral("0 of 2 watched"));
 }
 
 TEST_CASE("The bar: the episodes beside the next episode, the subtitles named, everything fits a narrow window") {
@@ -1407,7 +1411,7 @@ TEST_CASE("Right-click on the video shows the statistics; I hides them; a transc
     return !values.isEmpty();
   }, 2000));
   CHECK(values.contains(QStringLiteral("Transcoding on the server")));
-  CHECK(values.contains(QStringLiteral("VideoCodecNotSupported, SubtitleCodecNotSupported")));
+  CHECK(values.contains(QStringLiteral("Video codec, Subtitle format")));
   if (const QString dir = qEnvironmentVariable("JFD_UI_SCREENSHOTS"); !dir.isEmpty()) {
     QTest::qWait(300);
     f.window.grabWindow().save(dir + QStringLiteral("/player-stats.png"));

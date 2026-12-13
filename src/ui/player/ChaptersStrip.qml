@@ -117,6 +117,7 @@ Item {
                     // The server's picture of the chapter, or the frame taken
                     // from the video; fades in when it arrives.
                     Image {
+                        id: picture
                         objectName: "chapterPicture"
                         anchors.fill: parent
                         visible: source.toString().length > 0
@@ -146,10 +147,12 @@ Item {
                             smooth: true
                         }
                     }
-                    // Nothing to show: the chapter's number.
+                    // Nothing to show (yet, or the picture failed): the
+                    // chapter's number.
                     Text {
+                        objectName: "chapterNumber"
                         anchors.centerIn: parent
-                        visible: card.picture.length === 0 && card.frame.source === undefined
+                        visible: picture.status !== Image.Ready && card.frame.source === undefined
                         text: (card.index + 1).toString()
                         color: Overlay.textSecondary
                         font.pixelSize: Theme.fontSizeTitle

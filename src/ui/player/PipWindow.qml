@@ -182,7 +182,7 @@ Window {
             wrapMode: Text.WordWrap
             color: "white"
             font.pixelSize: Theme.fontSizeSmall
-            text: qsTr("Your desktop does not let applications keep a window on top. Use the window menu's Always on top.")
+            text: qsTr("To keep it on top, use the window menu's Always on top.")
             Rectangle {
                 anchors.fill: parent
                 z: -1
