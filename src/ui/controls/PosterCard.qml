@@ -10,8 +10,9 @@ import Jfd.Ui.Theme
 // `downloadState` and `downloadProgress` a DownloadBadge in the top left.
 //
 // With `quickActions` on, pointing at the card or focusing it shows a
-// round Play in the middle (when `canPlay`) and Watched and Favorite
-// buttons in the bottom right; `favorite` is the state that last one shows.
+// round Play in the middle (when `canPlay`) and Watched (when
+// `canMarkPlayed`) and Favorite buttons in the bottom right; `favorite` is
+// the state that last one shows.
 // They are for the pointer only (not focusable): from the keyboard or a
 // gamepad, Enter plays or opens and the Menu key asks for the card's menu
 // (`menuRequested`, also by a right click), which has the same actions.
@@ -33,6 +34,7 @@ T.AbstractButton {
     property real downloadProgress: 0
     property bool quickActions: false
     property bool canPlay: true
+    property bool canMarkPlayed: true
     property bool favorite: false
     readonly property bool quickShown: quickActions && (hovered || visualFocus)
 
@@ -227,6 +229,7 @@ T.AbstractButton {
                         spacing: Theme.spacingTiny
                         QuickButton {
                             objectName: "quickPlayed"
+                            visible: card.canMarkPlayed
                             iconSource: Icons.check
                             on: card.played
                             toolTipText: card.played ? qsTr("Mark as not watched") : qsTr("Mark as watched")
