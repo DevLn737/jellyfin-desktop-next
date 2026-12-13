@@ -487,7 +487,11 @@ TEST_CASE("Year, several genres and collections in the library; the collection p
   QObject* show = screens.find("libraryShow");
   REQUIRE(show != nullptr);
   CHECK(show->property("visible").toBool());
-  Screens::click(show);
+  CHECK_FALSE(show->property("checked").toBool());
+  // A checkable button: a press checks it, then says so.
+  QMetaObject::invokeMethod(show, "toggle");
+  QMetaObject::invokeMethod(show, "toggled");
+  CHECK(libraryModel(screens)->property("showCollections").toBool());
   REQUIRE(
       waitFor([&] { return cardFor(screens, "libraryGrid", collectionId) != nullptr; }, Timeout));
   screens.screenshot(QStringLiteral("library-collections"));
