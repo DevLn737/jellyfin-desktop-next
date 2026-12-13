@@ -712,6 +712,10 @@ TEST_CASE("Clicks on the bars, around the buttons and in the menus never pause; 
   QQuickItem* mute = find(f.page, "mute");
   REQUIRE(mute != nullptr);
   const QPoint onMute = mute->mapToScene(QPointF(mute->width() / 2, mute->height() / 2)).toPoint();
+  // The bar may have faded during the clicks above: the first move brings
+  // it back, a second one reaches the now visible button.
+  QTest::mouseMove(&f.window, onMute + QPoint(0, 2));
+  REQUIRE(waitFor([&] { return f.page->property("osdShown").toBool() && mute->isVisible(); }, 2000));
   QTest::mouseMove(&f.window, onMute);
   REQUIRE(waitFor([&] { return mute->property("hovered").toBool(); }, 2000));
   CHECK_FALSE(waitFor([&] { return !f.page->property("osdVisible").toBool(); }, 3600));
