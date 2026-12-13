@@ -161,9 +161,28 @@ Rectangle {
     readonly property int safeBottom: parent ? Math.round(parent.height * Theme.safeMargin) : 0
     height: content.implicitHeight + 2 * Theme.spacingLarge + safeBottom
     z: 1000
-    color: Theme.popupFill
-    border.color: Theme.border
-    border.width: 1
+    // Opaque: the form under it must not show between the keys.
+    color: Theme.surface
+
+    // A hairline and a soft shadow along the top edge, so the keyboard
+    // stands off the page.
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.top
+        height: Theme.shadowRadius
+        gradient: Gradient {
+            GradientStop { position: 0; color: "transparent" }
+            GradientStop { position: 1; color: Qt.alpha(Theme.shadowColor, 0.25) }
+        }
+    }
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        height: 1
+        color: Qt.alpha(Theme.text, 0.12)
+    }
 
     // Clicks on the keyboard stay on it: the field keeps the focus.
     MouseArea {
@@ -235,9 +254,15 @@ Rectangle {
                         width: (modelData.span || 1) * keyboard.unit + ((modelData.span || 1) - 1) * keyboard.gap
                         height: keyboard.keyHeight
                         radius: Theme.radius
+                        // Letters raised off the panel, the bottom row's keys
+                        // quieter; the highlighted key in the accent colour.
+                        readonly property color fill: modelData.action === "shift" && keyboard.shift
+                            ? Qt.alpha(Theme.accent, 0.35)
+                            : special ? Theme.surfaceRaised : Theme.surfaceHover
                         color: current ? Theme.accent
-                             : modelData.action === "shift" && keyboard.shift ? Theme.surfaceHover
-                             : special ? Theme.surface : Theme.surfaceRaised
+                             : keyMouse.containsMouse ? Qt.tint(fill, Qt.alpha(Theme.text, 0.08)) : fill
+                        border.width: current ? 0 : 1
+                        border.color: Qt.alpha(Theme.text, special ? 0.08 : 0.14)
                         Accessible.role: Accessible.Button
                         Accessible.name: special ? modelData.name : modelData.text
 
@@ -251,7 +276,9 @@ Rectangle {
                         }
                         FocusFrame { shown: keyCap.current }
                         MouseArea {
+                            id: keyMouse
                             anchors.fill: parent
+                            hoverEnabled: true
                             onClicked: {
                                 keyboard.row = keyRow.index
                                 keyboard.column = keyCap.index
