@@ -21,6 +21,7 @@
 #include <QFont>
 #include <QGuiApplication>
 #include <QKeyEvent>
+#include <QWheelEvent>
 #include <QQmlComponent>
 #include <QStyleHints>
 #include <QTest>
@@ -664,10 +665,22 @@ TEST_CASE("Clicks on the bar leave the keys to the page; a double-click or a cli
   CHECK(f.page->property("osdVisible").toBool());
   CHECK_FALSE(waitFor([&] { return f.player->paused(); }, doubleClick + 300));
 
-  // With the bar shown, a single click pauses once the double-click time
-  // has passed.
+  // With the bar shown, a single click pauses at once, as Space does: it
+  // does not wait out the double-click time.
   QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, middle);
-  CHECK(waitFor([&] { return f.player->paused(); }, doubleClick + 2000));
+  CHECK(f.player->paused());
+  QTest::qWait(doubleClick + 50);
+  QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, middle);
+  CHECK_FALSE(f.player->paused());
+
+  // Paused, a double-click toggles fullscreen and stays paused.
+  QTest::qWait(doubleClick + 50);
+  QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, middle);
+  REQUIRE(f.player->paused());
+  QTest::qWait(doubleClick + 50);
+  QTest::mouseDClick(&f.window, Qt::LeftButton, Qt::NoModifier, middle);
+  CHECK(f.player->paused());
+  CHECK_FALSE(waitFor([&] { return !f.player->paused(); }, doubleClick + 300));
 }
 
 TEST_CASE("Clicks on the bars, around the buttons and in the menus never pause; the setting can stop video clicks") {
@@ -694,9 +707,18 @@ TEST_CASE("Clicks on the bars, around the buttons and in the menus never pause; 
     CHECK_FALSE(waitFor([&] { return f.player->paused(); }, doubleClick + 300));
   }
 
-  // While the pointer rests on a bar, the display stays.
-  QTest::mouseMove(&f.window, barMiddle);
+  // While the pointer rests on a control, the display stays; on a bar's
+  // empty space it fades as over the video, and a move brings it back.
+  QQuickItem* mute = find(f.page, "mute");
+  REQUIRE(mute != nullptr);
+  const QPoint onMute = mute->mapToScene(QPointF(mute->width() / 2, mute->height() / 2)).toPoint();
+  QTest::mouseMove(&f.window, onMute);
+  REQUIRE(waitFor([&] { return mute->property("hovered").toBool(); }, 2000));
   CHECK_FALSE(waitFor([&] { return !f.page->property("osdVisible").toBool(); }, 3600));
+  QTest::mouseMove(&f.window, barMiddle);
+  CHECK(waitFor([&] { return !f.page->property("osdShown").toBool(); }, 4000));
+  QTest::mouseMove(&f.window, barMiddle + QPoint(0, 4));
+  CHECK(waitFor([&] { return f.page->property("osdShown").toBool(); }, 1000));
 
   // A click in an open menu's padding keeps the menu and the video going.
   QMetaObject::invokeMethod(f.page, "toggleMenu", Q_ARG(QVariant, QStringLiteral("tune")));
@@ -1556,4 +1578,67 @@ TEST_CASE("The speed button opens its own menu over itself; each menu stands ove
   click(speed);
   CHECK(f.page->property("openMenu").toString().isEmpty());
   f.player->setRate(1);
+}
+
+TEST_CASE("The wheel on the speed button steps the speed, on the volume the volume; nothing seeks") {
+  Fixture f;
+  f.open();
+  REQUIRE(waitFor([&] { return f.player->active() && !f.player->loading() && f.player->position() > 0.2; }, 5000));
+  f.player->togglePause();
+  REQUIRE(waitFor([&] { return f.player->paused(); }, 2000));
+  const double position = f.player->position();
+  const auto wheel = [&](QQuickItem* item, QPoint angle, QPoint pixels = {}) {
+    const QPointF at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
+    QTest::mouseMove(&f.window, at.toPoint());
+    QWheelEvent event(at, f.window.mapToGlobal(at), pixels, angle, Qt::NoButton, Qt::NoModifier,
+                      pixels.isNull() ? Qt::NoScrollPhase : Qt::ScrollUpdate, false);
+    QCoreApplication::sendEvent(&f.window, &event);
+  };
+  QQuickItem* speed = find(f.page, "speedButton");
+  QQuickItem* volume = find(f.page, "volume");
+  QQuickItem* mute = find(f.page, "mute");
+  REQUIRE(speed != nullptr);
+  REQUIRE(volume != nullptr);
+  REQUIRE(mute != nullptr);
+  REQUIRE(waitFor([&] { return speed->isVisible() && speed->opacity() > 0.99; }, 2000));
+
+  // Up: faster, one step of the menu's list per notch; down: slower; held
+  // at the ends.
+  wheel(speed, QPoint(0, 120));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(1.25); }, 2000));
+  wheel(speed, QPoint(0, 240));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(1.75); }, 2000));
+  wheel(speed, QPoint(0, 360));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(2); }, 2000));
+  wheel(speed, QPoint(0, -120));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(1.75); }, 2000));
+  for (int i = 0; i < 8; ++i)
+    wheel(speed, QPoint(0, -120));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(0.5); }, 2000));
+  // A high-resolution wheel: half notches add up to a step.
+  wheel(speed, QPoint(0, 60));
+  QTest::qWait(100);
+  CHECK(f.player->baseRate() == doctest::Approx(0.5));
+  wheel(speed, QPoint(0, 60));
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(0.75); }, 2000));
+  f.player->setRate(1);
+  REQUIRE(waitFor([&] { return f.player->baseRate() == doctest::Approx(1); }, 2000));
+
+  // The volume, on its slider or the mute button: 5 per notch.
+  REQUIRE(f.player->volume() == 100);
+  wheel(volume, QPoint(0, -120));
+  CHECK(f.player->volume() == 95);
+  wheel(mute, QPoint(0, -240));
+  CHECK(f.player->volume() == 85);
+  wheel(volume, QPoint(0, 120));
+  CHECK(f.player->volume() == 90);
+  // A touchpad: 40 px a step.
+  wheel(volume, QPoint(0, -20), QPoint(0, -20));
+  CHECK(f.player->volume() == 90);
+  wheel(volume, QPoint(0, -20), QPoint(0, -20));
+  CHECK(f.player->volume() == 85);
+
+  QTest::qWait(200);
+  CHECK(std::abs(f.player->position() - position) < 0.5);
+  CHECK(f.player->paused());
 }

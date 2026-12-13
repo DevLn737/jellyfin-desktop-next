@@ -249,6 +249,9 @@ namespace jfd::ui {
     // not drawn its first frame yet.
     Q_INVOKABLE void play(const QString& itemId, qint64 startTicks = 0, const QString& mediaSourceId = QString());
     Q_INVOKABLE void togglePause();
+    // Plays or pauses, whatever the state is by the time it applies (a
+    // double-click takes back its first click's pause with it).
+    Q_INVOKABLE void setPaused(bool paused);
     Q_INVOKABLE void seek(double seconds);
     Q_INVOKABLE void seekBy(double seconds);
     // In a group this asks the group for the speed.

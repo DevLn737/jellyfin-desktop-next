@@ -55,10 +55,17 @@ RoutePage {
     // The statistics overlay (right-click on the video, or I).
     property bool statsShown: false
     readonly property bool osdShown: osdVisible || openMenu.length > 0 || player.paused || !player.active
-    // The pointer is over a bar: the display stays while someone looks
-    // for a button.
-    readonly property bool barHovered: (topBar.visible && topBarHover.hovered)
-                                       || (bottomBar.visible && bottomBarHover.hovered)
+    // The pointer is on a control (a button, a slider): the display stays
+    // while someone uses it. On a bar's empty space it fades as over the
+    // video.
+    function controlHovered(item) {
+        for (let i = 0; i < item.children.length; ++i) {
+            const child = item.children[i]
+            if (!child.visible || child === videoHost) continue
+            if (child.hovered === true || controlHovered(child)) return true
+        }
+        return false
+    }
     // Whether a single click on the video pauses it (playback/clickToPause):
     // in a room only when the setting says "always".
     readonly property bool clickPauses: player.clickToPause === "always"
@@ -81,6 +88,32 @@ RoutePage {
         acceptedButtons: Qt.LeftButton
         onClicked: page.poke()
         onDoubleClicked: page.poke()
+    }
+
+    // The mouse wheel on a value (the speed, the volume): one step per
+    // notch, up for more. A touchpad's exact scroll adds up to a step every
+    // 40 px; natural scrolling counts the way the fingers move.
+    component StepWheel: WheelHandler {
+        id: stepWheel
+        // Wheel units: 120 per notch.
+        property real pending: 0
+        signal stepped(int steps)
+        target: null
+        orientation: Qt.Vertical
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: (event) => {
+            event.accepted = true
+            let delta = event.pixelDelta.y !== 0 ? event.pixelDelta.y * 3 : event.angleDelta.y
+            if (event.inverted) delta = -delta
+            if (delta === 0) return
+            if (pending !== 0 && (pending > 0) !== (delta > 0)) pending = 0
+            pending += delta
+            const steps = pending > 0 ? Math.floor(pending / 120) : Math.ceil(pending / 120)
+            if (steps === 0) return
+            pending -= steps * 120
+            stepWheel.stepped(steps)
+            page.poke()
+        }
     }
 
     component OsdButton: IconButton {
@@ -317,6 +350,8 @@ RoutePage {
     // Alone always; in a room only when the server can change its speed
     // (then it asks the room, so everyone follows).
     readonly property bool speedAvailable: !player.inGroup || GroupSession.rateSupported
+    // The speeds the speed menu lists and the wheel steps through.
+    readonly property var speeds: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
     // In a group the chosen episode goes to the group's queue.
     readonly property bool hasEpisodes: player.episodes.length > 1
     // The episode that plays, from the series' list (null for a film).
@@ -470,6 +505,25 @@ RoutePage {
         notify(qsTr("Volume %1%").arg(player.volume))
     }
 
+    // The wheel on the speed button: the next speed of the menu's list up
+    // or down, as the menu would set it (in a room, for everyone).
+    function stepSpeed(steps) {
+        const rate = player.baseRate
+        let index = -1
+        if (steps > 0) {
+            for (let i = 0; i < speeds.length && index < 0; ++i)
+                if (speeds[i] > rate + 0.001) index = i
+            if (index >= 0) index = Math.min(speeds.length - 1, index + steps - 1)
+        } else {
+            for (let i = speeds.length - 1; i >= 0 && index < 0; --i)
+                if (speeds[i] < rate - 0.001) index = i
+            if (index >= 0) index = Math.max(0, index + steps + 1)
+        }
+        if (index < 0) return
+        player.setRate(speeds[index])
+        notify(qsTr("Speed %1").arg(speeds[index] + "×"))
+    }
+
     function toggleMute() {
         player.muted = !player.muted
         notify(player.muted ? qsTr("Sound off") : qsTr("Volume %1%").arg(player.volume))
@@ -552,7 +606,7 @@ RoutePage {
         interval: 3000
         running: true
         onTriggered: {
-            if (page.barHovered) restart()
+            if (page.controlHovered(page)) restart()
             else page.osdVisible = false
         }
     }
@@ -579,8 +633,20 @@ RoutePage {
             // was probably meant for a button that had faded out.
             // In a room (by default) the click only shows the display: a
             // friend reaching for the volume must not pause everyone.
-            if (page.openMenu.length > 0) page.openMenu = ""
-            else if (page.osdShown && page.clickPauses) clickTimer.restart()
+            // Alone the click pauses at once; in a room it waits out a
+            // double-click, so a fullscreen double-click never pauses and
+            // resumes everyone.
+            if (page.openMenu.length > 0) {
+                page.openMenu = ""
+            } else if (page.osdShown && page.clickPauses) {
+                if (page.player.inGroup) {
+                    clickTimer.restart()
+                } else {
+                    clickToggled.wasPaused = page.player.paused
+                    page.player.togglePause()
+                    clickToggled.restart()
+                }
+            }
             else if (page.osdShown && !page.roomClickHinted && page.player.inGroup
                      && page.player.clickToPause !== "never") {
                 page.roomClickHinted = true
@@ -588,18 +654,30 @@ RoutePage {
             }
             page.poke()
         }
-        // The first click of a double-click must not pause: the single
-        // click waits until a double-click can no longer come.
+        // A double-click toggles fullscreen and leaves the playback as it
+        // was: the pause of its first click is taken back.
         onDoubleClicked: (mouse) => {
             if (mouse.button !== Qt.LeftButton) return
             clickTimer.stop()
+            if (clickToggled.running) {
+                clickToggled.stop()
+                page.player.setPaused(clickToggled.wasPaused)
+            }
             page.toggleFullscreen()
         }
+        // In a room: the click's pause, once no double-click came.
         Timer {
             id: clickTimer
             objectName: "clickTimer"
             interval: Qt.styleHints.mouseDoubleClickInterval
             onTriggered: page.player.togglePause()
+        }
+        // Alone: a click just paused or resumed; a double-click takes it
+        // back.
+        Timer {
+            id: clickToggled
+            property bool wasPaused: false
+            interval: Qt.styleHints.mouseDoubleClickInterval
         }
         Item {
             id: contextAnchor
@@ -734,9 +812,6 @@ RoutePage {
             GradientStop { position: 1; color: "transparent" }
         }
 
-        HoverHandler {
-            id: topBarHover
-        }
         ClickShield {
             anchors.fill: parent
             anchors.bottomMargin: -Theme.spacing
@@ -1050,6 +1125,7 @@ RoutePage {
     Component {
         id: speedMenu
         SpeedMenu {
+            speeds: page.speeds
             rate: page.player.baseRate
             onChosen: (rate) => {
                 page.player.setRate(rate)
@@ -1094,9 +1170,6 @@ RoutePage {
             GradientStop { position: 1; color: "#d0000000" }
         }
 
-        HoverHandler {
-            id: bottomBarHover
-        }
         // The whole bar and a margin above it, the seek bar's thumbnail
         // included.
         ClickShield {
@@ -1375,6 +1448,9 @@ RoutePage {
                                                                                   : PlayerIcons.volume
                         toolTipText: page.player.muted ? qsTr("Unmute") : qsTr("Mute")
                         onClicked: page.toggleMute()
+                        StepWheel {
+                            onStepped: (steps) => page.changeVolume(5 * steps)
+                        }
                     }
                     ValueSlider {
                         id: volumeSlider
@@ -1411,6 +1487,9 @@ RoutePage {
                             page.player.muted = false
                             page.player.volume = Math.round(value)
                             page.poke()
+                        }
+                        StepWheel {
+                            onStepped: (steps) => page.changeVolume(5 * steps)
                         }
                     }
                     // Where it is and how long it is: "27:01 / 2:58:41".
@@ -1475,6 +1554,9 @@ RoutePage {
                         toolTipText: qsTr("Speed")
                         toolTipSuppressed: page.openMenu === "speed"
                         onClicked: page.toggleMenu("speed")
+                        StepWheel {
+                            onStepped: (steps) => page.stepSpeed(steps)
+                        }
                     }
                     // The chapters: a strip of pictures over the bar.
                     OsdButton {

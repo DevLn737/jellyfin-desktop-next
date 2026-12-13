@@ -301,6 +301,14 @@ namespace jfd::ui {
       m_runtime.post(core::intent::Pause{});
   }
 
+  void PlayerModel::setPaused(bool paused) {
+    if (!m_current) return;
+    if (paused)
+      m_runtime.post(core::intent::Pause{});
+    else
+      m_runtime.post(core::intent::Play{});
+  }
+
   void PlayerModel::seek(double seconds) {
     if (!m_current || live()) return;
     const double clamped = std::max(0.0, duration() > 0 ? std::min(seconds, duration()) : seconds);

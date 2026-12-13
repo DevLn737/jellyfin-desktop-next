@@ -11,7 +11,7 @@ Rectangle {
     id: menu
 
     property real rate: 1
-    readonly property var speeds: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
+    property var speeds: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
     signal chosen(real rate)
 
