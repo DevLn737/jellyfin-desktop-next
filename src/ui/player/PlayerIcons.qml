@@ -1,9 +1,11 @@
 pragma Singleton
 import QtQuick
 
-// The player's own icons (light, 24×24 viewBox; a dark twin in icons-dark/
-// for the few drawn on a light button).
+// The player's own icons (Keyline, light, 24×24 viewBox, each with a dark
+// twin in icons-dark/ for a light button). Play, pause and skip are the
+// filled glyphs.
 QtObject {
+    readonly property url play: Qt.resolvedUrl("icons/play.svg")
     readonly property url pause: Qt.resolvedUrl("icons/pause.svg")
     readonly property url next: Qt.resolvedUrl("icons/next.svg")
     readonly property url previous: Qt.resolvedUrl("icons/previous.svg")
@@ -18,4 +20,13 @@ QtObject {
     readonly property url pip: Qt.resolvedUrl("icons/pip.svg")
     readonly property url volume: Qt.resolvedUrl("icons/volume.svg")
     readonly property url volumeOff: Qt.resolvedUrl("icons/volumeOff.svg")
+    // The speed dial with the speed written in it, for the speeds the speed
+    // menu offers; an empty url for any other speed (the button then writes
+    // the speed beside the plain dial).
+    function speedFor(rate) {
+        const known = { "0.5": "0_5", "0.75": "0_75", "1": "1", "1.25": "1_25",
+                        "1.5": "1_5", "1.75": "1_75", "2": "2" }
+        const key = known[String(Math.round(rate * 100) / 100)]
+        return key === undefined ? "" : Qt.resolvedUrl("icons/speed-" + key + "x.svg")
+    }
 }

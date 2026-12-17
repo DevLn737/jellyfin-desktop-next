@@ -1403,7 +1403,7 @@ RoutePage {
                         anchors.verticalCenter: parent.verticalCenter
                         implicitWidth: Math.round(Theme.controlHeight * 1.15)
                         implicitHeight: implicitWidth
-                        iconSource: page.player.paused ? Icons.play : PlayerIcons.pause
+                        iconSource: page.player.paused ? PlayerIcons.play : PlayerIcons.pause
                         toolTipText: page.player.paused ? qsTr("Play") : qsTr("Pause")
                         onClicked: page.player.togglePause()
                         contentItem: Item {
@@ -1568,8 +1568,9 @@ RoutePage {
                         toolTipSuppressed: page.openMenu === "audio" || page.openMenu === "subtitles"
                         onClicked: page.toggleMenu(page.openMenu === "audio" ? "audio" : "subtitles")
                     }
-                    // The speed: the dial, with the speed beside it when it
-                    // is not normal; its own menu. In a room it is everyone's.
+                    // The speed: the dial with the speed in it (or beside it,
+                    // for a speed the menu does not offer); its own menu. In
+                    // a room it is everyone's.
                     SpeedButton {
                         id: speedButton
                         objectName: "speedButton"
@@ -1577,6 +1578,7 @@ RoutePage {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !page.tvMode && page.speedAvailable
                         iconSource: PlayerIcons.speed
+                        valueIconSource: PlayerIcons.speedFor(page.player.baseRate)
                         changed: Math.abs(page.player.baseRate - 1) > 0.001
                         text: changed ? page.player.baseRate + "×" : ""
                         toolTipText: qsTr("Speed")

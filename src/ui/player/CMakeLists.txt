@@ -37,16 +37,42 @@ qt_add_qml_module(jfd_ui_player
     icons/next.svg
     icons/pause.svg
     icons/pip.svg
+    icons/play.svg
     icons/previous.svg
+    icons/speed-0_5x.svg
+    icons/speed-0_75x.svg
+    icons/speed-1_25x.svg
+    icons/speed-1_5x.svg
+    icons/speed-1_75x.svg
+    icons/speed-1x.svg
+    icons/speed-2x.svg
     icons/speed.svg
     icons/subtitles.svg
     icons/tune.svg
     icons/volume.svg
     icons/volumeOff.svg
+    icons-dark/audio.svg
     icons-dark/chapters.svg
     icons-dark/episodes.svg
+    icons-dark/fullscreen.svg
+    icons-dark/fullscreenExit.svg
+    icons-dark/next.svg
     icons-dark/pause.svg
+    icons-dark/pip.svg
+    icons-dark/play.svg
+    icons-dark/previous.svg
+    icons-dark/speed-0_5x.svg
+    icons-dark/speed-0_75x.svg
+    icons-dark/speed-1_25x.svg
+    icons-dark/speed-1_5x.svg
+    icons-dark/speed-1_75x.svg
+    icons-dark/speed-1x.svg
+    icons-dark/speed-2x.svg
     icons-dark/speed.svg
+    icons-dark/subtitles.svg
+    icons-dark/tune.svg
+    icons-dark/volume.svg
+    icons-dark/volumeOff.svg
   DEPENDENCIES Jfd.Ui.Theme Jfd.Ui.Controls Jfd.Ui.Shell Jfd.Ui.Group Jfd.Ui.Settings)
 target_link_libraries(jfd_ui_player
   PUBLIC Qt6::Core Qt6::Quick Qt6::Qml jfd::session_runtime jfd::playback jfd::media_backend jfd::platform

@@ -152,7 +152,7 @@ RoutePage {
                 }
                 IconButton {
                     objectName: "nowPlay"
-                    iconSource: MusicSession.playing ? MusicIcons.pause : Icons.play
+                    iconSource: MusicSession.playing ? MusicIcons.pause : MusicIcons.play
                     toolTipText: MusicSession.playing ? qsTr("Pause") : qsTr("Play")
                     onClicked: MusicSession.active ? MusicSession.togglePause() : MusicSession.resume()
                 }

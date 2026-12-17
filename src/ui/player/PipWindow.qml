@@ -120,7 +120,7 @@ Window {
                 spacing: Theme.spacing
                 IconButton {
                     objectName: "pipPlayPause"
-                    iconSource: pip.player.paused ? Icons.play : PlayerIcons.pause
+                    iconSource: pip.player.paused ? PlayerIcons.play : PlayerIcons.pause
                     toolTipText: pip.player.paused ? qsTr("Play") : qsTr("Pause")
                     onClicked: pip.player.togglePause()
                 }
