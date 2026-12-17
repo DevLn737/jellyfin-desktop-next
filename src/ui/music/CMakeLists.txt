@@ -40,6 +40,7 @@ qt_add_qml_module(jfd_ui_music
     icons/music.svg
     icons/next.svg
     icons/pause.svg
+    icons/play.svg
     icons/previous.svg
     icons/queue.svg
     icons/repeat.svg
@@ -49,6 +50,7 @@ qt_add_qml_module(jfd_ui_music
     icons-dark/music.svg
     icons-dark/next.svg
     icons-dark/pause.svg
+    icons-dark/play.svg
     icons-dark/previous.svg
     icons-dark/queue.svg
     icons-dark/repeat.svg

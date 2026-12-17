@@ -483,7 +483,7 @@ RoutePage {
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             source: Icons.close
-                            size: Theme.tvMode ? 18 : 13
+                            size: Theme.tvMode ? 18 : 16
                             color: Theme.accent
                         }
                     }

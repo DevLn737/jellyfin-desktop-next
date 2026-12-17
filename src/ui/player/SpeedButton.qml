@@ -3,9 +3,10 @@ import QtQuick.Templates as T
 import Jfd.Ui.Theme
 import Jfd.Ui.Controls
 
-// The player bar's speed button. At normal speed it is the speed dial alone,
-// as small as the icon buttons around it; at another speed the speed itself
-// ("1.25×") stands beside the dial in the bar's own type size.
+// The player bar's speed button. For the speeds the speed menu offers it is
+// the dial with the speed drawn in it ("1.25×"), as narrow as the icon
+// buttons around it; any other speed (one a room set) stands beside the
+// plain dial in the bar's own type size.
 T.Button {
     id: control
     readonly property var colors: Theme.colorsFor(control)
@@ -13,14 +14,17 @@ T.Button {
     property string toolTipText
     property bool changed: false
     property url iconSource
+    // The dial with the speed in it; empty for a speed it has no drawing for.
+    property url valueIconSource
+    readonly property bool written: valueIconSource.toString().length === 0 && changed
     // Hides the tooltip while the speed menu shows.
     property bool toolTipSuppressed: false
 
-    implicitWidth: changed ? Math.max(Theme.controlHeight, contentItem.implicitWidth + leftPadding + rightPadding)
+    implicitWidth: written ? Math.max(Theme.controlHeight, contentItem.implicitWidth + leftPadding + rightPadding)
                            : Theme.controlHeight
     implicitHeight: Theme.controlHeight
-    leftPadding: changed ? Theme.spacingSmall + 2 : 0
-    rightPadding: changed ? Theme.spacing - 2 : 0
+    leftPadding: written ? Theme.spacingSmall + 2 : 0
+    rightPadding: written ? Theme.spacing - 2 : 0
     focusPolicy: Qt.StrongFocus
     Accessible.name: text.length > 0 ? toolTipText + " " + text : toolTipText
 
@@ -34,13 +38,16 @@ T.Button {
             anchors.centerIn: parent
             spacing: Theme.spacingTiny
             Icon {
+                objectName: "speedIcon"
                 anchors.verticalCenter: parent.verticalCenter
-                source: control.iconSource
+                source: control.written ? control.iconSource : control.valueIconSource
+                // The speed in the drawing needs the room.
+                size: control.written ? Theme.iconSize : Theme.iconSize + 6
             }
             Text {
                 objectName: "speedValue"
                 anchors.verticalCenter: parent.verticalCenter
-                visible: control.changed
+                visible: control.written
                 text: control.text
                 color: control.colors.text
                 font.pixelSize: Theme.fontSizeBody

@@ -116,7 +116,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 implicitWidth: 52
                 implicitHeight: 52
-                iconSource: MusicSession.playing ? MusicIcons.pause : Icons.play
+                iconSource: MusicSession.playing ? MusicIcons.pause : MusicIcons.play
                 toolTipText: MusicSession.playing ? qsTr("Pause") : qsTr("Play")
                 onClicked: MusicSession.active ? MusicSession.togglePause() : MusicSession.resume()
                 contentItem: Item {

@@ -319,29 +319,36 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   REQUIRE(waitFor([&] { return std::abs(f.player->position() - 300) < 1; }, 3000));
   QMetaObject::invokeMethod(f.page, "stepChapter", Q_ARG(QVariant, -1));
   REQUIRE(waitFor([&] { return std::abs(f.player->position() - 180) < 1; }, 3000));
-  // A speed that is not normal shows on the speed button.
+  // The speed shows on the speed button: drawn in the dial for the speeds
+  // the menu offers, the button as narrow as the icons beside it.
   QQuickItem* speed = find(f.page, "speedButton");
   REQUIRE(speed != nullptr);
+  const auto dial = [&] { return find(speed, "speedIcon")->property("source").toUrl().toString(); };
   CHECK(speed->property("text").toString().isEmpty());
   CHECK_FALSE(find(speed, "speedValue")->isVisible());
-  // At normal speed the dial alone, as narrow as the icons beside it.
+  CHECK(dial().endsWith(QStringLiteral("/icons/speed-1x.svg")));
   CHECK(speed->width() == doctest::Approx(speed->height()));
   f.player->setRate(1.5);
   REQUIRE(waitFor([&] { return speed->property("text").toString() == QStringLiteral("1.5×"); }, 3000));
-  // Written beside the dial in the bar's type size, the button wider.
+  CHECK(dial().endsWith(QStringLiteral("/icons/speed-1_5x.svg")));
+  CHECK_FALSE(find(speed, "speedValue")->isVisible());
+  CHECK(speed->width() == doctest::Approx(speed->height()));
+  shoot("player-1280-chapter");
+  f.player->setRate(1.25);
+  REQUIRE(waitFor([&] { return dial().endsWith(QStringLiteral("/icons/speed-1_25x.svg")); }, 3000));
+  shoot("player-1280-speed-125");
+  // A speed with no drawing (one a room set) is written beside the plain
+  // dial in the bar's type size, the button wider.
+  f.player->setRate(1.1);
+  REQUIRE(waitFor([&] { return speed->property("text").toString() == QStringLiteral("1.1×"); }, 3000));
   {
     QQuickItem* value = find(speed, "speedValue");
     CHECK(value->isVisible());
-    CHECK(value->property("text").toString() == QStringLiteral("1.5×"));
+    CHECK(value->property("text").toString() == QStringLiteral("1.1×"));
     CHECK(value->property("font").value<QFont>().pixelSize() >= 14);
-    CHECK(value->scale() == doctest::Approx(1));
+    CHECK(dial().endsWith(QStringLiteral("/icons/speed.svg")));
     CHECK(waitFor([&] { return speed->width() > speed->height() + 10; }, 1000));
   }
-  shoot("player-1280-chapter");
-  f.player->setRate(1.25);
-  REQUIRE(waitFor([&] { return speed->property("text").toString() == QStringLiteral("1.25×"); }, 3000));
-  CHECK(find(speed, "speedValue")->property("text").toString() == QStringLiteral("1.25×"));
-  shoot("player-1280-speed-125");
   f.player->setRate(1);
   REQUIRE(waitFor([&] { return speed->property("text").toString().isEmpty(); }, 3000));
 
@@ -522,7 +529,8 @@ TEST_CASE("The bar: the episodes beside the next episode, the subtitles named, e
   REQUIRE(waitFor([&] { return f.player->active() && !f.player->loading(); }, 5000));
   REQUIRE(waitFor([&] { return f.player->episodes().size() == 3; }, 5000));
   f.player->selectSubtitle(4);
-  f.player->setRate(1.25);
+  // A speed written out (one with no drawing), the widest speed button.
+  f.player->setRate(1.1);
   f.page->setProperty("osdVisible", true);
 
   QQuickItem* tracks = find(f.page, "tracksButton");
