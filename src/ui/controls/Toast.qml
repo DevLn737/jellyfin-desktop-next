@@ -82,7 +82,7 @@ Rectangle {
         Icon {
             visible: toast.kind === "error"
             source: Icons.error
-            size: 18
+            size: 20
             anchors.verticalCenter: parent.verticalCenter
         }
         Text {

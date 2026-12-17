@@ -53,7 +53,7 @@ T.Button {
             visible: control.iconSource.toString().length > 0
             source: control.iconSource
             color: control.primary ? control.primaryOn : colors.text
-            size: Theme.iconSize - 4
+            size: Theme.iconSize - 2  // 20 px: thin Keyline lines blur below
             anchors.verticalCenter: parent.verticalCenter
         }
         Text {

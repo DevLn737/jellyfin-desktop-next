@@ -22,8 +22,10 @@ Item {
         id: image
         anchors.fill: parent
         source: icon.darkIcon ? icon.source.toString().replace("/icons/", "/icons-dark/") : icon.source
-        sourceSize.width: icon.size * 2
-        sourceSize.height: icon.size * 2
+        // Drawn at its own size (Qt multiplies by the screen's scale): the
+        // 2 px lines stay sharp, where drawing larger and shrinking blurs them.
+        sourceSize.width: icon.size
+        sourceSize.height: icon.size
         fillMode: Image.PreserveAspectFit
         smooth: true
     }

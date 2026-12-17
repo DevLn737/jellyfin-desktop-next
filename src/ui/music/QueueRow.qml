@@ -153,7 +153,7 @@ T.ItemDelegate {
             Icon {
                 anchors.centerIn: parent
                 visible: row.hot
-                source: row.isCurrent && MusicSession.playing ? MusicIcons.pause : Icons.play
+                source: row.isCurrent && MusicSession.playing ? MusicIcons.pause : MusicIcons.play
                 color: "white"
                 size: 20
             }

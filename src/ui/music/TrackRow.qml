@@ -91,7 +91,7 @@ T.ItemDelegate {
                 anchors.rightMargin: Theme.spacing - 3
                 anchors.verticalCenter: parent.verticalCenter
                 visible: row.hot
-                source: row.current && MusicSession.playing ? MusicIcons.pause : Icons.play
+                source: row.current && MusicSession.playing ? MusicIcons.pause : MusicIcons.play
                 size: 20
             }
             TapHandler {
