@@ -8,7 +8,7 @@ import Jfd.Ui.Library
 
 // A card for one row of an item list (home rows, a library grid, search,
 // similar items). Clicking opens the item's page, or the library for a
-// library or collection; an episode plays, and so do a track (in the
+// library or collection; a track plays (in the
 // music player, its album as the queue) and a Live TV channel ("On now",
 // on this device only). An episode shows its series as the title and
 // "S1:E2 · Name" below, as Jellyfin Web does.
@@ -73,9 +73,8 @@ PosterCard {
     onClicked: {
         if (itemId.length === 0)
             return
-        // An episode has no page of its own: it plays (resuming where it
-        // stopped). Its series page lists the others.
-        if (model.type === "Episode" || (card.playOnClick && model.type !== "Audio"))
+        // Like a film, an episode opens its page; Play on the card plays.
+        if (card.playOnClick && model.type !== "Audio")
             Library.play(itemId, model.playbackPositionTicks || 0)
         else if (model.type === "Audio" && (card.playOnClick || !Library.online) && Downloads.stateOf(itemId) === "complete")
             Downloads.playTrack(itemId)

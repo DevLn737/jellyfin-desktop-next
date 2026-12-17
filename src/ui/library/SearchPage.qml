@@ -11,8 +11,9 @@ import Jfd.Ui.Library
 // Search as you type: a big field with the query going out once typing
 // pauses (Enter sends it at once, only the latest text's results show),
 // then tabs by kind with their counts (all, movies, series, episodes,
-// people, music) and the results: under "All" a row per kind (episodes as
-// 16:9 stills, people round), under a kind one grid. Down moves from the
+// people, music) and the results: under "All" the top result as a large
+// card, then a row per kind (episodes as 16:9 stills, people round), under
+// a kind one grid. Down moves from the
 // field into the results.
 RoutePage {
     id: page
@@ -187,6 +188,7 @@ RoutePage {
                     Repeater {
                         id: groupRepeater
                         model: [
+                            { key: "bestMatch", title: qsTr("Top result"), shape: "thumb" },
                             { key: "movies", title: qsTr("Movies"), shape: "poster" },
                             { key: "series", title: qsTr("Series"), shape: "poster" },
                             { key: "episodes", title: qsTr("Episodes"), shape: "thumb" },
@@ -203,8 +205,10 @@ RoutePage {
                             visible: count > 0
                             title: modelData.title
                             model: page.search ? page.search[modelData.key] : null
-                            cardHeight: Math.round(Theme.cardWidthFor(modelData.shape) / Theme.cardAspectFor(modelData.shape)) + Theme.cardCaptionHeight
-                            delegate: ItemCard { shape: groupRow.modelData.shape }
+                            // The top result is a larger card.
+                            readonly property int cardWidth: Math.round(Theme.cardWidthFor(modelData.shape) * (modelData.key === "bestMatch" ? 1.5 : 1))
+                            cardHeight: Math.round(cardWidth / Theme.cardAspectFor(modelData.shape)) + Theme.cardCaptionHeight
+                            delegate: ItemCard { shape: groupRow.modelData.shape; cardWidth: groupRow.cardWidth }
                             // The focus follows the row in view.
                             onActiveFocusChanged: if (activeFocus) {
                                 const top = y, bottom = y + height
@@ -227,11 +231,8 @@ RoutePage {
             visible: !page.showGroups
             model: page.search ? page.search.results : null
             delegate: ItemCard {}
+            loading: page.search !== null && page.search.loading
 
-            LoadingIndicator {
-                anchors.centerIn: parent
-                visible: page.search && page.search.loading && grid.count === 0
-            }
             StateMessage {
                 objectName: "searchNothing"
                 anchors.centerIn: parent

@@ -60,20 +60,9 @@ FocusScope {
             bottomPadding: Theme.spacingHuge
             spacing: Theme.spacingLarge
 
-            Column {
+            Heading {
                 width: parent.width
-                spacing: Theme.spacingTiny
-                Heading {
-                    width: parent.width
-                    text: qsTr("Watch together")
-                }
-                Text {
-                    width: parent.width
-                    text: qsTr("Rooms are seen by everyone on this server. The video plays in step for everyone in the room.")
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSizeBody
-                    wrapMode: Text.Wrap
-                }
+                text: qsTr("Rooms")
             }
 
             Text {

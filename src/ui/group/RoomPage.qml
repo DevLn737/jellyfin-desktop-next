@@ -70,20 +70,9 @@ FocusScope {
             bottomPadding: Theme.spacingHuge
             spacing: Theme.spacingLarge
 
-            Column {
+            Heading {
                 width: parent.width
-                spacing: Theme.spacingTiny
-                Heading {
-                    width: parent.width
-                    text: qsTr("Watch together")
-                }
-                Text {
-                    width: parent.width
-                    text: qsTr("The video plays in step for everyone in the room.")
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSizeBody
-                    wrapMode: Text.Wrap
-                }
+                text: qsTr("Rooms")
             }
 
             Text {
@@ -202,7 +191,7 @@ FocusScope {
                                         height: 28
                                         radius: 14
                                         anchors.verticalCenter: parent.verticalCenter
-                                        color: Qt.hsla(chip.name.split("").reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7) / 360, 0.45, 0.45, 1)
+                                        color: Theme.avatarColor(chip.name)
                                         Text {
                                             anchors.centerIn: parent
                                             text: chip.name.charAt(0).toUpperCase()
@@ -252,9 +241,11 @@ FocusScope {
                         ActionButton {
                             objectName: "openPlayerButton"
                             visible: queue.count > 0 && root.group.state !== "idle" && root.group.state !== ""
+                            // The safe default for a gamepad's A: never Leave.
+                            focus: visible
                             primary: true
                             iconSource: Icons.play
-                            text: root.group.watching ? qsTr("Open the player") : qsTr("Return to the playback")
+                            text: qsTr("Watch")
                             onClicked: {
                                 if (root.group.watching)
                                     Navigator.navigate("player")
@@ -272,7 +263,6 @@ FocusScope {
                             id: leaveButton
                             objectName: "leaveButton"
                             text: qsTr("Leave room")
-                            focus: true
                             enabled: !root.group.busy
                             onClicked: root.group.leaveGroup()
                         }
@@ -301,7 +291,7 @@ FocusScope {
                 Text {
                     visible: queue.count === 0
                     width: parent.width
-                    text: qsTr("Nothing queued. Press Play on any film or episode and it starts for everyone in the room.")
+                    text: qsTr("Queue is empty")
                     color: Theme.textSecondary
                     font.pixelSize: Theme.fontSizeBody
                     wrapMode: Text.Wrap

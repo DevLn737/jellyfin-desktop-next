@@ -173,8 +173,9 @@ FocusScope {
                     text: slide.title
                     source: String(slide.logoUrl || "").length > 0 ? Library.image(slide.logoUrl) : ""
                     maxWidth: Math.min(parent.width, Theme.tvMode ? 760 : 600)
-                    maxHeight: Theme.compact ? 96 : Theme.tvMode ? 220 : 180
-                    fontSize: Theme.compact ? Theme.fontSizeHeadline + 8 : Theme.tvMode ? 96 : 76
+                    // A shorter banner (a laptop) gets a smaller title.
+                    maxHeight: Theme.compact ? 96 : Theme.tvMode ? 220 : banner.height < 640 ? 120 : 180
+                    fontSize: Theme.compact ? Theme.fontSizeHeadline + 8 : Theme.tvMode ? 96 : banner.height < 640 ? 56 : 76
                     fontWeight: Font.Black
                 }
 

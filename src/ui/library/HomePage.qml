@@ -35,6 +35,10 @@ RoutePage {
 
     // How far the first row reaches up into the banner.
     readonly property int rowOverlap: Theme.compact || Theme.tvMode ? 0 : 118
+    // How much of the page the first row needs under the banner: its title
+    // and a whole wide card.
+    readonly property int firstRowPeek: Theme.tvMode ? 0
+        : Math.round(Theme.thumbWidth / Theme.thumbAspect) + Theme.cardCaptionHeight + 66 - rowOverlap
 
     readonly property Item heroBanner: rows.headerItem ? rows.headerItem.heroBanner : null
 
@@ -124,7 +128,10 @@ RoutePage {
                 objectName: "homeHero"
                 width: parent.width
                 visible: count > 0
-                height: visible ? Math.max(Theme.compact ? 420 : 560, Math.round(page.height * (Theme.tvMode ? 0.78 : 0.86))) : 0
+                // Tall, but the first row's cards stay in view on a laptop.
+                height: visible ? Math.max(Theme.compact ? 380 : 440,
+                                           Math.min(Math.round(page.height * (Theme.tvMode ? 0.78 : 0.86)),
+                                                    page.height - page.firstRowPeek)) : 0
                 topInset: page.topInset
                 bottomInset: page.rowOverlap + Theme.spacingHuge
                 sideInset: Theme.pageMargin
@@ -231,7 +238,7 @@ RoutePage {
                 radius: Theme.radius
                 color: Theme.surfaceRaised
                 Accessible.role: Accessible.AlertMessage
-                Accessible.name: bannerTitle.text + ". " + bannerText.text
+                Accessible.name: bannerTitle.text
 
                 Row {
                     id: bannerRow
@@ -245,26 +252,15 @@ RoutePage {
                         source: Icons.error
                         color: Theme.textSecondary
                     }
-                    Column {
-                        width: parent.width - 2 * Theme.iconSize - 2 * Theme.spacing - downloadsLink.width
+                    Text {
+                        id: bannerTitle
+                        width: parent.width - Theme.iconSize - 2 * Theme.spacing - downloadsLink.width
                         anchors.verticalCenter: parent.verticalCenter
-                        Text {
-                            id: bannerTitle
-                            width: parent.width
-                            text: qsTr("No connection to the server")
-                            color: Theme.text
-                            font.pixelSize: Theme.fontSizeBody
-                            font.weight: Theme.fontWeightBold
-                            wrapMode: Text.Wrap
-                        }
-                        Text {
-                            id: bannerText
-                            width: parent.width
-                            text: qsTr("Your downloads play from this computer. What you watch now reaches the server when the connection is back.")
-                            color: Theme.textSecondary
-                            font.pixelSize: Theme.fontSizeSmall
-                            wrapMode: Text.Wrap
-                        }
+                        text: qsTr("No connection to the server")
+                        color: Theme.text
+                        font.pixelSize: Theme.fontSizeBody
+                        font.weight: Theme.fontWeightBold
+                        wrapMode: Text.Wrap
                     }
                     ActionButton {
                         id: downloadsLink

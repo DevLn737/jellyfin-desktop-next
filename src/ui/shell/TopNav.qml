@@ -119,7 +119,10 @@ FocusScope {
         IconButton {
             objectName: "backButton"
             anchors.verticalCenter: parent.verticalCenter
-            visible: Navigator.canGoBack
+            // Its room stays without it, so the logo never moves.
+            enabled: Navigator.canGoBack
+            opacity: enabled ? 1 : 0
+            Accessible.ignored: !enabled
             iconSource: Icons.back
             toolTipText: qsTr("Back")
             onClicked: Navigator.back()

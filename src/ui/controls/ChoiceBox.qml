@@ -108,12 +108,13 @@ T.ComboBox {
         }
     }
 
-    indicator: Text {
-        x: control.width - width - Theme.spacing
+    indicator: Icon {
+        x: control.width - width - Theme.spacingSmall
         anchors.verticalCenter: parent.verticalCenter
-        text: "▾"
-        color: colors.textSecondary
-        font.pixelSize: Theme.fontSizeBody
+        source: Icons.down
+        size: Theme.tvMode ? 28 : 18
+        color: colors.text
+        opacity: 0.7
     }
 
     contentItem: Text {

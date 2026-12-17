@@ -92,6 +92,8 @@ namespace jfd::ui {
     // from now on ask for images of that size.
     void setDevicePixelRatio(qreal ratio) { m_services.devicePixelRatio = ratio; }
     void setPlayHandler(PlayHandler handler);
+    // Several items played one after another (a collection's Play).
+    void setPlayListHandler(std::function<void(const QStringList& itemIds)> handler);
     void setTrackHandler(TrackHandler handler);
     // A Live TV channel plays on this device only, never for a group (a
     // live stream has no shared position).
@@ -123,7 +125,9 @@ namespace jfd::ui {
                                                              QObject* owner);
     // The films and series a person appears in, owned by `owner`. Null
     // before attach.
-    Q_INVOKABLE jfd::library::LibraryModel* createPerson(const QString& personId, QObject* owner);
+    // kind "movies" or "series" lists only those.
+    Q_INVOKABLE jfd::library::LibraryModel* createPerson(const QString& personId, QObject* owner,
+                                                         const QString& kind = {});
     // An item page's model, owned by `owner`. Null before attach.
     Q_INVOKABLE jfd::library::ItemDetails* createDetails(const QString& itemId, QObject* owner);
     // A search of its own (the command palette's), owned by `owner`; the
@@ -159,6 +163,9 @@ namespace jfd::ui {
     Q_INVOKABLE QString formatRunTime(qint64 ticks) const;
 
     Q_INVOKABLE void play(const QString& itemId, qint64 startPositionTicks, const QString& mediaSourceId = QString());
+    // Plays the films and videos of a collection, in its order, from the
+    // first one not watched yet.
+    Q_INVOKABLE void playCollection(const QString& collectionId);
     // A card's or the banner's quick actions. The answer reaches every
     // screen through LibraryUpdates; a failure is a message.
     Q_INVOKABLE void setFavorite(const QString& itemId, bool favorite);
@@ -200,6 +207,7 @@ namespace jfd::ui {
 
     Services m_services;
     PlayHandler m_play;
+    std::function<void(const QStringList&)> m_playList;
     TrackHandler m_track;
     std::function<void(const QString&)> m_channel;
     bool m_online = true;

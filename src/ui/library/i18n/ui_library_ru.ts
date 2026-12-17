@@ -63,16 +63,20 @@
         </translation>
     </message>
     <message>
-        <source>♥ Favorite</source>
-        <translation>♥ В избранном</translation>
+        <source>Play</source>
+        <translation>Смотреть</translation>
     </message>
     <message>
-        <source>♡ Add to favorites</source>
-        <translation>♡ В избранное</translation>
+        <source>Remove from favorites</source>
+        <translation>Убрать из избранного</translation>
     </message>
     <message>
-        <source>This collection is empty.</source>
-        <translation>В этой коллекции пусто.</translation>
+        <source>Add to favorites</source>
+        <translation>В избранное</translation>
+    </message>
+    <message>
+        <source>This collection is empty</source>
+        <translation>Коллекция пуста</translation>
     </message>
 </context>
 <context>
@@ -588,10 +592,6 @@
         <translation>Нет связи с сервером</translation>
     </message>
     <message>
-        <source>Your downloads play from this computer. What you watch now reaches the server when the connection is back.</source>
-        <translation>Скачанное воспроизводится с этого компьютера. Что вы посмотрите сейчас, попадёт на сервер, когда связь вернётся.</translation>
-    </message>
-    <message>
         <source>Downloads</source>
         <translation>Загрузки</translation>
     </message>
@@ -778,24 +778,12 @@
         <translation>В ролях</translation>
     </message>
     <message>
-        <source>Studio</source>
-        <translation>Студия</translation>
-    </message>
-    <message>
-        <source>Genres</source>
-        <translation>Жанры</translation>
-    </message>
-    <message>
         <source>Audio</source>
         <translation>Аудио</translation>
     </message>
     <message>
         <source>Subtitles</source>
         <translation>Субтитры</translation>
-    </message>
-    <message>
-        <source>Quality</source>
-        <translation>Качество</translation>
     </message>
     <message>
         <source>Details</source>
@@ -1076,6 +1064,14 @@
         <source>Person</source>
         <translation>Человек</translation>
     </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Убрать из избранного</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>В избранное</translation>
+    </message>
     <message numerus="yes">
         <source>%n title(s)</source>
         <translation>
@@ -1085,12 +1081,12 @@
         </translation>
     </message>
     <message>
-        <source>♥ Favorite</source>
-        <translation>♥ В избранном</translation>
+        <source>Movies</source>
+        <translation>Фильмы</translation>
     </message>
     <message>
-        <source>♡ Add to favorites</source>
-        <translation>♡ В избранное</translation>
+        <source>Series</source>
+        <translation>Сериалы</translation>
     </message>
     <message>
         <source>No movies or series with this person</source>
@@ -1247,6 +1243,10 @@
     <message>
         <source>Music</source>
         <translation>Музыка</translation>
+    </message>
+    <message>
+        <source>Top result</source>
+        <translation>Лучшее совпадение</translation>
     </message>
     <message>
         <source>Nothing found</source>

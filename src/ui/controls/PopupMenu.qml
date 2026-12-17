@@ -234,7 +234,7 @@ T.Popup {
                 wrapText: true
                 iconSource: menu.icons[index] !== undefined ? menu.icons[index] : ""
                 reserveIcon: menu.hasIcons
-                trailingText: index === menu.currentIndex ? "✓" : ""
+                checkMark: index === menu.currentIndex
                 enabled: menu.disabledIndices.indexOf(index) < 0
                 // The pointer and the keys light one entry: the one focused.
                 onHoveredChanged: if (entry.hovered && menu.opened) entry.forceActiveFocus(Qt.MouseFocusReason)

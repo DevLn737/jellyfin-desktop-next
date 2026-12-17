@@ -189,7 +189,7 @@ RoutePage {
             // The series of a season or episode (it leads there).
             Text {
                 objectName: "itemSeries"
-                width: parent.width
+                width: Math.min(implicitWidth, parent.width)
                 visible: page.inSeries
                 text: page.details ? (page.details.seriesName + (page.details.subtitle.length > 0 ? " · " + page.details.subtitle : "")).toUpperCase() : ""
                 color: Theme.accent
@@ -197,11 +197,19 @@ RoutePage {
                 font.weight: Font.ExtraBold
                 font.letterSpacing: 1.6
                 elide: Text.ElideRight
+                // A link for the pointer, the keys and a gamepad.
+                activeFocusOnTab: visible
+                Accessible.role: Accessible.Link
+                Accessible.name: page.details ? page.details.seriesName : ""
+                function open() { Navigator.navigate(Library.routeFor(page.details.seriesId, "Series")) }
+                Keys.onReturnPressed: open()
+                Keys.onEnterPressed: open()
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Navigator.navigate(Library.routeFor(page.details.seriesId, "Series"))
+                    onClicked: parent.open()
                 }
+                FocusFrame { shown: parent.activeFocus }
             }
             TitleLogo {
                 objectName: "itemName"
@@ -805,8 +813,8 @@ RoutePage {
                 }
             }
 
-            // Studio, genres, audio, subtitles, quality, then the film or
-            // series on other sites (opened in the browser).
+            // Audio and subtitles, then the film or series on other sites
+            // (opened in the browser).
             Column {
                 id: detailsTable
                 objectName: "detailsSection"
@@ -817,11 +825,9 @@ RoutePage {
                     if (!d)
                         return []
                     const out = []
-                    if (d.studios.length > 0) out.push({ label: qsTr("Studio"), value: d.studios.slice(0, 3).join(", ") })
-                    if (d.genres.length > 0) out.push({ label: qsTr("Genres"), value: d.genres.join(", ") })
+                    // The studio, genres and quality are in the header already.
                     if (d.audioLanguages.length > 0) out.push({ label: qsTr("Audio"), value: d.audioLanguages.join(", ") })
                     if (d.subtitleLanguages.length > 0) out.push({ label: qsTr("Subtitles"), value: d.subtitleLanguages.join(", ") })
-                    if (d.quality.length > 0) out.push({ label: qsTr("Quality"), value: d.quality })
                     return out
                 }
                 visible: rows.length > 0 || linkRepeater.count > 0

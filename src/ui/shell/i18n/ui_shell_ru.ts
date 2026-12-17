@@ -144,10 +144,6 @@
         <translation>Настроить главную</translation>
     </message>
     <message>
-        <source>Watch together</source>
-        <translation>Смотреть вместе</translation>
-    </message>
-    <message>
         <source>Rooms</source>
         <translation>Комнаты</translation>
     </message>

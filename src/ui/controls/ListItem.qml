@@ -11,6 +11,8 @@ T.ItemDelegate {
 
     property string subtitle
     property string trailingText
+    // A check on the right (the chosen entry of a menu).
+    property bool checkMark: false
     property url iconSource
     // Keeps the icon's room without an icon, so rows of a list where only
     // some have one (the playing episode's check) line up.
@@ -67,13 +69,26 @@ T.ItemDelegate {
                 }
             }
         }
-        Text {
+        Row {
             id: trailing
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: item.trailingText
-            color: colors.textSecondary
-            font.pixelSize: Theme.fontSizeSmall
+            spacing: Theme.spacingSmall
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: text.length > 0
+                text: item.trailingText
+                color: colors.textSecondary
+                font.pixelSize: Theme.fontSizeSmall
+            }
+            Icon {
+                objectName: "checkMark"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: item.checkMark
+                source: Icons.check
+                size: Theme.tvMode ? 28 : 18
+                color: colors.text
+            }
         }
     }
 

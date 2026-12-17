@@ -890,6 +890,15 @@ namespace jfd::ui {
     m_previousId.clear();
     m_episodes.clear();
     if (had) Q_EMIT queueChanged();
+    // Part of a list played as a whole (a collection's Play): its
+    // neighbours there. Anything else ends the list.
+    if (const qsizetype at = m_playList.indexOf(item.id); at >= 0) {
+      if (at > 0) m_previousId = m_playList[at - 1];
+      if (at + 1 < m_playList.size()) m_nextId = m_playList[at + 1];
+      Q_EMIT queueChanged();
+      return;
+    }
+    m_playList.clear();
     if (item.type != QStringLiteral("Episode") || item.seriesId.isEmpty()) return;
     const QString itemId = item.id;
     // All of the series' episodes, in season and episode order.
@@ -1115,6 +1124,12 @@ namespace jfd::ui {
     updateProgram();
     loadLivePrograms();
     play(target, 0);
+  }
+
+  void PlayerModel::setPlayList(const QStringList& itemIds) {
+    m_playList = itemIds;
+    // Read again for the next item that opens.
+    m_queueItem.clear();
   }
 
   void PlayerModel::playEpisode(const QString& itemId) {

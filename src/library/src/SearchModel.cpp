@@ -35,7 +35,7 @@ namespace jfd::library {
 
   void SearchModel::follow(LibraryUpdates& updates) {
     connect(&updates, &LibraryUpdates::userDataChanged, &m_results, &ItemListModel::applyUserData);
-    for (ItemListModel* group : {&m_movies, &m_series, &m_episodes, &m_peopleResults, &m_music})
+    for (ItemListModel* group : {&m_movies, &m_series, &m_episodes, &m_peopleResults, &m_music, &m_best})
       connect(&updates, &LibraryUpdates::userDataChanged, group, &ItemListModel::applyUserData);
     // The entries of other kinds keep it too, for when their tab shows.
     connect(&updates, &LibraryUpdates::userDataChanged, this, [this](const api::UserItemData& data) {
@@ -148,6 +148,33 @@ namespace jfd::library {
     m_episodes.setEntries(std::move(episodes));
     m_peopleResults.setEntries(std::move(people));
     m_music.setEntries(std::move(music));
+    // The best match among films, series and episodes: a name equal to the
+    // text, else one starting with it; films and series first, then the
+    // server's order.
+    const QString wanted = m_sent.trimmed().toCaseFolded();
+    const ItemListModel::Entry* best = nullptr;
+    int bestScore = 0;
+    for (const ItemListModel::Entry& entry : m_all) {
+      const QString name = entry.item.name.trimmed().toCaseFolded();
+      const QString kind = kindOf(entry.item.type);
+      // Something to watch: people and music have their own rows.
+      if (kind != QLatin1String("movies") && kind != QLatin1String("series") && kind != QLatin1String("episodes"))
+        continue;
+      int score = name == wanted ? 4 : !wanted.isEmpty() && name.startsWith(wanted) ? 2 : 0;
+      if (score == 0) continue;
+      if (kind == QLatin1String("movies") || kind == QLatin1String("series")) ++score;
+      if (score > bestScore) {
+        best = &entry;
+        bestScore = score;
+      }
+    }
+    QList<ItemListModel::Entry> shownBest;
+    if (best != nullptr && m_all.size() > 1) {
+      const QSize widePixels = cardImageSize(CardShape::Thumb, m_options.cardWidth * 16 / 9 * 3 / 2,
+                                             m_options.devicePixelRatio);
+      shownBest.append({best->item, cardImageUrl(m_client, best->item, CardShape::Thumb, widePixels)});
+    }
+    m_best.setEntries(std::move(shownBest));
     showKind();
   }
 

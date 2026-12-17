@@ -40,10 +40,9 @@ Rectangle {
     readonly property var qualities: [-1, 0, 20000000, 10000000, 6000000, 3000000, 1500000]
     // mpv's sub-font-size, as in the settings; -1 the default.
     readonly property var sizes: [
-        { value: -1, label: qsTr("Default") },
         { value: 24, label: qsTr("Small") },
-        { value: 32, label: qsTr("Normal") },
-        { value: 42, label: qsTr("Large") },
+        { value: -1, label: qsTr("Normal") },
+        { value: 48, label: qsTr("Large") },
         { value: 60, label: qsTr("Huge") },
     ]
 
@@ -58,7 +57,7 @@ Rectangle {
     function sizeText(size) {
         for (const entry of sizes)
             if (entry.value === size) return entry.label
-        return size > 0 ? size.toString() : qsTr("Default")
+        return size > 0 ? size.toString() : qsTr("Normal")
     }
     function delayText(seconds) {
         return (seconds > 0 ? "+" : "") + Number(seconds).toLocaleString(Qt.locale(), "f", 1) + " " + qsTr("s")

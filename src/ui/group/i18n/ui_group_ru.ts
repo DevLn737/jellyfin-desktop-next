@@ -19,8 +19,8 @@
 <context>
     <name>GroupPage</name>
     <message>
-        <source>Watch together</source>
-        <translation>Смотреть вместе</translation>
+        <source>Rooms</source>
+        <translation>Комнаты</translation>
     </message>
 </context>
 <context>
@@ -34,8 +34,8 @@
         <translation>Комната «%1»: просмотр на паузе</translation>
     </message>
     <message>
-        <source>Return to the playback</source>
-        <translation>Вернуться к просмотру</translation>
+        <source>Watch</source>
+        <translation>Смотреть</translation>
     </message>
 </context>
 <context>
@@ -97,12 +97,8 @@
         <translation>Синхронно (%1 мс)</translation>
     </message>
     <message>
-        <source>Watch together</source>
-        <translation>Смотреть вместе</translation>
-    </message>
-    <message>
-        <source>The video plays in step for everyone in the room.</source>
-        <translation>Видео идёт синхронно у всех участников.</translation>
+        <source>Queue is empty</source>
+        <translation>Очередь пуста</translation>
     </message>
     <message>
         <source>You are in the room</source>
@@ -117,18 +113,6 @@
         <translation>Скорость для всех: %1</translation>
     </message>
     <message>
-        <source>Nothing queued. Press Play on any film or episode and it starts for everyone in the room.</source>
-        <translation>Очередь пуста. Нажмите «Смотреть» на любом фильме или серии, и он запустится у всех в комнате.</translation>
-    </message>
-    <message>
-        <source>Open the player</source>
-        <translation>Открыть плеер</translation>
-    </message>
-    <message>
-        <source>Return to the playback</source>
-        <translation>Вернуться к просмотру</translation>
-    </message>
-    <message>
         <source>Your delay to the server: %1 ms</source>
         <translation>Ваша задержка до сервера: %1 мс</translation>
     </message>
@@ -139,6 +123,14 @@
     <message>
         <source>Next</source>
         <translation>Дальше</translation>
+    </message>
+    <message>
+        <source>Rooms</source>
+        <translation>Комнаты</translation>
+    </message>
+    <message>
+        <source>Watch</source>
+        <translation>Смотреть</translation>
     </message>
     <message>
         <source>Loading…</source>
@@ -152,12 +144,8 @@
 <context>
     <name>RoomsPage</name>
     <message>
-        <source>Watch together</source>
-        <translation>Смотреть вместе</translation>
-    </message>
-    <message>
-        <source>Rooms are seen by everyone on this server. The video plays in step for everyone in the room.</source>
-        <translation>Комнаты видны всем на этом сервере. Видео идёт синхронно у всех участников.</translation>
+        <source>Rooms</source>
+        <translation>Комнаты</translation>
     </message>
     <message>
         <source>Rooms show up again when the server can be reached.</source>

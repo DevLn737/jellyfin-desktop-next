@@ -9,8 +9,9 @@ import Jfd.Ui.Controls
 // first title starting with it (`letterChosen`). "#" is the start. The
 // letters are the language's own alphabet; where that is not the Latin one
 // (Russian), a switch at the top changes between the two, since a library
-// holds titles in both. For the pointer; from the keyboard, typing a letter
-// on the grid does the same.
+// holds titles in both. The letters take the focus too (Right from the
+// grid's last column, then Up and Down); typing a letter on the grid does
+// the same.
 Item {
     id: bar
 
@@ -52,10 +53,13 @@ Item {
         visible: bar.twoAlphabets
         width: bar.width
         height: visible ? 28 : 0
-        focusPolicy: Qt.NoFocus
+        focusPolicy: Qt.StrongFocus
         hoverEnabled: true
         Accessible.name: qsTr("Switch alphabet")
+        Keys.onReturnPressed: clicked()
+        Keys.onEnterPressed: clicked()
         onClicked: bar.showLatin = !bar.showLatin
+        FocusFrame { shown: switchButton.visualFocus; inset: 0 }
         Text {
             anchors.centerIn: parent
             readonly property string other: bar.showLatin ? bar.localLetters : bar.latin
@@ -77,9 +81,11 @@ Item {
                 objectName: "letter_" + modelData
                 width: bar.width
                 height: bar.step
-                focusPolicy: Qt.NoFocus
+                focusPolicy: Qt.StrongFocus
                 hoverEnabled: true
                 Accessible.name: modelData
+                Keys.onReturnPressed: clicked()
+                Keys.onEnterPressed: clicked()
                 onClicked: bar.letterChosen(modelData)
                 Rectangle {
                     anchors.centerIn: parent
@@ -87,6 +93,7 @@ Item {
                     height: parent.height
                     radius: Theme.radiusSmall
                     color: letter.hovered ? Theme.surfaceHover : "transparent"
+                    FocusFrame { shown: letter.visualFocus; inset: 0 }
                 }
                 Text {
                     anchors.centerIn: parent

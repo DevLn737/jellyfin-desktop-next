@@ -7,8 +7,8 @@ import Jfd.Ui.Controls
 import Jfd.Ui.Shell
 import Jfd.Ui.Library
 
-// One collection: its backdrop, name and overview, then its items as a
-// grid, by release date.
+// One collection: its backdrop, name, overview, Play and favorite, then its
+// items as a grid, by release date.
 RoutePage {
     id: page
 
@@ -42,7 +42,7 @@ RoutePage {
         sourceSize.width: width
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
-        opacity: status === Image.Ready ? 0.3 : 0
+        opacity: status === Image.Ready ? 0.55 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.durationSlow } }
 
         Rectangle {
@@ -61,14 +61,23 @@ RoutePage {
         anchors.topMargin: Theme.spacingLarge
         spacing: Theme.spacingLarge
 
-        RowLayout {
+        // As a film's header: the name large, the count, the overview, then
+        // Play (the films in order) and the favorite.
+        ColumnLayout {
             Layout.fillWidth: true
+            Layout.topMargin: Theme.spacingHuge
             spacing: Theme.spacing
 
-            Heading {
+            Text {
                 objectName: "collectionName"
                 Layout.fillWidth: true
                 text: page.details && page.details.loaded ? page.details.name : ""
+                color: Theme.text
+                font.pixelSize: Theme.compact ? Theme.fontSizeHeadline : Theme.fontSizeHeadline + 22
+                font.weight: Font.Black
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
             }
             Text {
                 objectName: "collectionCount"
@@ -76,38 +85,55 @@ RoutePage {
                          && !(page.items.loading && page.items.count === 0)
                 text: page.items ? qsTr("%n item(s)", "", page.items.count) : ""
                 color: Theme.textSecondary
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSizeBody
             }
-            ActionButton {
-                objectName: "collectionFavorite"
-                visible: page.details && page.details.loaded
-                text: page.details && page.details.favorite ? qsTr("♥ Favorite") : qsTr("♡ Add to favorites")
-                onClicked: page.details.toggleFavorite()
+            Text {
+                objectName: "collectionOverview"
+                Layout.fillWidth: true
+                Layout.maximumWidth: 900
+                Layout.maximumHeight: 4 * font.pixelSize * 1.25
+                visible: text.length > 0
+                text: page.details ? page.details.overview : ""
+                color: Theme.text
+                font.pixelSize: Theme.fontSizeBody
+                lineHeight: 1.25
+                wrapMode: Text.Wrap
+                elide: Text.ElideRight
+            }
+            Row {
+                spacing: Theme.spacingSmall
+                topPadding: Theme.spacingSmall
+                visible: page.details !== null && page.details.loaded
+                ActionButton {
+                    objectName: "collectionPlay"
+                    primary: true
+                    visible: page.items !== null && page.items.count > 0
+                    iconSource: Icons.play
+                    text: qsTr("Play")
+                    onClicked: Library.playCollection(page.routeArgument)
+                }
+                ToggleIconButton {
+                    objectName: "collectionFavorite"
+                    on: page.details !== null && page.details.favorite
+                    iconSource: on ? Icons.favorite : Icons.favoriteBorder
+                    toolTipText: on ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+                    onClicked: page.details.toggleFavorite()
+                }
             }
         }
 
-        Text {
-            objectName: "collectionOverview"
-            Layout.fillWidth: true
-            Layout.maximumHeight: 4 * font.pixelSize * 1.25
-            visible: text.length > 0
-            text: page.details ? page.details.overview : ""
-            color: Theme.text
-            font.pixelSize: Theme.fontSizeBody
-            lineHeight: 1.25
-            wrapMode: Text.Wrap
-            elide: Text.ElideRight
-        }
-
-        Text {
+        StateMessage {
             objectName: "collectionError"
             Layout.fillWidth: true
-            visible: text.length > 0
-            text: page.items && page.items.errorText.length > 0 ? page.items.errorText
+            Layout.preferredHeight: visible ? 200 : 0
+            visible: description.length > 0
+            kind: Library.online ? "error" : "offline"
+            description: page.items && page.items.errorText.length > 0 ? page.items.errorText
                 : page.details ? page.details.errorText : ""
-            color: Theme.error
-            font.pixelSize: Theme.fontSizeBody
-            wrapMode: Text.Wrap
+            onRetry: {
+                if (page.items) page.items.reload()
+                if (page.details) page.details.reload()
+            }
         }
 
         CardGrid {
@@ -118,18 +144,15 @@ RoutePage {
             focus: true
             model: page.items
             delegate: ItemCard {}
+            loading: page.items !== null && page.items.loading
 
-            LoadingIndicator {
+            StateMessage {
+                objectName: "collectionEmpty"
                 anchors.centerIn: parent
-                visible: page.items && page.items.loading && grid.count === 0
-            }
-            Text {
-                anchors.centerIn: parent
-                visible: page.items && !page.items.loading && page.items.count === 0
+                visible: page.items !== null && !page.items.loading && page.items.count === 0
                          && page.items.errorText.length === 0
-                text: qsTr("This collection is empty.")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontSizeBody
+                kind: "empty"
+                title: qsTr("This collection is empty")
             }
         }
     }

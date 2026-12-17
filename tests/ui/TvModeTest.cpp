@@ -444,6 +444,12 @@ Item {
       model: [{ value: "a", label: "A" }, { value: "b", label: "B" }]
       onActivated: root.answered("ChoiceBox")
     }
+    Segmented {
+      objectName: "Segmented"
+      model: [{ value: "a", label: "A" }, { value: "b", label: "B" }]
+      currentValue: "b"
+      onActivated: root.answered("Segmented")
+    }
     ValueSlider { objectName: "ValueSlider"; from: 0; to: 10; onAccepted: root.answered("ValueSlider") }
     InputField { objectName: "InputField"; onAccepted: root.answered("InputField") }
   }
@@ -459,6 +465,7 @@ Item {
                               QStringLiteral("PosterCard"),   QStringLiteral("ListItem"),
                               QStringLiteral("RoomCard"),
                               QStringLiteral("ToggleSwitch"), QStringLiteral("ChoiceBox"),
+                              QStringLiteral("Segmented"),
                               QStringLiteral("ValueSlider"),  QStringLiteral("InputField")};
   for (const QString& name : tested) {
     CAPTURE(name);
@@ -1608,7 +1615,9 @@ Item {
     tap(window, Qt::Key_Right);
     QQuickItem* tile = window.activeFocusItem();
     REQUIRE(tile != nullptr);
-    CHECK(tile->objectName() == QStringLiteral("cardRowShowAllTile"));
+    // One "Show all": after the cards in the TV mode, beside the title
+    // otherwise.
+    CHECK(tile->objectName() == (tv ? QStringLiteral("cardRowShowAllTile") : QStringLiteral("cardRowShowAll")));
     CHECK(tile->property("visualFocus").toBool());
     pump(400);
     // Scrolled into view.
