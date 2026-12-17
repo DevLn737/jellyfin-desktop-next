@@ -43,6 +43,9 @@ namespace jfd::library {
     Q_PROPERTY(jfd::library::ItemListModel* episodes READ episodes CONSTANT)
     Q_PROPERTY(jfd::library::ItemListModel* people READ people CONSTANT)
     Q_PROPERTY(jfd::library::ItemListModel* music READ music CONSTANT)
+    // The one result that matches the text best (its name the text, then
+    // starting with it), as a wide card; empty when nothing stands out.
+    Q_PROPERTY(jfd::library::ItemListModel* bestMatch READ bestMatch CONSTANT)
 
   public:
     struct Options {
@@ -70,6 +73,7 @@ namespace jfd::library {
     ItemListModel* episodes() { return &m_episodes; }
     ItemListModel* people() { return &m_peopleResults; }
     ItemListModel* music() { return &m_music; }
+    ItemListModel* bestMatch() { return &m_best; }
     // The kind a result of `type` belongs to ("movies", ..., or "").
     static QString kindOf(const QString& type);
 
@@ -114,6 +118,7 @@ namespace jfd::library {
     ItemListModel m_episodes;
     ItemListModel m_peopleResults;
     ItemListModel m_music;
+    ItemListModel m_best;
   };
 
 } // namespace jfd::library

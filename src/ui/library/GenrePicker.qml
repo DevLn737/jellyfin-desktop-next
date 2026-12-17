@@ -40,12 +40,12 @@ T.Button {
         elide: Text.ElideRight
     }
 
-    Text {
-        x: control.width - width - Theme.spacing
+    Icon {
+        x: control.width - width - Theme.spacingSmall
         anchors.verticalCenter: parent.verticalCenter
-        text: "▾"
-        color: Theme.textSecondary
-        font.pixelSize: Theme.fontSizeBody
+        source: Icons.down
+        size: Theme.tvMode ? 28 : 18
+        opacity: 0.7
     }
 
     background: Rectangle {
@@ -79,10 +79,12 @@ T.Button {
                 width: parent.width
                 implicitHeight: Theme.controlHeight
                 leftPadding: Theme.spacing
-                enabled: control.selected.length > 0
+                // Only with something to clear.
+                visible: control.selected.length > 0
+                height: visible ? implicitHeight : 0
                 contentItem: Text {
                     text: qsTr("Clear")
-                    color: clear.enabled ? Theme.accent : Theme.textDisabled
+                    color: Theme.accent
                     font.pixelSize: Theme.fontSizeBody
                     verticalAlignment: Text.AlignVCenter
                 }
@@ -123,12 +125,12 @@ T.Button {
                             radius: Theme.radiusSmall
                             color: option.chosen ? Theme.accent : "transparent"
                             border.color: option.chosen ? Theme.accent : Theme.textSecondary
-                            Text {
+                            Icon {
                                 anchors.centerIn: parent
                                 visible: option.chosen
-                                text: "✓"
+                                source: Icons.check
+                                size: 16
                                 color: Theme.accentText
-                                font.pixelSize: Theme.fontSizeSmall
                             }
                         }
                         Text {

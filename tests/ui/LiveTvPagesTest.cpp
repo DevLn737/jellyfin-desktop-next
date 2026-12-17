@@ -646,7 +646,7 @@ RecordingsPage { routeName: "recordings"; route: "recordings" }
   REQUIRE(list != nullptr);
   REQUIRE(schedule != nullptr);
   REQUIRE(waitFor([&] { return list->hasActiveFocus(); }));
-  REQUIRE(waitFor([&] { return countNamed(s.root, "recordingTitle") == 3 && countNamed(s.root, "timerTitle") == 3; }));
+  REQUIRE(waitFor([&] { return countNamed(s.root, "recordingTitle") == 3 && countNamed(s.root, "timerTitle") == 2; }));
   s.screenshot("livetv-recordings");
 
   // Recording now first. It has no length yet: Enter goes to its Stop

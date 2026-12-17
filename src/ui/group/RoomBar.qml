@@ -90,7 +90,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             primary: true
             iconSource: Icons.play
-            text: qsTr("Return to the playback")
+            text: qsTr("Watch")
             onClicked: bar.group.returnToWatching()
         }
     }

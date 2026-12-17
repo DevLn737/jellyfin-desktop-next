@@ -626,10 +626,6 @@
         <translation>Исходное</translation>
     </message>
     <message>
-        <source>Default</source>
-        <translation>Обычный</translation>
-    </message>
-    <message>
         <source>Small</source>
         <translation>Мелкий</translation>
     </message>

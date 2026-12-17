@@ -136,10 +136,12 @@ namespace jfd::ui {
     return model;
   }
 
-  library::LibraryModel* LibraryUi::createPerson(const QString& personId, QObject* owner) {
+  library::LibraryModel* LibraryUi::createPerson(const QString& personId, QObject* owner, const QString& kind) {
     if (m_services.client == nullptr) return nullptr;
     library::LibraryModel* model = newModel(owner);
-    model->setCollectionType(library::LibraryModel::PersonItems);
+    model->setCollectionType(kind == QLatin1String("movies")   ? library::LibraryModel::PersonMovies
+                             : kind == QLatin1String("series") ? library::LibraryModel::PersonSeries
+                                                               : library::LibraryModel::PersonItems);
     // Newest first, as on a filmography.
     model->setSortBy(QStringLiteral("PremiereDate"));
     model->setDescending(true);
@@ -306,6 +308,39 @@ namespace jfd::ui {
       return;
     }
     m_play(itemId, startPositionTicks, mediaSourceId);
+  }
+
+  void LibraryUi::playCollection(const QString& collectionId) {
+    if (collectionId.isEmpty() || m_services.client == nullptr) return;
+    api::ItemQuery query;
+    query.parentId = collectionId;
+    query.recursive = false;
+    query.includeItemTypes = {QStringLiteral("Movie"), QStringLiteral("Video"), QStringLiteral("MusicVideo")};
+    // In release order, as the collection's page lists them.
+    query.sortBy = QStringLiteral("PremiereDate,SortName");
+    query.limit = 200;
+    m_services.client->items(query, this, [this](api::Result<api::ItemPage> page) {
+      if (!page) {
+        Q_EMIT message(library::errorText(page.error()), true);
+        return;
+      }
+      QStringList ids;
+      qsizetype first = -1;
+      for (const api::Item& item : page->items) {
+        if (first < 0 && !item.userData.played) first = ids.size();
+        ids.append(item.id);
+      }
+      if (ids.isEmpty()) return;
+      // From the first one not watched yet; all watched: from the start.
+      const qsizetype start = first < 0 ? 0 : first;
+      const api::Item& item = page->items[start];
+      if (m_playList) m_playList(ids);
+      play(item.id, item.userData.played ? 0 : item.userData.playbackPositionTicks);
+    });
+  }
+
+  void LibraryUi::setPlayListHandler(std::function<void(const QStringList& itemIds)> handler) {
+    m_playList = std::move(handler);
   }
 
   void LibraryUi::setFavorite(const QString& itemId, bool favorite) {

@@ -443,6 +443,10 @@ TEST_CASE("The rooms tab with the keyboard alone: the list, join from a card and
   CHECK_FALSE(shown(scene.item("roomsPage")));
   // In the room the list is not asked for.
   REQUIRE(waitFor([&] { return !scene.rooms->active(); }, Timeout));
+  // Nothing on Leave at first (a stray Enter must not leave); an arrow
+  // reaches it.
+  CHECK(scene.focusName() != QStringLiteral("leaveButton"));
+  tap(window, Qt::Key_Down);
   CHECK(scene.focusName() == QStringLiteral("leaveButton"));
 
   // Leave with Enter: the rooms again, polled again.
@@ -629,9 +633,11 @@ TEST_CASE("The rooms tab in TV mode: arrows, Select and Back only, the name from
   CHECK(scene.lastBody("/SyncPlay/New").value(QStringLiteral("GroupName")).toString() == QStringLiteral("film"));
   CHECK_FALSE(scene.entry->isOpen());
 
-  // In the room: arrows and Select leave it.
+  // In the room: an arrow, then Select, leaves it.
   scene.joined("n1", "film");
   REQUIRE(waitFor([&] { return shown(scene.item("roomPage")); }, Timeout));
+  CHECK(scene.focusName() != QStringLiteral("leaveButton"));
+  tap(window, Qt::Key_Down);
   CHECK(scene.focusName() == QStringLiteral("leaveButton"));
   tap(window, Qt::Key_Return);
   REQUIRE(waitFor([&] { return scene.count("/SyncPlay/Leave") == 1; }, Timeout));

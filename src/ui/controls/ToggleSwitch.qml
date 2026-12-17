@@ -27,7 +27,8 @@ T.Switch {
         width: 44
         height: 24
         radius: height / 2
-        color: control.checked ? colors.accent : colors.surfaceHover
+        // Off: a grey of the text colour, seen on a highlighted row too.
+        color: control.checked ? colors.accent : Qt.alpha(colors.text, 0.28)
         opacity: control.enabled ? 1 : 0.45
         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
 
@@ -37,7 +38,8 @@ T.Switch {
             width: 18
             height: 18
             radius: 9
-            color: colors.text
+            // White in every theme: a dark knob reads as "off".
+            color: "#ffffff"
             Behavior on x { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easing } }
         }
 

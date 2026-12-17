@@ -208,6 +208,16 @@ namespace jfd::desktop {
       return labels;
     }
 
+    // One of the four subtitle sizes (-1 is mpv's own, 38): the nearest.
+    int snapSubtitleSize(int size) {
+      if (size <= 0) return -1;
+      constexpr int sizes[] = {24, 38, 48, 60};
+      int best = 38;
+      for (int candidate : sizes)
+        if (std::abs(candidate - size) < std::abs(best - size)) best = candidate;
+      return best == 38 ? -1 : best;
+    }
+
     settings::SettingDescriptor choiceSetting(const char* key, const QString& defaultValue, const char* label,
                                               QList<settings::Choice> choices, const char* legacyKey = nullptr) {
       settings::SettingDescriptor setting;
@@ -326,16 +336,18 @@ namespace jfd::desktop {
                                             QT_TRANSLATE_NOOP("SubtitleSettings", "Subtitle language"),
                                             languageChoices(SubtitleLanguageLabels)));
 
-      // The 2.x client's sizes (mpv sub-font-size), so its value imports as is.
+      // mpv sub-font-size; "Normal" is mpv's own (38). Older values (the
+      // 2.x client's and ours) snap to the nearest of the four.
       settings::SettingDescriptor size = choiceSetting(
           "size", QStringLiteral("-1"), QT_TRANSLATE_NOOP("SubtitleSettings", "Size"),
-          {{QStringLiteral("-1"), QT_TRANSLATE_NOOP("SubtitleSettings", "Default")},
-           {QStringLiteral("18"), QT_TRANSLATE_NOOP("SubtitleSettings", "Tiny")},
-           {QStringLiteral("24"), QT_TRANSLATE_NOOP("SubtitleSettings", "Small")},
-           {QStringLiteral("32"), QT_TRANSLATE_NOOP("SubtitleSettings", "Normal")},
-           {QStringLiteral("42"), QT_TRANSLATE_NOOP("SubtitleSettings", "Large")},
+          {{QStringLiteral("24"), QT_TRANSLATE_NOOP("SubtitleSettings", "Small")},
+           {QStringLiteral("-1"), QT_TRANSLATE_NOOP("SubtitleSettings", "Normal")},
+           {QStringLiteral("48"), QT_TRANSLATE_NOOP("SubtitleSettings", "Large")},
            {QStringLiteral("60"), QT_TRANSLATE_NOOP("SubtitleSettings", "Huge")}},
           "subtitles.size");
+      size.fromLegacy = [](const QVariant& value) {
+        return QVariant(QString::number(snapSubtitleSize(value.toString().toInt())));
+      };
       size.description = QT_TRANSLATE_NOOP("SubtitleSettings", "Plain subtitles, such as SRT");
       section.settings.append(size);
 
@@ -648,7 +660,13 @@ namespace jfd::desktop {
     // The setting and the player's own switch stay in step.
     settings::Settings& settings = *services.settings;
     model.setAutoSkip(settings.value(AutoSkipKey).toBool());
-    model.setSubtitleSize(settings.value(SubtitleSection + QLatin1String("size")).toString().toInt());
+    {
+      const QString sizeKey = SubtitleSection + QLatin1String("size");
+      const QString stored = settings.value(sizeKey).toString();
+      const QString snapped = QString::number(snapSubtitleSize(stored.toInt()));
+      if (stored != snapped) settings.setValue(sizeKey, snapped);
+      model.setSubtitleSize(snapped.toInt());
+    }
     model.setSubtitlePlacement(settings.value(SubtitleSection + QLatin1String("placement")).toString());
     // On here and on the server: Web's "play the next episode
     // automatically" is the user's choice too.
@@ -778,6 +796,12 @@ namespace jfd::desktop {
         }
         model.play(itemId, startTicks, mediaSourceId);
         navigator.navigate(QStringLiteral("player"));
+      });
+      // A collection's Play: its items one after another (alone; a group
+      // plays the first one).
+      services.libraryUi->setPlayListHandler([&model, &services](const QStringList& itemIds) {
+        if (services.group != nullptr && services.group->inGroup()) return;
+        model.setPlayList(itemIds);
       });
       // Live TV: on this device only, even in a group (no shared position
       // in a live stream; brief 3.7).

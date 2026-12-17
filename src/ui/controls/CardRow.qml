@@ -6,10 +6,11 @@ import Jfd.Ui.Theme
 // wheel scrolls the page. The
 // delegate is usually a PosterCard bound to the model's roles.
 //
-// With canShowAll, "Show all" is beside the title for the pointer and, for
-// keys and a gamepad, a button after the last card: Right from the last
-// card reaches it, Left goes back. The scroll arrows stay for the pointer:
-// Left and Right along the cards scroll the row already.
+// With canShowAll, one "Show all": beside the title for the mouse, or, when
+// a gamepad or the TV mode drives the focus, a button after the last card.
+// Right from the last card reaches whichever is shown, Left goes back. The
+// scroll arrows stay for the pointer: Left and Right along the cards scroll
+// the row already.
 FocusScope {
     id: row
 
@@ -25,6 +26,13 @@ FocusScope {
     // A "Show all" link beside the title and after the last card.
     property bool canShowAll: false
     signal showAllClicked()
+    // Where "Show all" is: after the cards when the focus is driven.
+    readonly property bool showAllAtEnd: canShowAll && Theme.focusDriven
+
+    function backToCards() {
+        list.positionViewAtEnd()
+        if (list.currentItem) list.currentItem.forceActiveFocus(Qt.TabFocusReason)
+    }
 
     // Scrolls by about a page (the arrows beside the title).
     function page(direction) {
@@ -61,12 +69,14 @@ FocusScope {
             spacing: Theme.spacingSmall
             readonly property bool scrolls: list.contentWidth > list.width + 1
             height: scrolls || row.canShowAll ? (Theme.tvMode ? 48 : 34) : 0
-            visible: !Theme.tvMode
 
             ActionButton {
+                id: headerShowAll
                 objectName: "cardRowShowAll"
-                visible: row.canShowAll
-                focusPolicy: Qt.NoFocus
+                visible: row.canShowAll && !row.showAllAtEnd
+                focusPolicy: Qt.TabFocus
+                Keys.onLeftPressed: row.backToCards()
+                Keys.onRightPressed: {}
                 height: parent.height
                 leftPadding: Theme.spacing
                 rightPadding: Theme.spacing
@@ -76,7 +86,7 @@ FocusScope {
             }
             IconButton {
                 objectName: "cardRowPrevious"
-                visible: tools.scrolls
+                visible: tools.scrolls && !Theme.tvMode
                 focusPolicy: Qt.NoFocus
                 square: true
                 width: parent.height
@@ -88,7 +98,7 @@ FocusScope {
             }
             IconButton {
                 objectName: "cardRowNext"
-                visible: tools.scrolls
+                visible: tools.scrolls && !Theme.tvMode
                 focusPolicy: Qt.NoFocus
                 square: true
                 width: parent.height
@@ -127,9 +137,9 @@ FocusScope {
         preferredHighlightEnd: width - Theme.spacingHuge
         cacheBuffer: 2 * Theme.thumbWidth
 
-        // Right from the last card: "Show all" after it.
+        // Right from the last card: "Show all".
         Keys.onRightPressed: (event) => {
-            const tile = list.footerItem ? list.footerItem.tile : null
+            const tile = !row.showAllAtEnd ? headerShowAll : list.footerItem ? list.footerItem.tile : null
             if (!row.canShowAll || !tile || list.currentIndex !== list.count - 1) {
                 event.accepted = false
                 return
@@ -140,9 +150,9 @@ FocusScope {
 
         footer: Item {
             readonly property alias tile: showAllTile
-            width: row.canShowAll ? showAllTile.width + Theme.spacing : 0
+            width: row.showAllAtEnd ? showAllTile.width + Theme.spacing : 0
             height: list.height
-            visible: row.canShowAll
+            visible: row.showAllAtEnd
 
             ActionButton {
                 id: showAllTile
@@ -155,10 +165,7 @@ FocusScope {
                 text: qsTr("Show all")
                 onClicked: row.showAllClicked()
                 // Left: back to the last card; Right: nothing further.
-                Keys.onLeftPressed: {
-                    list.positionViewAtEnd()
-                    if (list.currentItem) list.currentItem.forceActiveFocus(Qt.TabFocusReason)
-                }
+                Keys.onLeftPressed: row.backToCards()
                 Keys.onRightPressed: {}
             }
         }

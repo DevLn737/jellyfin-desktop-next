@@ -22,13 +22,7 @@ Rectangle {
                                       : Overlay.success
     readonly property int viewers: group.participants.length
     // A colour per name, the same on every screen.
-    readonly property var avatarColors: ["#c0566b", "#5b6fd6", "#3f9a7f", "#c08a3e", "#8a5bc0"]
-
-    function avatarColor(name) {
-        let sum = 0
-        for (let i = 0; i < name.length; ++i) sum = (sum + name.charCodeAt(i)) % 997
-        return avatarColors[sum % avatarColors.length]
-    }
+    function avatarColor(name) { return Theme.avatarColor(name) }
 
     visible: group.inGroup
     implicitWidth: row.implicitWidth + 2 * Theme.spacing

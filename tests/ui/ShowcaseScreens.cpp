@@ -562,6 +562,37 @@ namespace {
         if (t && other.id != id && other.type == t->type) out.append(titleJson(other));
       return page(out);
     }
+    // A person (p0) in two films and a series; a collection (c1) of three
+    // films.
+    if (path == QLatin1String("/Items/p0"))
+      return json(QJsonObject{{QStringLiteral("Id"), QStringLiteral("p0")},
+                              {QStringLiteral("Name"), QStringLiteral("Анна Северова")},
+                              {QStringLiteral("Type"), QStringLiteral("Person")},
+                              {QStringLiteral("Overview"), QStringLiteral("Актриса театра и кино.")},
+                              {QStringLiteral("ImageTags"), QJsonObject{{QStringLiteral("Primary"), QStringLiteral("p")}}},
+                              {QStringLiteral("UserData"), userData(false, 0, false)}});
+    if (path == QLatin1String("/Items") && !queryValue(request, QStringLiteral("personIds")).isEmpty()) {
+      const QString types = queryValue(request, QStringLiteral("includeItemTypes"));
+      QJsonArray out;
+      if (types.contains(QLatin1String("Movie")))
+        for (const char* id : {"m1", "m3"}) out.append(titleJson(*titleById(QLatin1String(id))));
+      if (types.contains(QLatin1String("Series"))) out.append(titleJson(*titleById(QStringLiteral("s1"))));
+      return page(out);
+    }
+    if (path == QLatin1String("/Items/c1"))
+      return json(QJsonObject{{QStringLiteral("Id"), QStringLiteral("c1")},
+                              {QStringLiteral("Name"), QStringLiteral("Северная коллекция")},
+                              {QStringLiteral("Type"), QStringLiteral("BoxSet")},
+                              {QStringLiteral("IsFolder"), true},
+                              {QStringLiteral("Overview"), QStringLiteral("Три фильма о дороге на север.")},
+                              {QStringLiteral("ImageTags"), QJsonObject{{QStringLiteral("Primary"), QStringLiteral("p")}}},
+                              {QStringLiteral("BackdropImageTags"), QJsonArray{QStringLiteral("b")}},
+                              {QStringLiteral("UserData"), userData(false, 0, false)}});
+    if (path == QLatin1String("/Items") && queryValue(request, QStringLiteral("parentId")) == QLatin1String("c1")) {
+      QJsonArray out;
+      for (const char* id : {"m1", "m3", "m6"}) out.append(titleJson(*titleById(QLatin1String(id))));
+      return page(out);
+    }
     if (path.startsWith(QLatin1String("/Items/")) && path.count(QLatin1Char('/')) == 2) {
       const QString id = path.section(QLatin1Char('/'), 2, 2);
       if (id == QLatin1String("Filters"))
@@ -1066,6 +1097,10 @@ TEST_CASE("Search: under All a row per kind, each with its own card shape") {
     CHECK(waitFor([&] { return row->isVisible() && row->property("count").toInt() > 0; }, Timeout));
   }
   CHECK_FALSE(findItem(groups, QStringLiteral("searchGroup_music"))->isVisible());
+  // "се" starts one film's name: it is the top result, first.
+  QQuickItem* best = findItem(groups, QStringLiteral("searchGroup_bestMatch"));
+  REQUIRE(best != nullptr);
+  CHECK(waitFor([&] { return best->isVisible() && best->property("count").toInt() == 1; }, Timeout));
   // Episodes as 16:9 stills, people round.
   const auto shapeIn = [&](const char* kind) {
     QQuickItem* row = findItem(groups, QStringLiteral("searchGroup_") + QLatin1String(kind));
@@ -1079,10 +1114,10 @@ TEST_CASE("Search: under All a row per kind, each with its own card shape") {
   CHECK(shapeIn("movies") == QLatin1String("poster"));
   Showcase::settle(500);
   show.screenshot(QStringLiteral("search-1600-all"));
-  // Down from the field goes to the first row.
+  // Down from the field goes to the first row, the top result.
   show.item("searchField")->forceActiveFocus(Qt::TabFocusReason);
   QTest::keyClick(show.window, Qt::Key_Down);
-  CHECK(waitFor([&] { return findItem(groups, QStringLiteral("searchGroup_movies"))->hasActiveFocus(); }, Timeout));
+  CHECK(waitFor([&] { return best->hasActiveFocus(); }, Timeout));
 
   // One kind: one grid.
   QMetaObject::invokeMethod(show.item("searchKind_movies"), "clicked");
@@ -1102,6 +1137,30 @@ namespace {
     QHighDpiScaling::setScreenFactor(window->screen(), factor);
     QWindowSystemInterface::handleWindowDevicePixelRatioChanged<QWindowSystemInterface::SynchronousDelivery>(window);
   }
+}
+
+TEST_CASE("A person's films and series as tabs; a collection with Play") {
+  Showcase show;
+  show.resize(1600, 900);
+  REQUIRE(waitFor([&] { return show.screens->home().featured()->count() == 5; }, Timeout));
+  REQUIRE(show.navigator->navigate(QStringLiteral("person/p0")));
+  QQuickItem* kinds = nullptr;
+  REQUIRE(waitFor([&] { return (kinds = show.item("personKinds")) != nullptr && kinds->isVisible(); }, Timeout));
+  QQuickItem* grid = show.item("personGrid");
+  REQUIRE(grid != nullptr);
+  CHECK(waitFor([&] { return grid->property("count").toInt() == 2; }, Timeout));
+  CHECK(show.item("personFavorite")->isVisible());
+  Showcase::settle(400);
+  show.screenshot(QStringLiteral("person-1600"));
+  QMetaObject::invokeMethod(findItem(kinds, QStringLiteral("personKinds_1")), "clicked");
+  CHECK(waitFor([&] { return grid->property("count").toInt() == 1; }, Timeout));
+
+  REQUIRE(show.navigator->navigate(QStringLiteral("collection/c1")));
+  QQuickItem* play = nullptr;
+  REQUIRE(waitFor([&] { return (play = show.item("collectionPlay")) != nullptr && play->isVisible(); }, Timeout));
+  CHECK(show.item("collectionFavorite")->isVisible());
+  Showcase::settle(400);
+  show.screenshot(QStringLiteral("collection-1600"));
 }
 
 TEST_CASE("A new screen scale on a page with cast photos does not crash") {

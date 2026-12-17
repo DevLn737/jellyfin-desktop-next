@@ -527,6 +527,7 @@ RoutePage {
                 cardWidth: Math.round(Theme.posterWidth * sizeFactor)
                 cardHeight: Math.round(cardWidth / Theme.posterAspect) + Theme.cardCaptionHeight
                 delegate: ItemCard { cardWidth: grid.cardWidth }
+                loading: page.library !== null && page.library.loading
 
                 function showRow(row) {
                     if (row < 0 || row >= count)
@@ -550,21 +551,6 @@ RoutePage {
                     function onLetterLocated(letter, row) { grid.showRow(row) }
                 }
 
-                // While the first page loads: grey cards where the grid will be.
-                Flow {
-                    objectName: "librarySkeleton"
-                    width: parent.width
-                    spacing: Theme.spacing
-                    visible: page.library && page.library.loading && grid.count === 0
-                    Repeater {
-                        model: visible ? 12 : 0
-                        SkeletonBox {
-                            width: grid.cardWidth
-                            height: Math.round(grid.cardWidth / Theme.posterAspect)
-                            radius: Theme.radiusLarge
-                        }
-                    }
-                }
                 // Nothing at all, or nothing left by the filters (they can
                 // all go at once).
                 StateMessage {
@@ -587,80 +573,6 @@ RoutePage {
                 Layout.fillHeight: true
                 visible: page.library !== null && page.library.alphabetical && grid.view.contentHeight > grid.height
                 onLetterChosen: (letter) => page.library.locateLetter(letter)
-            }
-        }
-    }
-
-    // A row of choices, one of them chosen (the watched state). `model` is a list of { value, label }; `activated(value)`
-    // says which was pressed.
-    component Segmented: FocusScope {
-        id: segmented
-        property var model: []
-        property var currentValue
-        readonly property int currentIndex: {
-            for (let i = 0; i < model.length; ++i)
-                if (model[i].value === currentValue) return i
-            return -1
-        }
-        signal activated(var value)
-
-        implicitWidth: segmentRow.implicitWidth + 2 * frame.padding
-        implicitHeight: Theme.controlHeight
-        activeFocusOnTab: true
-
-        Rectangle {
-            id: frame
-            readonly property int padding: 3
-            anchors.fill: parent
-            radius: Theme.radius + 2
-            color: Qt.alpha(Theme.text, 0.04)
-            border.width: 1
-            border.color: Theme.glassBorder
-        }
-        Row {
-            id: segmentRow
-            x: frame.padding
-            y: frame.padding
-            spacing: 2
-            Repeater {
-                model: segmented.model
-                T.AbstractButton {
-                    id: segment
-                    required property var modelData
-                    required property int index
-                    readonly property bool chosen: index === segmented.currentIndex
-                    objectName: segmented.objectName + "_" + index
-                    // Shared out evenly when the control is wider than its
-                    // labels (the filters panel).
-                    width: Math.max(implicitWidth, (segmented.width - 2 * frame.padding - (segmented.model.length - 1) * segmentRow.spacing) / segmented.model.length)
-                    implicitWidth: segmentText.implicitWidth + 2 * Theme.spacing
-                    height: segmented.height - 2 * frame.padding
-                    focus: chosen
-                    focusPolicy: Qt.StrongFocus
-                    hoverEnabled: true
-                    Accessible.role: Accessible.RadioButton
-                    Accessible.checked: chosen
-                    Accessible.name: modelData.label
-                    Keys.onReturnPressed: segment.clicked()
-                    Keys.onEnterPressed: segment.clicked()
-                    onClicked: segmented.activated(modelData.value)
-                    contentItem: Text {
-                        id: segmentText
-                        text: segment.modelData.label
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        color: segment.chosen || segment.hovered ? Theme.text : Theme.textSecondary
-                        font.pixelSize: Theme.fontSizeBody
-                        font.weight: Font.Bold
-                        elide: Text.ElideRight
-                    }
-                    background: Rectangle {
-                        radius: Theme.radius
-                        color: segment.chosen ? Qt.alpha(Theme.text, 0.12)
-                             : segment.hovered ? Qt.alpha(Theme.text, 0.05) : "transparent"
-                        FocusFrame { shown: segment.visualFocus; inset: 0 }
-                    }
-                }
             }
         }
     }

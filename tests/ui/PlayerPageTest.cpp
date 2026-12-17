@@ -384,12 +384,12 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   QQuickItem* tune = nullptr;
   REQUIRE(waitFor([&] { return (tune = find(f.page, "tuneMenu")) != nullptr; }, 2000));
   CHECK(tune->property("section").toString() == QStringLiteral("subtitles"));
-  QQuickItem* large = find(tune, "subtitleSize42");
+  QQuickItem* large = find(tune, "subtitleSize48");
   REQUIRE(large != nullptr);
   CHECK(large->isVisible());
   CHECK(large->isEnabled());
   QMetaObject::invokeMethod(large, "clicked");
-  CHECK(f.player->subtitleSize() == 42);
+  CHECK(f.player->subtitleSize() == 48);
   CHECK(large->property("selected").toBool());
   shoot("player-1280-subtitles");
   // Back: to the tracks it came from.

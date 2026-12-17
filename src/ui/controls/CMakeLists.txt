@@ -28,6 +28,7 @@ qt_add_qml_module(jfd_ui_controls
     PopupMenu.qml
     PosterCard.qml
     RoomCard.qml
+    Segmented.qml
     SectionHeader.qml
     SkeletonBox.qml
     SmoothWheel.qml

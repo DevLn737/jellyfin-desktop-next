@@ -57,13 +57,13 @@ namespace jfd::ui {
     m_routes[QStringLiteral("library")].optionalArgument = true;
     add("item", true, false, true);
     add("collection", true, false, true);
+    // A person's page (a cast member on an item page, a search result).
+    add("person", true, false, true);
     addListed("search", "search", QT_TRANSLATE_NOOP("Sidebar", "Search"), 350);
     addListed("customizeHome", "tune", QT_TRANSLATE_NOOP("Sidebar", "Customize home"), 950,
               RouteSpec::Placement::AccountMenu);
     add("player", false, false, false);
-    addListed("group", "group", QT_TRANSLATE_NOOP("Sidebar", "Watch together"), 300);
-    // The pill's word: the full one stood out beside the others.
-    m_routes[QStringLiteral("group")].sidebar.shortText = QString::fromUtf8(QT_TRANSLATE_NOOP("Sidebar", "Rooms"));
+    addListed("group", "group", QT_TRANSLATE_NOOP("Sidebar", "Rooms"), 300);
     addListed("settings", "settings", QT_TRANSLATE_NOOP("Sidebar", "Settings"), 900,
               RouteSpec::Placement::AccountMenu);
   }

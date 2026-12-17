@@ -83,7 +83,8 @@ namespace jfd::library {
     void setLibraryId(const QString& id);
     // The library's CollectionType; decides which item types are listed.
     // CollectionItems lists the items of one collection (a BoxSet) instead,
-    // PersonItems the films and series a person (the id) appears in.
+    // PersonItems the films and series a person (the id) appears in,
+    // PersonMovies and PersonSeries only the films or only the series.
     QString collectionType() const { return m_collectionType; }
     void setCollectionType(const QString& type);
     QString sortBy() const { return m_sortBy; }
@@ -132,6 +133,11 @@ namespace jfd::library {
     static QStringList itemTypesFor(const QString& collectionType);
     static inline const QString CollectionItems = QStringLiteral("jfd-collection");
     static inline const QString PersonItems = QStringLiteral("jfd-person");
+    static inline const QString PersonMovies = QStringLiteral("jfd-person-movies");
+    static inline const QString PersonSeries = QStringLiteral("jfd-person-series");
+    static bool isPersonType(const QString& collectionType) {
+      return collectionType == PersonItems || collectionType == PersonMovies || collectionType == PersonSeries;
+    }
 
     void follow(LibraryUpdates& updates);
 

@@ -16,6 +16,10 @@ FocusScope {
     readonly property alias view: grid
     property int cardWidth: Theme.posterWidth
     property int cardHeight: Math.round(Theme.posterWidth / Theme.posterAspect) + Theme.cardCaptionHeight
+    // While the first cards load: grey cards with their caption lines where
+    // they will be (the same on every grid).
+    property bool loading: false
+    property real cardAspect: Theme.posterAspect
 
     activeFocusOnTab: true
 
@@ -53,6 +57,29 @@ FocusScope {
             const lastRow = Math.floor((count - 1) / columns)
             const row = Math.floor(currentIndex / columns)
             step(row < lastRow ? Math.min(currentIndex + columns, count - 1) : -1, event)
+        }
+    }
+
+    Flow {
+        objectName: "gridSkeleton"
+        anchors.fill: parent
+        visible: root.loading && grid.count === 0
+        Repeater {
+            model: parent.visible ? grid.columns * 2 : 0
+            Item {
+                width: grid.cellWidth
+                height: grid.cellHeight
+                Column {
+                    spacing: Theme.spacingSmall
+                    SkeletonBox {
+                        width: root.cardWidth
+                        height: Math.round(root.cardWidth / root.cardAspect)
+                        radius: Theme.radiusLarge
+                    }
+                    SkeletonBox { width: Math.round(root.cardWidth * 0.8); height: 12 }
+                    SkeletonBox { width: Math.round(root.cardWidth * 0.5); height: 10 }
+                }
+            }
         }
     }
 }

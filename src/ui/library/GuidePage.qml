@@ -144,23 +144,25 @@ RoutePage {
                 objectName: "guideRecordings"
                 visible: Library.recorder !== null && Library.recorder.available
                 text: qsTr("Recordings")
-                focusPolicy: Qt.NoFocus
                 onClicked: Navigator.navigate("recordings")
+            }
+            IconButton {
+                objectName: "guideEarlier"
+                iconSource: Icons.left
+                toolTipText: qsTr("Earlier")
+                Accessible.name: qsTr("Earlier")
+                onClicked: if (page.guide) page.guide.pageFocus(-1)
             }
             ActionButton {
                 objectName: "guideNow"
                 text: qsTr("Now")
-                focusPolicy: Qt.NoFocus
                 onClicked: if (page.guide) page.guide.focusNow()
             }
-            ActionButton {
-                text: qsTr("Earlier")
-                focusPolicy: Qt.NoFocus
-                onClicked: if (page.guide) page.guide.pageFocus(-1)
-            }
-            ActionButton {
-                text: qsTr("Later")
-                focusPolicy: Qt.NoFocus
+            IconButton {
+                objectName: "guideLater"
+                iconSource: Icons.right
+                toolTipText: qsTr("Later")
+                Accessible.name: qsTr("Later")
                 onClicked: if (page.guide) page.guide.pageFocus(1)
             }
         }

@@ -4,12 +4,12 @@ import Jfd.Ui.Controls
 import Jfd.Ui.Shell
 import Jfd.Ui.Group
 
-// The route "group", "Watch together": outside a room the rooms on the
+// The route "group", "Rooms": outside a room the rooms on the
 // server (RoomsPage), in one the room itself (RoomPage).
 RoutePage {
     id: page
 
-    title: qsTr("Watch together")
+    title: qsTr("Rooms")
 
     readonly property var group: GroupSession
     readonly property bool inGroup: group.inGroup

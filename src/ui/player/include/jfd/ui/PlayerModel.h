@@ -278,6 +278,9 @@ namespace jfd::ui {
     Q_INVOKABLE void updateProgram();
     // Plays one of `episodes` from the start, alone.
     Q_INVOKABLE void playEpisode(const QString& itemId);
+    // The next play() of one of these items plays them in this order, one
+    // after another (Next and the automatic next go along the list).
+    void setPlayList(const QStringList& itemIds);
     Q_INVOKABLE void stop();
     // The video moves to the picture-in-picture window (its host calls
     // attachVideo) and back; playback goes on. leavePip() also emits
@@ -444,6 +447,7 @@ namespace jfd::ui {
     double m_audioDelay = 0;
     // The episode the queue was built for, and its neighbours.
     QString m_queueItem;
+    QStringList m_playList;
     QString m_nextId;
     QString m_previousId;
     QVariantList m_episodes;

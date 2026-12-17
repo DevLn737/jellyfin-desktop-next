@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQml.Models
 import Jfd.Ui.Theme
 import Jfd.Ui.Controls
 import Jfd.Ui.Shell
@@ -113,7 +114,12 @@ RoutePage {
             id: recordingList
             objectName: "recordingList"
             Layout.fillWidth: true
+            // As tall as its rows (no band under a short list); a long
+            // list takes the room the schedule leaves.
             Layout.fillHeight: true
+            Layout.preferredHeight: count > 0 ? contentHeight : Theme.minHitSize * 3
+            Layout.maximumHeight: Layout.preferredHeight
+            Layout.minimumHeight: Theme.minHitSize * 2
             clip: true
             focus: true
             spacing: Theme.spacingTiny
@@ -170,7 +176,7 @@ RoutePage {
             Layout.preferredHeight: Math.max(Theme.minHitSize * 2, Math.min(contentHeight, page.height * 0.4))
             clip: true
             spacing: Theme.spacingTiny
-            model: page.recorder
+            model: scheduleModel
             keyNavigationEnabled: true
             boundsBehavior: Flickable.StopAtBounds
             // The first row is current once the list fills.
@@ -183,8 +189,23 @@ RoutePage {
                     event.accepted = false
             }
 
-            delegate: TimerRow {
-                width: ListView.view.width
+            // The one recording now is in the recordings above, with its
+            // Stop button: not twice.
+            DelegateModel {
+                id: scheduleModel
+                model: page.recorder
+                groups: DelegateModelGroup { id: listed; name: "listed" }
+                filterOnGroup: "listed"
+                items.includeByDefault: true
+                items.onChanged: {
+                    for (let i = 0; i < items.count; ++i) {
+                        const entry = items.get(i)
+                        entry.inListed = entry.model.isSeries || !entry.model.recording
+                    }
+                }
+                delegate: TimerRow {
+                    width: ListView.view.width
+                }
             }
 
             StateMessage {
@@ -192,13 +213,16 @@ RoutePage {
                 anchors.centerIn: parent
                 width: parent.width
                 visible: page.recorder !== null && !page.recorder.loading
-                         && (page.recorder.errorText.length > 0 || page.recorder.count === 0)
+                         && (page.recorder.errorText.length > 0 || scheduleList.count === 0)
                 kind: page.recorder && page.recorder.errorText.length > 0
                       ? (Library.online ? "error" : "offline") : "empty"
                 description: page.recorder && page.recorder.errorText.length > 0 ? page.recorder.errorText
                              : qsTr("No recordings are scheduled.")
                 onRetry: page.recorder.reload()
             }
+        }
+        Item {
+            Layout.fillHeight: true
         }
     }
 
@@ -287,6 +311,9 @@ RoutePage {
         FocusFrame {
             shown: row.current
         }
+        HoverHandler {
+            id: rowHover
+        }
         MouseArea {
             id: mouse
             anchors.fill: parent
@@ -364,6 +391,8 @@ RoutePage {
                 id: deleteButton
                 objectName: "recordingDelete"
                 visible: !row.inProgress || row.timerId.length > 0
+                // Delete only on the row under the mouse or the focus.
+                opacity: row.inProgress || rowHover.hovered || row.current || activeFocus ? 1 : 0
                 text: row.inProgress ? qsTr("Stop recording") : qsTr("Delete")
                 onClicked: row.remove()
                 // Back to the row (its own scope would hand the focus

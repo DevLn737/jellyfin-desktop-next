@@ -156,6 +156,14 @@ QtObject {
     readonly property real squareAspect: 1
     // Card shapes: "poster" (2:3), "thumb" (16:9), "square" (album covers)
     // and "circle" (artists: a square image cut round).
+    // A person's colour, the same on every screen (room page, player).
+    readonly property var avatarColors: ["#c0566b", "#5b6fd6", "#3f9a7f", "#c08a3e", "#8a5bc0"]
+    function avatarColor(name) {
+        let sum = 0
+        for (let i = 0; i < name.length; ++i) sum = (sum + name.charCodeAt(i)) % 997
+        return avatarColors[sum % avatarColors.length]
+    }
+
     function cardWidthFor(shape) {
         return shape === "thumb" ? thumbWidth : (shape === "square" || shape === "circle") ? squareWidth : posterWidth
     }

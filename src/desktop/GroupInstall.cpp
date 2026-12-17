@@ -42,7 +42,7 @@ namespace jfd::desktop {
     settings::SectionDescriptor section;
     section.id = QStringLiteral("syncplay");
     section.context = "GroupSettings";
-    section.title = QT_TRANSLATE_NOOP("GroupSettings", "Watch together");
+    section.title = QT_TRANSLATE_NOOP("GroupSettings", "Rooms");
     section.order = 110;
 
     settings::SettingDescriptor speed;

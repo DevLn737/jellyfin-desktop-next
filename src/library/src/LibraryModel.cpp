@@ -50,6 +50,8 @@ namespace jfd::library {
     // Whatever the collection holds.
     if (collectionType == CollectionItems) return {};
     if (collectionType == PersonItems) return {QStringLiteral("Movie"), QStringLiteral("Series")};
+    if (collectionType == PersonMovies) return {QStringLiteral("Movie")};
+    if (collectionType == PersonSeries) return {QStringLiteral("Series")};
     return {QStringLiteral("Movie"), QStringLiteral("Series"), QStringLiteral("Video")};
   }
 
@@ -275,7 +277,7 @@ namespace jfd::library {
 
     loadPage(0);
     // A person's titles have no filters of their own to offer.
-    if (m_collectionType == PersonItems) return;
+    if (isPersonType(m_collectionType)) return;
     const quint64 generation = m_generation;
     m_client.itemFilters(m_libraryId, itemTypes(), this,
                          [this, generation](api::Result<api::ItemFilters> result) {
@@ -293,7 +295,7 @@ namespace jfd::library {
 
   api::ItemQuery LibraryModel::listQuery() const {
     api::ItemQuery query;
-    if (m_collectionType == PersonItems)
+    if (isPersonType(m_collectionType))
       query.personIds = {m_libraryId};
     else
       query.parentId = m_libraryId;

@@ -228,8 +228,8 @@
 <context>
     <name>GroupSettings</name>
     <message>
-        <source>Watch together</source>
-        <translation>Смотреть вместе</translation>
+        <source>Rooms</source>
+        <translation>Комнаты</translation>
     </message>
     <message>
         <source>Catch up by changing speed</source>
@@ -787,10 +787,6 @@
     <message>
         <source>Default</source>
         <translation>По умолчанию</translation>
-    </message>
-    <message>
-        <source>Tiny</source>
-        <translation>Очень маленький</translation>
     </message>
     <message>
         <source>Small</source>
