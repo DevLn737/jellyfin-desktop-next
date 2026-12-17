@@ -30,12 +30,19 @@ FocusScope {
         border.width: 1
         border.color: Theme.glassBorder
     }
+    function focusSegment(index) {
+        const item = segmentRepeater.itemAt(index)
+        if (item) item.forceActiveFocus(Qt.TabFocusReason)
+        return item !== null
+    }
+
     Row {
         id: segmentRow
         x: frame.padding
         y: frame.padding
         spacing: 2
         Repeater {
+            id: segmentRepeater
             model: segmented.model
             T.AbstractButton {
                 id: segment
@@ -54,6 +61,10 @@ FocusScope {
                 Accessible.role: Accessible.RadioButton
                 Accessible.checked: chosen
                 Accessible.name: modelData.label
+                // Left and Right walk the segments; past the ends they go on
+                // to whatever is beside the control.
+                Keys.onLeftPressed: (event) => { event.accepted = segmented.focusSegment(index - 1) }
+                Keys.onRightPressed: (event) => { event.accepted = segmented.focusSegment(index + 1) }
                 Keys.onReturnPressed: segment.clicked()
                 Keys.onEnterPressed: segment.clicked()
                 onClicked: segmented.activated(modelData.value)
@@ -64,7 +75,7 @@ FocusScope {
                     verticalAlignment: Text.AlignVCenter
                     color: segment.chosen || segment.hovered ? Theme.text : Theme.textSecondary
                     font.pixelSize: Theme.fontSizeBody
-                    font.weight: Font.Bold
+                    font.weight: Theme.fontWeightBold
                     elide: Text.ElideRight
                 }
                 background: Rectangle {

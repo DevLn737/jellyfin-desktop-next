@@ -878,7 +878,7 @@ RoutePage {
                           : page.mainTitle
                     color: Overlay.text
                     font.pixelSize: Theme.fontSizeLarge
-                    font.weight: Font.ExtraBold
+                    font.weight: Theme.fontWeightHeavy
                     elide: Text.ElideRight
                 }
                 // An episode: its season, number and name under the series.
@@ -889,7 +889,7 @@ RoutePage {
                     text: page.episodeLine
                     color: Overlay.textSecondary
                     font.pixelSize: Theme.fontSizeBody
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightNormal
                     elide: Text.ElideRight
                 }
                 // A channel: the programme on now, its times and progress.

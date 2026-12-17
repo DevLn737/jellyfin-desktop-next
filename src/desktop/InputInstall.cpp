@@ -70,7 +70,8 @@ namespace jfd::desktop {
     settings::SettingDescriptor check;
     check.key = QStringLiteral("checkButtons");
     check.type = settings::SettingType::Action;
-    check.label = QT_TRANSLATE_NOOP("InputSettings", "Check the buttons");
+    check.label = QT_TRANSLATE_NOOP("InputSettings", "Gamepad buttons");
+    check.actionText = QT_TRANSLATE_NOOP("InputSettings", "Check");
     section.settings.append(check);
 
     return registry.registerSection(std::move(section));

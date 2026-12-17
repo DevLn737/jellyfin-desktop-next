@@ -387,6 +387,24 @@ TEST_CASE("The account menu signs out after a confirmation") {
   CHECK(signOut.count() == 1);
 }
 
+TEST_CASE("Downloads running: a ring in the top bar, gone when none run") {
+  QQmlEngine engine;
+  QQuickWindow window;
+  window.resize(1000, 700);
+  auto object = create(engine, "import QtQuick\nimport Jfd.Ui.Shell\nTopNav { width: 1000; accountName: \"Server\" }");
+  auto* bar = qobject_cast<QQuickItem*>(object.get());
+  REQUIRE(bar != nullptr);
+  bar->setParentItem(window.contentItem());
+  window.show();
+  auto* button = bar->findChild<QQuickItem*>(QStringLiteral("topNavDownloads"));
+  REQUIRE(button != nullptr);
+  CHECK_FALSE(button->isVisible());
+  bar->setProperty("downloadProgress", 0.4);
+  CHECK(button->isVisible());
+  CHECK(button->activeFocusOnTab());
+  bar->setProperty("downloadProgress", -1);
+  CHECK_FALSE(button->isVisible());
+}
 
 namespace {
   // Resident memory in bytes (Linux; elsewhere 0, and the growth check is skipped).

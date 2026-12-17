@@ -267,12 +267,16 @@
         <translation>И когда окно не активно</translation>
     </message>
     <message>
-        <source>Gamepad works in the background</source>
-        <translation>Геймпад работает в фоне</translation>
+        <source>Gamepad buttons</source>
+        <translation>Кнопки геймпада</translation>
     </message>
     <message>
-        <source>Check the buttons</source>
-        <translation>Проверить кнопки</translation>
+        <source>Check</source>
+        <translation>Проверить</translation>
+    </message>
+    <message>
+        <source>Gamepad works in the background</source>
+        <translation>Геймпад работает в фоне</translation>
     </message>
 </context>
 <context>
@@ -353,8 +357,12 @@
         <translation>Версия 2.x</translation>
     </message>
     <message>
-        <source>Import settings from version 2.x</source>
-        <translation>Перенести настройки из версии 2.x</translation>
+        <source>Settings from version 2.x</source>
+        <translation>Настройки из версии 2.x</translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Перенести</translation>
     </message>
     <message>
         <source>Replaces the settings changed here</source>

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import QtQuick.Templates as T
 import Jfd.Ui.Theme
 import Jfd.Ui.Controls
@@ -138,7 +139,7 @@ RoutePage {
                                         text: tabButton.modelData.label
                                         color: tabButton.current || tabButton.hovered ? Theme.text : Theme.textSecondary
                                         font.pixelSize: Theme.fontSizeBody
-                                        font.weight: Font.Bold
+                                        font.weight: Theme.fontWeightBold
                                     }
                                     // The open tab's count.
                                     Text {
@@ -149,7 +150,7 @@ RoutePage {
                                         text: String(page.list.count)
                                         color: Theme.textDisabled
                                         font.pixelSize: Theme.fontSizeSmall
-                                        font.weight: Font.Bold
+                                        font.weight: Theme.fontWeightBold
                                     }
                                 }
                                 background: Rectangle {
@@ -293,6 +294,7 @@ RoutePage {
                             objectName: "musicRecentlyAdded"
                             width: features.cardWidth
                             title: qsTr("Recently added")
+                            cover: page.addedList ? page.addedList.firstImage : ""
                             subtitle: page.addedList ? qsTr("%n album(s)", "", page.addedList.count) : ""
                             onOpened: {
                                 page.showTab("albums")
@@ -305,6 +307,7 @@ RoutePage {
                             objectName: "musicFavourites"
                             width: features.cardWidth
                             title: qsTr("Favourites")
+                            cover: page.favouriteList ? page.favouriteList.firstImage : ""
                             subtitle: page.favouriteList ? qsTr("%n track(s)", "", page.favouriteList.count) : ""
                             enabled: page.favouriteList !== null && page.favouriteList.count > 0
                             onOpened: {
@@ -366,6 +369,8 @@ RoutePage {
         id: card
         property string title
         property string subtitle
+        // The first cover of the card's list, on the right under a shade.
+        property url cover
         signal opened()
         signal played()
         height: 150
@@ -391,6 +396,56 @@ RoutePage {
                     GradientStop { position: 1; color: Qt.alpha(Theme.accent, card.hovered ? 0.30 : 0.22) }
                 }
             }
+            Item {
+                id: coverBox
+                objectName: card.objectName + "Cover"
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: Math.min(parent.width * 0.6, 320)
+                clip: true
+                visible: coverImage.status === Image.Ready
+                // The card's round corners on the right (not bound to the
+                // image's status: see the item page's cast).
+                layer.enabled: card.cover.toString().length > 0
+                layer.effect: MultiEffect {
+                    maskEnabled: true
+                    maskSource: coverMask
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1.0
+                }
+                Image {
+                    id: coverImage
+                    anchors.fill: parent
+                    asynchronous: true
+                    fillMode: Image.PreserveAspectCrop
+                    sourceSize.width: Math.ceil(320 * Screen.devicePixelRatio)
+                    source: card.cover.toString().length > 0 ? Library.image(card.cover) : ""
+                    opacity: card.hovered ? 0.85 : 0.7
+                }
+                // The cover fades into the card towards the title.
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: Theme.surfaceRaised }
+                        GradientStop { position: 0.6; color: Qt.alpha(Theme.surfaceRaised, 0.35) }
+                        GradientStop { position: 1; color: Qt.alpha(Theme.surfaceRaised, 0.1) }
+                    }
+                }
+            }
+            Item {
+                id: coverMask
+                anchors.fill: coverBox
+                layer.enabled: true
+                visible: false
+                Rectangle {
+                    x: coverMask.width - card.width
+                    width: card.width
+                    height: coverMask.height
+                    radius: Theme.radiusLarge
+                }
+            }
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
@@ -413,7 +468,7 @@ RoutePage {
                     text: card.title
                     color: Theme.text
                     font.pixelSize: Theme.fontSizeTitle
-                    font.weight: Font.ExtraBold
+                    font.weight: Theme.fontWeightHeavy
                     elide: Text.ElideRight
                 }
                 Text {
@@ -422,7 +477,7 @@ RoutePage {
                     text: card.subtitle
                     color: Theme.textSecondary
                     font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Font.Bold
+                    font.weight: Theme.fontWeightBold
                 }
             }
             IconButton {

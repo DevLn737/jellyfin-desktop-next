@@ -21,6 +21,9 @@ T.ItemDelegate {
     property var listModel
     property PlayGuard guard
     property bool showArtist: true
+    // The artist named above the list (an album's): not repeated per track,
+    // only a guest artist is.
+    property string listArtist
     property bool showAlbum: false
     // Number the rows by their position instead of the track number
     // (playlists, the song list).
@@ -115,7 +118,7 @@ T.ItemDelegate {
             }
             Text {
                 width: parent.width
-                visible: row.showArtist
+                visible: row.showArtist && text.length > 0 && text !== row.listArtist
                 text: row.model.artistName || ""
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontSizeSmall

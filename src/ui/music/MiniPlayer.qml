@@ -8,8 +8,8 @@ import Jfd.Ui.Library
 
 // The floating pill at the bottom of every page with music in the queue:
 // cover, title with artist and album, previous / play / next, the elapsed
-// time, a seek line and the length, the volume on a wide window and Now
-// Playing. Clicking the title or cover opens Now Playing too. The shell
+// time, a seek line and the length, the track's heart, the volume on a
+// wide window and the queue (on Now Playing). Clicking the title or cover opens Now Playing too. The shell
 // hides it in the video player and on the sign-in page. It also holds the
 // music keys (MusicKeys).
 Item {
@@ -27,6 +27,16 @@ Item {
 
     // The music keys work on every screen, the mini-player shown or not.
     MusicKeys {}
+
+    // The track playing, asked of the server for its heart.
+    readonly property var trackItem: Music.createItem("", bar)
+    Binding {
+        target: bar.trackItem
+        property: "itemId"
+        value: MusicSession.currentTrack.id || ""
+        when: bar.shown
+        restoreMode: Binding.RestoreNone
+    }
 
     anchors.left: parent ? parent.left : undefined
     anchors.right: parent ? parent.right : undefined
@@ -79,7 +89,7 @@ Item {
                     text: MusicSession.currentTrack.title || ""
                     color: Theme.text
                     font.pixelSize: Theme.fontSizeBody
-                    font.weight: Font.ExtraBold
+                    font.weight: Theme.fontWeightHeavy
                     elide: Text.ElideRight
                 }
                 Text {
@@ -116,21 +126,10 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 implicitWidth: 52
                 implicitHeight: 52
+                primary: true
                 iconSource: MusicSession.playing ? MusicIcons.pause : MusicIcons.play
                 toolTipText: MusicSession.playing ? qsTr("Pause") : qsTr("Play")
                 onClicked: MusicSession.active ? MusicSession.togglePause() : MusicSession.resume()
-                contentItem: Item {
-                    Icon {
-                        anchors.centerIn: parent
-                        source: playButton.iconSource
-                        color: "#0b0e15"
-                    }
-                }
-                background: Rectangle {
-                    radius: width / 2
-                    color: playButton.down ? "#d8dce4" : playButton.hovered ? "#ffffff" : "#f2f4f8"
-                    FocusFrame { shown: playButton.visualFocus; radius: width / 2 }
-                }
             }
             IconButton {
                 objectName: "miniNext"
@@ -198,10 +197,31 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spacingSmall
 
+            // The track's heart (once the server has said whether it is a
+            // favourite).
+            ToggleIconButton {
+                objectName: "miniFavorite"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: bar.trackItem.loaded && bar.trackItem.itemId === (MusicSession.currentTrack.id || "")
+                iconSource: bar.trackItem.favorite ? Icons.favorite : Icons.favoriteBorder
+                toolTipText: bar.trackItem.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+                on: bar.trackItem.favorite
+                onClicked: bar.trackItem.toggleFavorite()
+            }
+            // A speaker before the volume, so it does not read as a second
+            // seek line. Out of the way on a narrow window; Now Playing has
+            // it too.
+            Icon {
+                objectName: "miniVolumeIcon"
+                visible: volume.visible
+                anchors.verticalCenter: parent.verticalCenter
+                source: Icons.audio
+                size: 20
+                color: Theme.textSecondary
+            }
             ValueSlider {
                 id: volume
                 objectName: "miniVolume"
-                // Out of the way on a narrow window; Now Playing has it too.
                 visible: bar.width >= 960
                 anchors.verticalCenter: parent.verticalCenter
                 width: 96
@@ -219,8 +239,9 @@ Item {
                 id: expand
                 objectName: "miniExpand"
                 anchors.verticalCenter: parent.verticalCenter
-                iconSource: Icons.up
-                toolTipText: qsTr("Now playing")
+                // The queue lives on Now Playing.
+                iconSource: MusicIcons.queue
+                toolTipText: qsTr("Queue")
                 onClicked: Navigator.navigate("nowplaying")
             }
         }

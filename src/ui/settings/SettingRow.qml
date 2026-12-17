@@ -22,6 +22,11 @@ FocusScope {
     required property bool requiresRestart
     // Actions: asked before triggering (sign out); empty runs at once.
     required property string confirmation
+    // Actions: the short verb on the button ("Open"); the label says on what.
+    property string actionText: label
+    // False while the setting this one depends on is off: shown dimmed,
+    // and its editor does nothing.
+    property bool available: true
 
     readonly property bool ranged: maximum > minimum
     // The search's words, marked where they are in the label and description.
@@ -71,16 +76,16 @@ FocusScope {
         }
     }
 
-    Rectangle {
+    // Lit only when the focus came by keys or a gamepad (not after a click).
+    RowHighlight {
         anchors.fill: parent
-        radius: Theme.radius
-        color: row.activeFocus ? Theme.surfaceHover : "transparent"
-        border.width: row.activeFocus ? 1 : 0
-        border.color: Qt.alpha(Theme.focusRing, 0.6)
+        lit: row.activeFocus && editor.item !== null
+             && (editor.item.visualFocus !== undefined ? editor.item.visualFocus : Theme.focusDriven)
     }
 
     Column {
         id: texts
+        opacity: row.available ? 1 : 0.45
         anchors.left: parent.left
         anchors.leftMargin: Theme.spacing
         anchors.right: editor.left
@@ -149,6 +154,8 @@ FocusScope {
         anchors.rightMargin: Theme.spacing
         anchors.verticalCenter: parent.verticalCenter
         focus: true
+        enabled: row.available
+        opacity: row.available ? 1 : 0.45
         sourceComponent: {
             switch (row.type) {
             case "bool": return boolEditor
@@ -194,7 +201,8 @@ FocusScope {
         ActionButton {
             objectName: "editor"
             focus: true
-            text: row.label
+            text: row.actionText
+            Accessible.name: row.label
             onClicked: {
                 if (row.confirmation.length > 0) confirm.open()
                 else AppSettings.trigger(row.key)
@@ -205,7 +213,7 @@ FocusScope {
                 objectName: "confirmAction"
                 title: row.label
                 text: row.confirmation
-                acceptText: row.label
+                acceptText: row.actionText
                 destructive: true
                 onAccepted: AppSettings.trigger(row.key)
             }

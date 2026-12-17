@@ -69,7 +69,7 @@ Item {
                                 : ""
                 color: Theme.text
                 font.pixelSize: Theme.fontSizeBody
-                font.weight: Font.Bold
+                font.weight: Theme.fontWeightBold
                 elide: Text.ElideRight
             }
             Text {

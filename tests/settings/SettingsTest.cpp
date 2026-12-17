@@ -245,8 +245,8 @@ TEST_CASE("The common sections register and keep their keys") {
   CHECK(registry.section(QStringLiteral("window"))->hidden);
   // Sections come in screen order.
   const auto sections = registry.sections();
-  CHECK(sections.first().id == QStringLiteral("account"));
-  CHECK(sections.last().id == QStringLiteral("diagnostics"));
+  // Signing out is the last entry of the screen's list.
+  CHECK(sections.last().id == QStringLiteral("account"));
 }
 
 TEST_CASE("The old Reduce animations switch becomes Simplified effects") {

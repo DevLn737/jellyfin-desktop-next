@@ -103,10 +103,9 @@ RoutePage {
             objectName: "loginColumn"
             width: Math.min(parent.width - 2 * Theme.spacingHuge - 2 * parent.parent.cardPadding, Theme.tvMode ? 760 : 420)
             x: (parent.width - width) / 2
-            // The error line does not count: the form stays where it was
-            // when a message appears above it. Never in a TV's outer 5 %.
+            // A third of the way down; never in a TV's outer 5 %.
             y: Math.max(Theme.spacingHuge, Math.round(page.height * Theme.safeMargin),
-                        (page.height - implicitHeight + (loginError.visible ? loginError.height + spacing : 0)) / 3)
+                        (page.height - implicitHeight) / 3)
             spacing: Theme.spacingLarge
 
             // The app's mark, as in the top bar.
@@ -116,38 +115,13 @@ RoutePage {
                 size: Theme.tvMode ? 72 : 56
             }
 
-            Column {
+            Heading {
                 width: parent.width
-                spacing: Theme.spacingTiny
-                Heading {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: page.step === SignIn.ChooseServer ? qsTr("Connect to a server")
-                        : page.step === SignIn.QuickConnect ? qsTr("Quick Connect")
-                        : page.step === SignIn.Restoring ? qsTr("Signing in")
-                        : qsTr("Who's watching?")
-                }
-                Text {
-                    width: parent.width
-                    visible: page.step === SignIn.Credentials
-                    horizontalAlignment: Text.AlignHCenter
-                    text: page.signIn && page.signIn.publicUsers.length > 0
-                          ? qsTr("Choose a profile or sign in") : qsTr("Sign in to your account")
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSizeBody
-                    wrapMode: Text.Wrap
-                }
-            }
-
-            Text {
-                id: loginError
-                objectName: "loginError"
-                width: parent.width
-                visible: text.length > 0
-                text: page.signIn ? page.signIn.errorText : ""
-                color: Theme.error
-                font.pixelSize: Theme.fontSizeBody
-                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                text: page.step === SignIn.ChooseServer ? qsTr("Connect to a server")
+                    : page.step === SignIn.QuickConnect ? qsTr("Quick Connect")
+                    : page.step === SignIn.Restoring ? qsTr("Signing in")
+                    : qsTr("Who's watching?")
             }
 
             Loader {
@@ -159,6 +133,17 @@ RoutePage {
                 focus: true
             }
         }
+    }
+
+    // The sign-in's error, under the field it is about.
+    component FieldError: Text {
+        objectName: "loginError"
+        width: parent ? parent.width : 0
+        visible: text.length > 0
+        text: page.signIn ? page.signIn.errorText : ""
+        color: Theme.error
+        font.pixelSize: Theme.fontSizeSmall
+        wrapMode: Text.Wrap
     }
 
     Component {
@@ -243,6 +228,7 @@ RoutePage {
                     inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase
                     onAccepted: chooser.connect()
                 }
+                FieldError {}
                 Row {
                     spacing: Theme.spacing
                     ActionButton {
@@ -269,6 +255,13 @@ RoutePage {
             implicitHeight: credentialColumn.implicitHeight
             focus: true
 
+            // With the server's users: nothing to type until one is picked
+            // ("user": the password only; "other": the name and password).
+            readonly property bool hasUsers: usersRepeater.count > 0
+            property string picked: ""
+            readonly property bool showName: !hasUsers || picked === "other"
+            readonly property bool showPassword: !hasUsers || picked !== ""
+
             // Always sent: an empty name gets "Enter a user name." back.
             function submit() {
                 page.signIn.signIn(user.text, password.text)
@@ -278,8 +271,17 @@ RoutePage {
             // (a saved server); it is decided once, never from the text, so
             // typing a name keeps the cursor in the name field. In TV mode
             // Quick Connect has it.
-            Component.onCompleted: (page.quickConnectFirst ? quickConnectFirstButton
-                                    : user.text.length > 0 ? password : user).forceActiveFocus()
+            Component.onCompleted: {
+                // A saved name: that user (or "Other" when not listed).
+                if (user.text.length > 0 && hasUsers) {
+                    const listed = page.signIn.publicUsers.some((u) => u.name === user.text)
+                    picked = listed ? "user" : "other"
+                }
+                if (page.quickConnectFirst)
+                    quickConnectFirstButton.forceActiveFocus()
+                else if (showPassword)
+                    (user.text.length > 0 ? password : user).forceActiveFocus()
+            }
 
             Column {
                 id: credentialColumn
@@ -310,8 +312,8 @@ RoutePage {
                         anchors.verticalCenter: parent.verticalCenter
                         text: page.signIn ? [page.signIn.serverName, page.signIn.serverAddress].filter((t) => t.length > 0).join(" · ") : ""
                         color: Theme.text
-                        font.pixelSize: Theme.fontSizeSmall + 1
-                        font.weight: Font.Bold
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.weight: Theme.fontWeightBold
                         elide: Text.ElideMiddle
                     }
                     T.AbstractButton {
@@ -333,8 +335,8 @@ RoutePage {
                         contentItem: Text {
                             text: changeServer.text
                             color: Theme.accent
-                            font.pixelSize: Theme.fontSizeSmall + 1
-                            font.weight: Font.ExtraBold
+                            font.pixelSize: Theme.fontSizeSmall
+                            font.weight: Theme.fontWeightHeavy
                             font.underline: changeServer.hovered
                             verticalAlignment: Text.AlignVCenter
                         }
@@ -342,30 +344,49 @@ RoutePage {
                     }
                 }
 
-                // TV mode: the recommended way, before the fields.
+                // TV mode: Quick Connect first, one large button; the
+                // password after a quiet "or".
                 Column {
                     width: parent.width
                     visible: page.quickConnectFirst
-                    spacing: Theme.spacing
-                    bottomPadding: Theme.spacingLarge
+                    spacing: Theme.spacingLarge
+                    bottomPadding: Theme.spacingSmall
 
-                    Text {
-                        width: parent.width
-                        text: qsTr("Recommended on a TV: sign in with Quick Connect, no typing needed. You get a code to enter in Jellyfin on your phone or computer.")
-                        color: Theme.text
-                        font.pixelSize: Theme.fontSizeBody
-                        wrapMode: Text.Wrap
-                    }
                     ActionButton {
                         id: quickConnectFirstButton
                         objectName: "quickConnectTvButton"
+                        width: parent.width
                         primary: true
                         text: qsTr("Sign in with Quick Connect")
                         onClicked: page.signIn.startQuickConnect()
                     }
-                    SectionHeader {
+                    Item {
+                        objectName: "loginOr"
                         width: parent.width
-                        text: qsTr("Or with a password")
+                        height: orText.implicitHeight
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: orText.left
+                            anchors.rightMargin: Theme.spacing
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: 1
+                            color: Theme.glassBorder
+                        }
+                        Text {
+                            id: orText
+                            anchors.centerIn: parent
+                            text: qsTr("or")
+                            color: Theme.textSecondary
+                            font.pixelSize: Theme.fontSizeSmall
+                        }
+                        Rectangle {
+                            anchors.left: orText.right
+                            anchors.leftMargin: Theme.spacing
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: 1
+                            color: Theme.glassBorder
+                        }
                     }
                 }
 
@@ -386,11 +407,16 @@ RoutePage {
                             required property var modelData
                             objectName: "loginUser_" + modelData.name
                             name: modelData.name
-                            selected: user.text === modelData.name
+                            selected: form.picked === "user" && user.text === modelData.name
                             onClicked: {
+                                form.picked = "user"
                                 user.text = modelData.name
                                 password.text = ""
-                                password.forceActiveFocus()
+                                // No password: in at once.
+                                if (modelData.hasPassword === false)
+                                    form.submit()
+                                else
+                                    password.forceActiveFocus()
                             }
                         }
                     }
@@ -398,8 +424,11 @@ RoutePage {
                         objectName: "loginUserOther"
                         name: qsTr("Other")
                         other: true
+                        selected: form.picked === "other"
                         onClicked: {
+                            form.picked = "other"
                             user.text = ""
+                            password.text = ""
                             user.forceActiveFocus()
                         }
                     }
@@ -409,6 +438,7 @@ RoutePage {
                     id: user
                     objectName: "userName"
                     width: parent.width
+                    visible: form.showName
                     label: qsTr("User name")
                     text: page.signIn ? page.signIn.userName : ""
                     inputMethodHints: Qt.ImhNoAutoUppercase
@@ -420,22 +450,44 @@ RoutePage {
                     width: parent.width
                     label: qsTr("Password")
                     password: true
+                    visible: form.showPassword
                     onAccepted: form.submit()
                 }
-                Row {
-                    spacing: Theme.spacing
-                    ActionButton {
-                        objectName: "signInButton"
-                        primary: !page.quickConnectFirst
-                        text: qsTr("Sign in")
-                        onClicked: form.submit()
+                FieldError {}
+                // The main action across the card; Quick Connect a quiet
+                // link under it.
+                ActionButton {
+                    objectName: "signInButton"
+                    width: parent.width
+                    visible: form.showPassword
+                    primary: !page.quickConnectFirst
+                    text: qsTr("Sign in")
+                    onClicked: form.submit()
+                }
+                T.AbstractButton {
+                    id: quickLink
+                    objectName: "quickConnectButton"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: page.signIn !== null && page.signIn.quickConnectAvailable && !page.quickConnectFirst
+                    implicitWidth: implicitContentWidth + leftPadding + rightPadding
+                    implicitHeight: Theme.controlHeight
+                    padding: Theme.spacingSmall
+                    focusPolicy: Qt.StrongFocus
+                    hoverEnabled: true
+                    text: qsTr("Quick Connect")
+                    Keys.onReturnPressed: quickLink.clicked()
+                    Keys.onEnterPressed: quickLink.clicked()
+                    onClicked: page.signIn.startQuickConnect()
+                    contentItem: Text {
+                        text: quickLink.text
+                        color: quickLink.hovered ? Theme.text : Theme.textSecondary
+                        font.pixelSize: Theme.fontSizeBody
+                        font.weight: Theme.fontWeightBold
+                        font.underline: quickLink.hovered
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
                     }
-                    ActionButton {
-                        objectName: "quickConnectButton"
-                        visible: page.signIn && page.signIn.quickConnectAvailable && !page.quickConnectFirst
-                        text: qsTr("Quick Connect")
-                        onClicked: page.signIn.startQuickConnect()
-                    }
+                    background: FocusFrame { shown: quickLink.visualFocus }
                 }
             }
         }
@@ -464,10 +516,14 @@ RoutePage {
             radius: 30
             color: choice.other ? Qt.alpha(Theme.text, 0.08) : "transparent"
             gradient: choice.other ? null : fill
-            border.width: choice.selected || choice.visualFocus ? 3 : 0
-            border.color: choice.visualFocus ? Theme.focusRing : Theme.text
+            border.width: choice.selected ? 3 : 0
+            border.color: Theme.text
             scale: choice.hovered ? 1.05 : 1
             Behavior on scale { NumberAnimation { duration: 120 } }
+            FocusFrame {
+                shown: choice.visualFocus
+                radius: avatar.radius - inset
+            }
             Gradient {
                 id: fill
                 GradientStop { position: 0; color: Qt.hsla(choice.hue, 0.5, 0.58, 1) }
@@ -477,8 +533,8 @@ RoutePage {
                 anchors.centerIn: parent
                 text: choice.other ? "+" : choice.name.charAt(0).toUpperCase()
                 color: choice.other ? Theme.textSecondary : "white"
-                font.pixelSize: 24
-                font.weight: Font.Bold
+                font.pixelSize: Theme.fontSizeTitle
+                font.weight: Theme.fontWeightBold
             }
         }
         Text {
@@ -489,8 +545,8 @@ RoutePage {
             horizontalAlignment: Text.AlignHCenter
             text: choice.name
             color: choice.selected ? Theme.text : Theme.textSecondary
-            font.pixelSize: Theme.fontSizeSmall + 1
-            font.weight: Font.Bold
+            font.pixelSize: Theme.fontSizeSmall
+            font.weight: Theme.fontWeightBold
             elide: Text.ElideRight
         }
     }
@@ -517,7 +573,7 @@ RoutePage {
                     objectName: "quickConnectCode"
                     text: page.signIn ? page.signIn.quickConnectCode : ""
                     color: Theme.text
-                    font.pixelSize: Theme.fontSizeHeadline * 1.5
+                    font.pixelSize: Theme.fontSizeDisplay
                     font.weight: Theme.fontWeightBold
                     font.letterSpacing: 6
                 }

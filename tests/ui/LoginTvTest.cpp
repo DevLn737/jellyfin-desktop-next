@@ -459,15 +459,25 @@ TEST_CASE("Who's watching: the server's users fill the name; nothing else change
     CHECK(window.grabWindow().save(dir + QStringLiteral("/login-users.png")));
   }
 
-  // A user: the name, and the password next.
+  // Nothing to type before a choice.
+  CHECK_FALSE(screens.item("userName")->isVisible());
+  CHECK_FALSE(screens.item("password")->isVisible());
+  CHECK_FALSE(screens.item("signInButton")->isVisible());
+
+  // A user: the name, and only the password next.
   QMetaObject::invokeMethod(screens.item("loginUser_alice"), "clicked");
   CHECK(screens.input("userName")->property("text").toString() == QStringLiteral("alice"));
   CHECK(window.activeFocusItem() == screens.input("password"));
   CHECK(screens.item("loginUser_alice")->property("selected").toBool());
-  // Other: an empty name to type.
+  CHECK_FALSE(screens.item("userName")->isVisible());
+  CHECK(screens.item("password")->isVisible());
+  CHECK(screens.item("signInButton")->isVisible());
+  // Other: an empty name to type, and the password.
   QMetaObject::invokeMethod(screens.item("loginUserOther"), "clicked");
   CHECK(screens.input("userName")->property("text").toString().isEmpty());
   CHECK(window.activeFocusItem() == screens.input("userName"));
+  CHECK(screens.item("userName")->isVisible());
+  CHECK(screens.item("password")->isVisible());
 
   // Change: back to the servers.
   QMetaObject::invokeMethod(screens.find("changeServer"), "clicked");
@@ -479,4 +489,6 @@ TEST_CASE("Who's watching: the server's users fill the name; nothing else change
   waitFor([] { return false; }, 200);
   CHECK(screens.userAccount->signIn().publicUsers().isEmpty());
   CHECK_FALSE(screens.find("loginUsers")->isVisible());
+  CHECK(screens.find("userName")->isVisible());
+  CHECK(screens.find("password")->isVisible());
 }

@@ -111,14 +111,14 @@ RoutePage {
                                 text: kindTab.modelData.label
                                 color: kindTab.current || kindTab.hovered ? Theme.text : Theme.textSecondary
                                 font.pixelSize: Theme.fontSizeBody
-                                font.weight: Font.Bold
+                                font.weight: Theme.fontWeightBold
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: String(kindTab.count)
                                 color: Theme.textDisabled
                                 font.pixelSize: Theme.fontSizeSmall
-                                font.weight: Font.Bold
+                                font.weight: Theme.fontWeightBold
                             }
                         }
                         background: Rectangle {

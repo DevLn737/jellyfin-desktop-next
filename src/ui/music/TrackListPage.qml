@@ -216,6 +216,7 @@ RoutePage {
                 listModel: page.list
                 guard: guard
                 showArtist: true
+                listArtist: page.trackKind === "albumTracks" ? page.item.artistName : ""
                 numbered: page.trackKind === "playlistTracks"
                 removable: page.trackKind === "playlistTracks"
                 onRemoveRequested: page.list.removeEntry(index)

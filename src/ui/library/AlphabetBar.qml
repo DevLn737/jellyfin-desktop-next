@@ -100,7 +100,7 @@ Item {
                     text: letter.modelData
                     color: letter.hovered ? Theme.text : Theme.textSecondary
                     font.pixelSize: Math.min(Theme.fontSizeSmall, bar.step - 2)
-                    font.weight: Font.Medium
+                    font.weight: Theme.fontWeightNormal
                 }
             }
         }

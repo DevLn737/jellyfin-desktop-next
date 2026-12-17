@@ -42,6 +42,7 @@ FocusScope {
     property alias accountName: topNav.accountName
     property alias accountDetail: topNav.accountDetail
     property alias offline: topNav.offline
+    property alias downloadProgress: topNav.downloadProgress
     // The account menu's Sign out, confirmed.
     signal signOutRequested()
     // Off while something under the shell must show through (the video with

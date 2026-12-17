@@ -2,6 +2,8 @@
 
 #include <QCoreApplication>
 
+#include <tuple>
+
 namespace jfd::settings {
 
   namespace {
@@ -16,12 +18,13 @@ namespace jfd::settings {
       section.id = QStringLiteral("account");
       section.context = Context;
       section.title = QT_TRANSLATE_NOOP("CommonSettings", "Account");
-      section.order = 0;
+      section.order = 10000;
 
       SettingDescriptor signOut;
       signOut.key = key(keys::SignOut);
       signOut.type = SettingType::Action;
-      signOut.label = QT_TRANSLATE_NOOP("CommonSettings", "Sign out");
+      signOut.label = QT_TRANSLATE_NOOP("CommonSettings", "Sign out of this server");
+      signOut.actionText = QT_TRANSLATE_NOOP("CommonSettings", "Sign out");
       signOut.confirmation = QT_TRANSLATE_NOOP(
           "CommonSettings", "Sign out of this server? Playback stops and the password is asked for again.");
       section.settings.append(signOut);
@@ -29,7 +32,8 @@ namespace jfd::settings {
       SettingDescriptor changeServer;
       changeServer.key = key(keys::ChangeServer);
       changeServer.type = SettingType::Action;
-      changeServer.label = QT_TRANSLATE_NOOP("CommonSettings", "Change server");
+      changeServer.label = QT_TRANSLATE_NOOP("CommonSettings", "Use another server");
+      changeServer.actionText = QT_TRANSLATE_NOOP("CommonSettings", "Change");
       changeServer.confirmation = QT_TRANSLATE_NOOP(
           "CommonSettings", "Sign out and choose another server? Playback stops.");
       section.settings.append(changeServer);
@@ -214,17 +218,22 @@ namespace jfd::settings {
       SettingDescriptor customizeHome;
       customizeHome.key = key(keys::CustomizeHome);
       customizeHome.type = SettingType::Action;
-      customizeHome.label = QT_TRANSLATE_NOOP("CommonSettings", "Customize home");
+      customizeHome.label = QT_TRANSLATE_NOOP("CommonSettings", "Rows on the home screen");
+      customizeHome.actionText = QT_TRANSLATE_NOOP("CommonSettings", "Customize");
       section.settings.append(customizeHome);
 
-      for (const auto& [fullKey, text] :
-           {std::pair{keys::OpenThemeFolder, QT_TRANSLATE_NOOP("CommonSettings", "Open the themes folder")},
-            std::pair{keys::ReloadThemes, QT_TRANSLATE_NOOP("CommonSettings", "Reload themes")},
-            std::pair{keys::ExportTheme, QT_TRANSLATE_NOOP("CommonSettings", "Save the current theme as a file")}}) {
+      for (const auto& [fullKey, text, verb] :
+           {std::tuple{keys::OpenThemeFolder, QT_TRANSLATE_NOOP("CommonSettings", "Themes folder"),
+                       QT_TRANSLATE_NOOP("CommonSettings", "Open")},
+            std::tuple{keys::ReloadThemes, QT_TRANSLATE_NOOP("CommonSettings", "Theme files"),
+                       QT_TRANSLATE_NOOP("CommonSettings", "Reload")},
+            std::tuple{keys::ExportTheme, QT_TRANSLATE_NOOP("CommonSettings", "The current theme as a file"),
+                       QT_TRANSLATE_NOOP("CommonSettings", "Save")}}) {
         SettingDescriptor action;
         action.key = key(fullKey);
         action.type = SettingType::Action;
         action.label = text;
+        action.actionText = verb;
         section.settings.append(action);
       }
       return section;
@@ -265,13 +274,15 @@ namespace jfd::settings {
       SettingDescriptor openLogs;
       openLogs.key = key(keys::OpenLogFolder);
       openLogs.type = SettingType::Action;
-      openLogs.label = QT_TRANSLATE_NOOP("CommonSettings", "Open log folder");
+      openLogs.label = QT_TRANSLATE_NOOP("CommonSettings", "Log folder");
+      openLogs.actionText = QT_TRANSLATE_NOOP("CommonSettings", "Open");
       section.settings.append(openLogs);
 
       SettingDescriptor saveReport;
       saveReport.key = key(keys::SaveReport);
       saveReport.type = SettingType::Action;
-      saveReport.label = QT_TRANSLATE_NOOP("CommonSettings", "Save diagnostic report");
+      saveReport.label = QT_TRANSLATE_NOOP("CommonSettings", "Diagnostic report");
+      saveReport.actionText = QT_TRANSLATE_NOOP("CommonSettings", "Save");
       saveReport.description = QT_TRANSLATE_NOOP("CommonSettings", "Logs without passwords. Nothing is sent");
       section.settings.append(saveReport);
       return section;

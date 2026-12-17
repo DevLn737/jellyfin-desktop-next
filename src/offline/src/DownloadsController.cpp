@@ -383,6 +383,22 @@ namespace jfd::offline {
     return total > 0 ? std::min(1.0, double(done) / double(total)) : 0.0;
   }
 
+  double DownloadsController::queueProgress() const {
+    std::int64_t done = 0;
+    std::int64_t total = 0;
+    for (const QString& id : m_queue.order()) {
+      const auto status = m_queue.status(id);
+      if (!status || status->state == ItemState::Complete) continue;
+      done += status->bytesOnDisk;
+      total += status->total > 0 ? status->total : m_members.value(id).expectedSize;
+    }
+    return total > 0 ? std::min(1.0, double(done) / double(total)) : 0.0;
+  }
+
+  bool DownloadsController::queueActive() const {
+    return m_queue.activeCount() > 0;
+  }
+
   QVariantMap DownloadsController::groupSummary(const QString& parentId) const {
     int complete = 0;
     const QStringList members = membersOf(parentId);

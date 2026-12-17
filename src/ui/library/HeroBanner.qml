@@ -161,8 +161,8 @@ FocusScope {
                         return reason.toUpperCase()
                     }
                     color: Theme.accent
-                    font.pixelSize: Theme.fontSizeSmall + 1
-                    font.weight: Font.ExtraBold
+                    font.pixelSize: Theme.fontSizeSmall
+                    font.weight: Theme.fontWeightHeavy
                     font.letterSpacing: 1.6
                     elide: Text.ElideRight
                 }
@@ -175,8 +175,8 @@ FocusScope {
                     maxWidth: Math.min(parent.width, Theme.tvMode ? 760 : 600)
                     // A shorter banner (a laptop) gets a smaller title.
                     maxHeight: Theme.compact ? 96 : Theme.tvMode ? 220 : banner.height < 640 ? 120 : 180
-                    fontSize: Theme.compact ? Theme.fontSizeHeadline + 8 : Theme.tvMode ? 96 : banner.height < 640 ? 56 : 76
-                    fontWeight: Font.Black
+                    fontSize: Theme.compact || banner.height < 640 ? Theme.fontSizeDisplay : Theme.fontSizeHero
+                    fontWeight: Theme.fontWeightHeavy
                 }
 
                 // Genres.
@@ -215,7 +215,7 @@ FocusScope {
                             color: Theme.text
                             opacity: 0.86
                             font.pixelSize: Theme.fontSizeLarge
-                            font.weight: Font.DemiBold
+                            font.weight: Theme.fontWeightBold
                         }
                     }
                     Row {
@@ -232,7 +232,7 @@ FocusScope {
                             color: Theme.text
                             opacity: 0.86
                             font.pixelSize: Theme.fontSizeLarge
-                            font.weight: Font.DemiBold
+                            font.weight: Theme.fontWeightBold
                         }
                     }
                 }
@@ -244,7 +244,7 @@ FocusScope {
                     text: slide.overview
                     color: Theme.text
                     opacity: 0.78
-                    font.pixelSize: Theme.fontSizeBody + 1
+                    font.pixelSize: Theme.fontSizeBody
                     lineHeight: 1.35
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
@@ -265,7 +265,7 @@ FocusScope {
                         implicitHeight: parent.buttonHeight
                         leftPadding: Theme.spacingHuge - 4
                         rightPadding: Theme.spacingHuge - 4
-                        font.pixelSize: Theme.fontSizeLarge - 1
+                        font.pixelSize: Theme.fontSizeLarge
                         iconSource: Icons.play
                         progress: slide.progress > 0 ? slide.progress : -1
                         text: slide.resumable
@@ -301,7 +301,7 @@ FocusScope {
                     ActionButton {
                         objectName: "heroMore"
                         implicitHeight: parent.buttonHeight
-                        font.pixelSize: Theme.fontSizeLarge - 1
+                        font.pixelSize: Theme.fontSizeLarge
                         iconSource: Icons.info
                         text: qsTr("Details")
                         onClicked: Navigator.navigate(slide.isEpisode && slide.seriesId.length > 0

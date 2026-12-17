@@ -67,10 +67,9 @@ T.ItemDelegate {
     }
     onClicked: mainAction()
 
-    background: Rectangle {
-        radius: Theme.radius
-        color: row.hovered || row.visualFocus ? Theme.surfaceHover : "transparent"
-        FocusFrame { shown: row.visualFocus }
+    background: RowHighlight {
+        lit: row.visualFocus
+        restColor: row.hovered ? Theme.surfaceHover : "transparent"
     }
 
     contentItem: Item {

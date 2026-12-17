@@ -420,10 +420,6 @@
         <translation>Пока ничего не скачано</translation>
     </message>
     <message>
-        <source>Use Download on a film, series, album or playlist to keep it for watching without the server.</source>
-        <translation>Нажмите «Скачать» на фильме, сериале, альбоме или плейлисте, чтобы смотреть и слушать без сервера.</translation>
-    </message>
-    <message>
         <source>Delete</source>
         <translation>Удалить</translation>
     </message>
@@ -986,14 +982,6 @@
         <translation>Кто смотрит?</translation>
     </message>
     <message>
-        <source>Choose a profile or sign in</source>
-        <translation>Выберите профиль или войдите</translation>
-    </message>
-    <message>
-        <source>Sign in to your account</source>
-        <translation>Войдите в свою учётную запись</translation>
-    </message>
-    <message>
         <source>Your servers</source>
         <translation>Ваши серверы</translation>
     </message>
@@ -1022,6 +1010,10 @@
         <translation>Сменить</translation>
     </message>
     <message>
+        <source>or</source>
+        <translation>или</translation>
+    </message>
+    <message>
         <source>Other</source>
         <translation>Другой</translation>
     </message>
@@ -1046,16 +1038,8 @@
         <translation>Отмена</translation>
     </message>
     <message>
-        <source>Recommended on a TV: sign in with Quick Connect, no typing needed. You get a code to enter in Jellyfin on your phone or computer.</source>
-        <translation>На телевизоре удобнее всего вход через Quick Connect, печатать ничего не нужно. Вы получите код, который нужно ввести в Jellyfin на телефоне или компьютере.</translation>
-    </message>
-    <message>
         <source>Sign in with Quick Connect</source>
         <translation>Войти через Quick Connect</translation>
-    </message>
-    <message>
-        <source>Or with a password</source>
-        <translation>Или с паролем</translation>
     </message>
 </context>
 <context>

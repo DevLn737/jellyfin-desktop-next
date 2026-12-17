@@ -193,8 +193,8 @@ RoutePage {
                 visible: page.inSeries
                 text: page.details ? (page.details.seriesName + (page.details.subtitle.length > 0 ? " · " + page.details.subtitle : "")).toUpperCase() : ""
                 color: Theme.accent
-                font.pixelSize: Theme.fontSizeSmall + 1
-                font.weight: Font.ExtraBold
+                font.pixelSize: Theme.fontSizeSmall
+                font.weight: Theme.fontWeightHeavy
                 font.letterSpacing: 1.6
                 elide: Text.ElideRight
                 // A link for the pointer, the keys and a gamepad.
@@ -220,8 +220,8 @@ RoutePage {
                         && String(page.details.logoUrl).length > 0 ? Library.image(page.details.logoUrl) : ""
                 maxWidth: Math.min(parent.width, Theme.tvMode ? 760 : 600)
                 maxHeight: Theme.tvMode ? 220 : 180
-                fontSize: Theme.compact ? Theme.fontSizeHeadline + 8 : Theme.tvMode ? 88 : 68
-                fontWeight: Font.Black
+                fontSize: Theme.compact ? Theme.fontSizeDisplay : Theme.fontSizeHero
+                fontWeight: Theme.fontWeightHeavy
                 maximumLineCount: 3
             }
 
@@ -280,7 +280,7 @@ RoutePage {
                         color: Theme.text
                         opacity: 0.88
                         font.pixelSize: Theme.fontSizeLarge
-                        font.weight: Font.DemiBold
+                        font.weight: Theme.fontWeightBold
                     }
                 }
                 Row {
@@ -301,7 +301,7 @@ RoutePage {
                         color: Theme.text
                         opacity: 0.88
                         font.pixelSize: Theme.fontSizeLarge
-                        font.weight: Font.DemiBold
+                        font.weight: Theme.fontWeightBold
                     }
                 }
                 Text {
@@ -314,7 +314,7 @@ RoutePage {
                     color: Theme.text
                     opacity: 0.88
                     font.pixelSize: Theme.fontSizeLarge
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.fontWeightBold
                 }
                 Rectangle {
                     id: qualityChip
@@ -332,7 +332,7 @@ RoutePage {
                         text: page.details ? page.details.quality : ""
                         color: Theme.text
                         font.pixelSize: Theme.fontSizeSmall
-                        font.weight: Font.ExtraBold
+                        font.weight: Theme.fontWeightHeavy
                     }
                 }
                 Text {
@@ -352,7 +352,7 @@ RoutePage {
                 text: page.details ? page.details.tagline : ""
                 color: Theme.text
                 opacity: 0.9
-                font.pixelSize: Theme.fontSizeBody + 1
+                font.pixelSize: Theme.fontSizeBody
                 font.italic: true
                 wrapMode: Text.Wrap
             }
@@ -366,7 +366,7 @@ RoutePage {
                 text: page.details ? page.details.overview : ""
                 color: Theme.text
                 opacity: 0.8
-                font.pixelSize: Theme.fontSizeBody + 1
+                font.pixelSize: Theme.fontSizeBody
                 lineHeight: 1.35
                 wrapMode: Text.Wrap
                 maximumLineCount: expanded ? 100 : 3
@@ -394,7 +394,7 @@ RoutePage {
                     implicitHeight: parent.buttonHeight
                     leftPadding: Theme.spacingHuge - 4
                     rightPadding: Theme.spacingHuge - 4
-                    font.pixelSize: Theme.fontSizeLarge - 1
+                    font.pixelSize: Theme.fontSizeLarge
                     iconSource: Icons.play
                     visible: page.details && page.details.playTargetId.length > 0
                     progress: page.details && page.details.resumePositionTicks > 0 ? page.details.playTargetProgress : -1
@@ -591,7 +591,7 @@ RoutePage {
                             text: qsTr("%1 of %2 watched").arg(Math.max(0, episodesSection.total - episodesSection.unwatched)).arg(episodesSection.total)
                             color: Theme.textSecondary
                             font.pixelSize: Theme.fontSizeBody
-                            font.weight: Font.DemiBold
+                            font.weight: Theme.fontWeightBold
                         }
                         ActionButton {
                             id: markSeason
@@ -712,8 +712,8 @@ RoutePage {
                                 verticalAlignment: Text.AlignVCenter
                                 text: (page.rangeStart(rangeTab.index) + 1) + "–" + page.rangeEnd(rangeTab.index, episodes.total)
                                 color: rangeTab.selected || rangeTab.hovered ? Theme.text : Theme.textSecondary
-                                font.pixelSize: Theme.fontSizeSmall + 1
-                                font.weight: Font.Bold
+                                font.pixelSize: Theme.fontSizeSmall
+                                font.weight: Theme.fontWeightBold
                             }
                             background: Rectangle {
                                 radius: Theme.radius
@@ -848,7 +848,7 @@ RoutePage {
                             text: isLabel ? row.label : row.value
                             color: isLabel ? Theme.textDisabled : Theme.text
                             font.pixelSize: Theme.fontSizeBody
-                            font.weight: isLabel ? Font.Normal : Font.DemiBold
+                            font.weight: isLabel ? Theme.fontWeightNormal : Theme.fontWeightBold
                             wrapMode: Text.Wrap
                         }
                     }
@@ -941,7 +941,7 @@ RoutePage {
                 text: tab.label
                 color: tab.selected || tab.hovered ? Theme.text : Theme.textSecondary
                 font.pixelSize: Theme.fontSizeBody
-                font.weight: Font.Bold
+                font.weight: Theme.fontWeightBold
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -949,7 +949,7 @@ RoutePage {
                 text: String(tab.childCount || 0)
                 color: Theme.textDisabled
                 font.pixelSize: Theme.fontSizeSmall
-                font.weight: Font.Bold
+                font.weight: Theme.fontWeightBold
             }
         }
         background: Rectangle {
@@ -1045,7 +1045,7 @@ RoutePage {
                         text: linkButton.brand.mark
                         color: linkButton.brand.ink
                         font.pixelSize: Theme.tvMode ? 13 : 10
-                        font.weight: Font.Black
+                        font.weight: Theme.fontWeightHeavy
                     }
                 }
             }
@@ -1053,8 +1053,8 @@ RoutePage {
                 anchors.verticalCenter: parent.verticalCenter
                 text: linkButton.modelData.label
                 color: linkButton.lit ? Theme.text : Theme.textSecondary
-                font.pixelSize: Theme.tvMode ? Theme.fontSizeSmall + 2 : Theme.fontSizeSmall
-                font.weight: Font.DemiBold
+                font.pixelSize: Theme.fontSizeSmall
+                font.weight: Theme.fontWeightBold
             }
         }
         background: Rectangle {

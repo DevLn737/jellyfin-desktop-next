@@ -113,10 +113,10 @@ namespace jfd::ui {
     QVariantMap rawDepth() {
       return {
         {QStringLiteral("background"), QStringLiteral("#0b0e15")},
-        {QStringLiteral("surface"), QStringLiteral("#111826")},
-        {QStringLiteral("surfaceRaised"), QStringLiteral("#1a2232")},
-        {QStringLiteral("surfaceHover"), QStringLiteral("#232e42")},
-        {QStringLiteral("border"), QStringLiteral("#14ffffff")},
+        {QStringLiteral("surface"), QStringLiteral("#151d2c")},
+        {QStringLiteral("surfaceRaised"), QStringLiteral("#283350")},
+        {QStringLiteral("surfaceHover"), QStringLiteral("#323e5e")},
+        {QStringLiteral("border"), QStringLiteral("#26ffffff")},
         {QStringLiteral("accent"), QStringLiteral("#5fb3c6")},
         {QStringLiteral("accentHover"), QStringLiteral("#7dc1d1")},
         {QStringLiteral("accentText"), QStringLiteral("#000000")},
@@ -129,7 +129,7 @@ namespace jfd::ui {
         {QStringLiteral("scrim"), QStringLiteral("#b0060910")},
         {QStringLiteral("progress"), QStringLiteral("#5fb3c6")},
         {QStringLiteral("glassFill"), QStringLiteral("#8c121620")},
-        {QStringLiteral("glassBorder"), QStringLiteral("#14ffffff")},
+        {QStringLiteral("glassBorder"), QStringLiteral("#1fffffff")},
         {QStringLiteral("primary"), QStringLiteral("#e8ecf2")},
         {QStringLiteral("primaryText"), QStringLiteral("#0b0e15")},
       };

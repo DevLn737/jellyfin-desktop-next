@@ -17,6 +17,7 @@ qt_add_qml_module(jfd_ui_controls
     CardRow.qml
     Chip.qml
     FocusFrame.qml
+    RowHighlight.qml
     GlassPanel.qml
     Heading.qml
     Icon.qml
@@ -77,6 +78,9 @@ qt_add_qml_module(jfd_ui_controls
     icons/window.svg
     icons/music.svg
     icons/link.svg
+    icons/message.svg
+    icons/bug.svg
+    icons/history.svg
     icons/palette.svg
     icons/grid-view.svg
     icons-dark/favorite.svg
@@ -114,6 +118,9 @@ qt_add_qml_module(jfd_ui_controls
     icons-dark/window.svg
     icons-dark/music.svg
     icons-dark/link.svg
+    icons-dark/message.svg
+    icons-dark/bug.svg
+    icons-dark/history.svg
     icons-dark/palette.svg
     icons-dark/grid-view.svg
   DEPENDENCIES Jfd.Ui.Theme)

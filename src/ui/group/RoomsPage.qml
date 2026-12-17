@@ -128,8 +128,8 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Rooms on this server")
                     color: Theme.text
-                    font.pixelSize: Theme.fontSizeLarge + 2
-                    font.weight: Font.ExtraBold
+                    font.pixelSize: Theme.fontSizeLarge
+                    font.weight: Theme.fontWeightHeavy
                 }
                 LoadingIndicator {
                     anchors.verticalCenter: parent.verticalCenter

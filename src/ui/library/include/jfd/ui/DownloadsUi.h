@@ -105,6 +105,10 @@ namespace jfd::ui {
 
     Q_INVOKABLE QString stateOf(const QString& itemId) const;
     Q_INVOKABLE double progressOf(const QString& itemId) const;
+    // The queue as a whole (the top bar's ring), read again on changed()
+    // and progressChanged().
+    Q_INVOKABLE double queueProgress() const { return s_service ? s_service->queueProgress() : 0.0; }
+    Q_INVOKABLE bool queueActive() const { return s_service != nullptr && s_service->queueActive(); }
     Q_INVOKABLE QVariantMap groupSummary(const QString& parentId) const;
     Q_INVOKABLE qint64 bytesOf(const QString& itemId) const;
     Q_INVOKABLE int prepare(const QString& itemId, bool unplayedOnly = false);

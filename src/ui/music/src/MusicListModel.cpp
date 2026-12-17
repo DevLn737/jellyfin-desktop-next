@@ -36,6 +36,19 @@ namespace jfd::ui {
       : QAbstractListModel(parent), m_client(client), m_player(player), m_api(client), m_options(options) {
     // The first listing, with whatever the page sets up before it runs.
     scheduleReload();
+    connect(this, &MusicListModel::countChanged, this, &MusicListModel::firstImageChanged);
+    connect(this, &QAbstractItemModel::modelReset, this, &MusicListModel::firstImageChanged);
+    connect(this, &QAbstractItemModel::dataChanged, this, [this](const QModelIndex& from) {
+      if (from.row() == 0) Q_EMIT firstImageChanged();
+    });
+    connect(this, &QAbstractItemModel::rowsInserted, this, [this](const QModelIndex&, int first) {
+      if (first == 0) Q_EMIT firstImageChanged();
+    });
+  }
+
+  QUrl MusicListModel::firstImage() const {
+    if (m_total <= 0) return {};
+    return data(index(0), ImageUrlRole).toUrl();
   }
 
   bool MusicListModel::isTrackKind() const {

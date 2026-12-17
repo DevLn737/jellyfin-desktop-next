@@ -31,6 +31,7 @@
 #include <QDir>
 #include <QWheelEvent>
 #include <QFile>
+#include <QSet>
 #include <QFont>
 #include <QFontDatabase>
 #include <QGuiApplication>
@@ -1276,11 +1277,21 @@ TEST_CASE("Settings: the search leaves the matching rows and marks the words") {
   REQUIRE(waitFor([&] { return show.find("settingsSearch") != nullptr; }, Timeout));
   QObject* list = show.find("settingsList");
   REQUIRE(list != nullptr);
-  const int all = list->property("count").toInt();
-  CHECK(all > 10);
+  // One section at a time: the first one, Interface.
+  const int first = list->property("count").toInt();
+  CHECK(first > 3);
+  CHECK(first < 20);
   show.resize(1600, 900);
-  // The section list: one entry per section; choosing one scrolls to it.
+  // The section list: one entry per section, signing out last; choosing
+  // one shows it alone.
   REQUIRE(waitFor([&] { return show.item("settingsSection_diagnostics") != nullptr; }, Timeout));
+  QObject* searchModel = list->property("model").value<QObject*>();
+  REQUIRE(searchModel != nullptr);
+  const QVariantList sections = searchModel->property("allSections").toList();
+  REQUIRE(sections.size() > 5);
+  CHECK(sections.first().toMap().value(QStringLiteral("id")) == QStringLiteral("interface"));
+  CHECK(sections.last().toMap().value(QStringLiteral("id")) == QStringLiteral("account"));
+  CHECK(show.item("settingsSection_updates") != nullptr);
   show.screenshot(QStringLiteral("settings-1600"));
   // Every section the application registers has an icon file (light and
   // dark), and Interface and Appearance are told apart.
@@ -1294,7 +1305,7 @@ TEST_CASE("Settings: the search leaves the matching rows and marks the words") {
   };
   for (const char* id : {"playback", "subtitles", "audio", "interface", "appearance", "window", "library", "music",
                          "input", "syncplay", "downloads", "integrations", "remote", "account",
-                         "diagnostics", "legacy"}) {
+                         "diagnostics", "legacy", "updates", "links"}) {
     CAPTURE(id);
     const QUrl icon = iconFor(id);
     REQUIRE(icon.scheme() == QStringLiteral("qrc"));
@@ -1302,9 +1313,25 @@ TEST_CASE("Settings: the search leaves the matching rows and marks the words") {
     CHECK(QFile::exists(file));
     CHECK(QFile::exists(QString(file).replace(QStringLiteral("/icons/"), QStringLiteral("/icons-dark/"))));
   }
-  CHECK(iconFor("interface") != iconFor("appearance"));
+  // Every section has its own icon.
+  {
+    QSet<QUrl> icons;
+    int sectionCount = 0;
+    for (const char* id : {"playback", "subtitles", "audio", "interface", "appearance", "window", "library", "music",
+                           "input", "syncplay", "downloads", "integrations", "remote", "account",
+                           "diagnostics", "legacy", "updates", "links"}) {
+      icons.insert(iconFor(id));
+      ++sectionCount;
+    }
+    CHECK(icons.size() == sectionCount);
+  }
   // The wheel scrolls the settings anywhere on the page: in the margin on
   // the left and under the section list too, not only over the cards.
+  REQUIRE(show.item("settingsSection_appearance") != nullptr);
+  QMetaObject::invokeMethod(show.item("settingsSection_appearance"), "clicked");
+  REQUIRE(waitFor([&] { return show.item("settingsSection_appearance")->property("current").toBool(); }, Timeout));
+  show.resize(1600, 500);
+  Showcase::settle(300);
   {
     const auto wheelAt = [&](QPointF at) {
       const QPointF scene = settingsPage->mapToScene(at);
@@ -1322,9 +1349,12 @@ TEST_CASE("Settings: the search leaves the matching rows and marks the words") {
     list->setProperty("contentY", top);
     Showcase::settle(200);
   }
+  show.resize(1600, 900);
   QMetaObject::invokeMethod(show.item("settingsSection_diagnostics"), "clicked");
-  CHECK(waitFor([&] { return list->property("contentY").toDouble() > 100; }, Timeout));
   CHECK(waitFor([&] { return show.item("settingsSection_diagnostics")->property("current").toBool(); }, Timeout));
+  CHECK(waitFor([&] { return list->property("count").toInt() < first; }, Timeout));
+  CHECK(show.item("setting_diagnostics/saveReport") != nullptr);
+  CHECK(waitFor([&] { return show.item("setting_interface/language") == nullptr; }, Timeout));
   show.screenshot(QStringLiteral("settings-1600-diagnostics"));
   // An update ready to install: the toast over the settings.
   QMetaObject::invokeMethod(show.window->findChild<QQuickItem*>(QStringLiteral("shell")), "showLink", Q_ARG(QVariant, QStringLiteral("Version 0.0.2 is ready to install.")),
@@ -1333,13 +1363,19 @@ TEST_CASE("Settings: the search leaves the matching rows and marks the words") {
   waitFor([] { return false; }, 400);
   show.screenshot(QStringLiteral("settings-1600-update-toast"));
   QMetaObject::invokeMethod(show.window->findChild<QQuickItem*>(QStringLiteral("toast")), "hide");
+  // The search looks in every section, not only the one shown.
+  show.find("settingsSearch")->setProperty("text", QStringLiteral("discord"));
+  CHECK(waitFor([&] { return show.item("setting_integrations/discord") != nullptr; }, Timeout));
   show.find("settingsSearch")->setProperty("text", QStringLiteral("цвет"));
-  CHECK(waitFor([&] { return list->property("count").toInt() > 0 && list->property("count").toInt() < all; }, Timeout));
+  CHECK(waitFor([&] { return list->property("count").toInt() > 0 && show.item("setting_integrations/discord") == nullptr; }, Timeout));
   show.resize(1600, 900);
   show.screenshot(QStringLiteral("settings-1600-search"));
   show.find("settingsSearch")->setProperty("text", QStringLiteral("zzzz"));
   CHECK(waitFor([&] { return list->property("count").toInt() == 0; }, Timeout));
   CHECK(show.find("settingsNothingFound")->property("visible").toBool());
+  // Cleared, the section chosen comes back.
+  show.find("settingsSearch")->setProperty("text", QString());
+  CHECK(waitFor([&] { return show.item("setting_diagnostics/saveReport") != nullptr; }, Timeout));
 }
 
 TEST_CASE("Discord: what to show, by kind and by library") {
@@ -1349,6 +1385,17 @@ TEST_CASE("Discord: what to show, by kind and by library") {
   REQUIRE(waitFor([&] { return show.item("settingsSection_integrations") != nullptr; }, Timeout));
   QMetaObject::invokeMethod(show.item("settingsSection_integrations"), "clicked");
   waitFor([] { return false; }, 400);
+  // Off, Discord's options are shown but disabled; the buttons say a verb.
+  REQUIRE(show.settings().setValue(integrations::keys::Discord, false));
+  REQUIRE(waitFor([&] { return show.item("setting_integrations/discordPoster") != nullptr; }, Timeout));
+  CHECK(waitFor([&] { return !show.item("setting_integrations/discordPoster")->property("available").toBool(); }, Timeout));
+  CHECK(show.item("setting_integrations/discord")->property("available").toBool());
+  show.screenshot(QStringLiteral("settings-1600-discord-off"));
+  REQUIRE(show.settings().setValue(integrations::keys::Discord, true));
+  CHECK(waitFor([&] { return show.item("setting_integrations/discordPoster")->property("available").toBool(); }, Timeout));
+  QQuickItem* choose = show.item("setting_integrations/discordChoose");
+  REQUIRE(choose != nullptr);
+  CHECK(choose->property("actionText").toString() != choose->property("label").toString());
   show.screenshot(QStringLiteral("settings-1600-discord"));
 
   // A collection only points at items in other libraries: no switch.
@@ -1438,7 +1485,8 @@ TEST_CASE("Menus by gamepad: the account menu and a drop-down list, lit entries 
   CHECK(waitFor([&] { return show.navigator->currentName() != QStringLiteral("home"); }, Timeout));
 
   // A drop-down list with a long entry: the list is as wide as its longest
-  // entry, so nothing is cut.
+  // entry, so nothing is cut. (Discord's lists work only with Discord on.)
+  REQUIRE(show.settings().setValue(integrations::keys::Discord, true));
   show.navigator->navigate(QStringLiteral("settings"));
   REQUIRE(waitFor([&] { return show.item("settingsSection_integrations") != nullptr; }, Timeout));
   QMetaObject::invokeMethod(show.item("settingsSection_integrations"), "clicked");
