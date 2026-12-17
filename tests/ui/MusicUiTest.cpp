@@ -799,7 +799,8 @@ Item {
   scene.page->forceActiveFocus();
   QQuickItem* expand = find(scene.page, "miniExpand");
   REQUIRE(expand != nullptr);
-  CHECK(expand->property("iconSource").toUrl().toString().endsWith(QStringLiteral("/up.svg")));
+  // The queue button: it opens Now Playing, where the queue is.
+  CHECK(expand->property("iconSource").toUrl().toString().endsWith(QStringLiteral("/queue.svg")));
   scene.grab("music-miniplayer");
 
   // Nothing plays here (the fake server has no streams): Space starts the

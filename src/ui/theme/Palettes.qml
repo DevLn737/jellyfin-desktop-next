@@ -10,10 +10,10 @@ QtObject {
     // main-button colours (Theme.qml has fallbacks for palettes without them).
     readonly property var depth: ({
         background: "#0b0e15",
-        surface: "#111826",
-        surfaceRaised: "#1a2232",
-        surfaceHover: "#232e42",
-        border: "#14ffffff",
+        surface: "#151d2c",
+        surfaceRaised: "#283350",
+        surfaceHover: "#323e5e",
+        border: "#26ffffff",
         accent: "#5fb3c6",
         accentHover: "#7dc1d1",
         accentText: "#000000",
@@ -26,7 +26,7 @@ QtObject {
         scrim: "#b0060910",
         progress: "#5fb3c6",
         glassFill: "#8c121620",
-        glassBorder: "#14ffffff",
+        glassBorder: "#1fffffff",
         primary: "#e8ecf2",
         primaryText: "#0b0e15",
     })

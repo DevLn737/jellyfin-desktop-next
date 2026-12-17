@@ -81,6 +81,13 @@ namespace jfd::settings {
     // example before signing out); translated in the section's context
     // like the label. None: the action runs at once.
     const char* confirmation = nullptr;
+    // Action only: the short verb on its button ("Open", "Check"); the
+    // label says what it acts on. Translated in the section's context.
+    // None: the button repeats the label.
+    const char* actionText = nullptr;
+    // The full key of a Bool setting this one depends on: while that is
+    // off, the screen shows this one disabled ("integrations/discord").
+    QString enabledWhen;
   };
 
   // Rewrites a section's stored values from one schema version to the next.

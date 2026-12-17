@@ -83,10 +83,6 @@
 <context>
     <name>IntegrationsSettings</name>
     <message>
-        <source>Integrations</source>
-        <translation>Интеграции</translation>
-    </message>
-    <message>
         <source>Show what I watch in Discord</source>
         <translation>Показывать в Discord, что я смотрю</translation>
     </message>
@@ -97,6 +93,10 @@
     <message>
         <source>Hide from Discord for now</source>
         <translation>Пока не показывать в Discord</translation>
+    </message>
+    <message>
+        <source>Discord</source>
+        <translation>Discord</translation>
     </message>
     <message>
         <source>What Discord shows</source>
@@ -139,8 +139,12 @@
         <translation>Библиотеки, скрытые из Discord</translation>
     </message>
     <message>
-        <source>Choose what to show in Discord</source>
-        <translation>Выбрать, что показывать в Discord</translation>
+        <source>A newer version</source>
+        <translation>Новая версия</translation>
+    </message>
+    <message>
+        <source>Check</source>
+        <translation>Проверить</translation>
     </message>
     <message>
         <source>First link button</source>
@@ -167,12 +171,24 @@
         <translation>Автоматически</translation>
     </message>
     <message>
+        <source>Kinds and libraries shown</source>
+        <translation>Что и из каких медиатек показывать</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>Выбрать</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>Нет</translation>
     </message>
     <message>
         <source>&quot;Join&quot; button in a room</source>
         <translation>Кнопка «Войти» в комнате</translation>
+    </message>
+    <message>
+        <source>Updates</source>
+        <translation>Обновления</translation>
     </message>
     <message>
         <source>Check for updates at startup</source>
@@ -189,10 +205,6 @@
     <message>
         <source>Stable</source>
         <translation>Стабильный</translation>
-    </message>
-    <message>
-        <source>Check for updates</source>
-        <translation>Проверить обновления</translation>
     </message>
 </context>
 <context>

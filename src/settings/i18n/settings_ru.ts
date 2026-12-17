@@ -55,10 +55,6 @@
         <translation>Выйти</translation>
     </message>
     <message>
-        <source>Change server</source>
-        <translation>Сменить сервер</translation>
-    </message>
-    <message>
         <source>Interface</source>
         <translation>Интерфейс</translation>
     </message>
@@ -163,8 +159,60 @@
         <translation>Векторная</translation>
     </message>
     <message>
+        <source>Rows on the home screen</source>
+        <translation>Ряды на главной</translation>
+    </message>
+    <message>
+        <source>Customize</source>
+        <translation>Настроить</translation>
+    </message>
+    <message>
+        <source>Themes folder</source>
+        <translation>Папка тем</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>Theme files</source>
+        <translation>Файлы тем</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>Перечитать</translation>
+    </message>
+    <message>
+        <source>The current theme as a file</source>
+        <translation>Текущая тема в файл</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Log folder</source>
+        <translation>Папка журналов</translation>
+    </message>
+    <message>
+        <source>Diagnostic report</source>
+        <translation>Отчёт для диагностики</translation>
+    </message>
+    <message>
         <source>Simplified effects</source>
         <translation>Упрощённые эффекты</translation>
+    </message>
+    <message>
+        <source>Sign out of this server</source>
+        <translation>Выйти с этого сервера</translation>
+    </message>
+    <message>
+        <source>Use another server</source>
+        <translation>Другой сервер</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Сменить</translation>
     </message>
     <message>
         <source>On top of the system scale</source>
@@ -207,22 +255,6 @@
         <translation>Ряды главного экрана</translation>
     </message>
     <message>
-        <source>Customize home</source>
-        <translation>Настроить главную</translation>
-    </message>
-    <message>
-        <source>Open the themes folder</source>
-        <translation>Открыть папку с темами</translation>
-    </message>
-    <message>
-        <source>Reload themes</source>
-        <translation>Перечитать темы</translation>
-    </message>
-    <message>
-        <source>Save the current theme as a file</source>
-        <translation>Сохранить текущую тему в файл</translation>
-    </message>
-    <message>
         <source>Diagnostics</source>
         <translation>Диагностика</translation>
     </message>
@@ -245,14 +277,6 @@
     <message>
         <source>Debug</source>
         <translation>Отладочная</translation>
-    </message>
-    <message>
-        <source>Open log folder</source>
-        <translation>Открыть папку журналов</translation>
-    </message>
-    <message>
-        <source>Save diagnostic report</source>
-        <translation>Сохранить отчёт для диагностики</translation>
     </message>
     <message>
         <source>Logs without passwords. Nothing is sent</source>

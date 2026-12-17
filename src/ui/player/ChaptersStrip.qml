@@ -156,7 +156,7 @@ Item {
                         text: (card.index + 1).toString()
                         color: Overlay.textSecondary
                         font.pixelSize: Theme.fontSizeTitle
-                        font.weight: Font.Bold
+                        font.weight: Theme.fontWeightBold
                     }
                     // The chapter that plays.
                     Rectangle {
@@ -174,7 +174,7 @@ Item {
                             text: qsTr("Now")
                             color: Overlay.accentText
                             font.pixelSize: Theme.fontSizeSmall
-                            font.weight: Font.ExtraBold
+                            font.weight: Theme.fontWeightHeavy
                         }
                     }
                     // Hover and focus: a light ring inside the picture; the
@@ -193,7 +193,7 @@ Item {
                     text: card.modelData.name || qsTr("Chapter %1").arg(card.index + 1)
                     color: Overlay.text
                     font.pixelSize: Theme.fontSizeBody
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.fontWeightBold
                     elide: Text.ElideRight
                 }
                 Text {

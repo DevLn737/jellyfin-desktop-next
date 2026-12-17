@@ -6,6 +6,7 @@
 #include <jfd/settings/Settings.h>
 
 #include <QDateTime>
+#include <QSettings>
 #include <QTemporaryDir>
 #include <QUrlQuery>
 
@@ -25,6 +26,26 @@ TEST_CASE("Discord is off and the update check on until the user changes them") 
   CHECK(settings.value(keys::CheckForUpdates) == QVariant(true));
   CHECK(settings.setValue(keys::Discord, true));
   CHECK(settings.value(keys::Discord) == QVariant(true));
+}
+
+TEST_CASE("Updates have their own section and keep the values chosen under Integrations") {
+  jfd::settings::SettingsRegistry registry;
+  REQUIRE(registerIntegrationsSettings(registry));
+  CHECK(registry.section(QStringLiteral("updates")) != nullptr);
+  // Discord's options are off while Discord is.
+  CHECK(registry.setting(keys::DiscordPoster)->enabledWhen == QString(keys::Discord));
+  CHECK(registry.setting(keys::CheckForUpdates)->enabledWhen.isEmpty());
+
+  QTemporaryDir dir;
+  const QString path = dir.filePath(QStringLiteral("settings.ini"));
+  {
+    QSettings old(path, QSettings::IniFormat);
+    old.setValue(QStringLiteral("integrations/updateChannel"), QStringLiteral("stable"));
+    old.setValue(QStringLiteral("integrations/checkForUpdates"), false);
+  }
+  jfd::settings::Settings settings(registry, path);
+  CHECK(settings.value(keys::UpdateChannel) == QVariant(QStringLiteral("stable")));
+  CHECK(settings.value(keys::CheckForUpdates) == QVariant(false));
 }
 
 TEST_CASE("An episode shows its series, numbers and the series poster") {

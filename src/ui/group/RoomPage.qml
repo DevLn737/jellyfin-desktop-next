@@ -118,7 +118,7 @@ FocusScope {
                             text: (qsTr("You are in the room") + " · " + root.stateText(root.group.state)).toUpperCase()
                             color: root.group.connected ? Theme.success : Theme.error
                             font.pixelSize: Theme.fontSizeSmall
-                            font.weight: Font.ExtraBold
+                            font.weight: Theme.fontWeightHeavy
                             font.letterSpacing: 0.8
                         }
                     }
@@ -128,8 +128,8 @@ FocusScope {
                         width: parent.width
                         text: qsTr("Room «%1»").arg(root.group.groupName)
                         color: Theme.text
-                        font.pixelSize: Theme.fontSizeLarge + 10
-                        font.weight: Font.ExtraBold
+                        font.pixelSize: Theme.fontSizeHeadline
+                        font.weight: Theme.fontWeightHeavy
                         elide: Text.ElideRight
                     }
 
@@ -146,7 +146,7 @@ FocusScope {
                             return parts.join(" · ")
                         }
                         color: root.group.connected ? Theme.textSecondary : Theme.error
-                        font.pixelSize: Theme.fontSizeBody + 2
+                        font.pixelSize: Theme.fontSizeBody
                         elide: Text.ElideRight
                     }
                     // The speed is changed in the player, by anyone in the
@@ -197,7 +197,7 @@ FocusScope {
                                             text: chip.name.charAt(0).toUpperCase()
                                             color: "white"
                                             font.pixelSize: Theme.fontSizeSmall
-                                            font.weight: Font.ExtraBold
+                                            font.weight: Theme.fontWeightHeavy
                                         }
                                     }
                                     Column {
@@ -206,7 +206,7 @@ FocusScope {
                                             text: chip.name
                                             color: Theme.text
                                             font.pixelSize: Theme.fontSizeBody
-                                            font.weight: Font.Bold
+                                            font.weight: Theme.fontWeightBold
                                         }
                                         Text {
                                             objectName: "memberDetail"

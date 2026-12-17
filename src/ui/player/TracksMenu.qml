@@ -175,7 +175,7 @@ Rectangle {
         topPadding: Theme.spacingSmall
         bottomPadding: Theme.spacingTiny
         color: Overlay.textSecondary
-        font.pixelSize: Theme.fontSizeSmall - 1
+        font.pixelSize: Theme.fontSizeSmall
         font.weight: Theme.fontWeightBold
         font.letterSpacing: 1.2
         font.capitalization: Font.AllUppercase

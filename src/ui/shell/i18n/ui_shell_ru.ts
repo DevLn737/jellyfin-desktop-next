@@ -163,6 +163,10 @@
         <translation>Ctrl K</translation>
     </message>
     <message>
+        <source>Downloads</source>
+        <translation>Загрузки</translation>
+    </message>
+    <message>
         <source>Menu</source>
         <translation>Меню</translation>
     </message>

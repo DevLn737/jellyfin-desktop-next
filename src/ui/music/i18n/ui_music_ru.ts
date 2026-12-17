@@ -73,8 +73,16 @@
         <translation>Позиция</translation>
     </message>
     <message>
-        <source>Now playing</source>
-        <translation>Сейчас играет</translation>
+        <source>Remove from favorites</source>
+        <translation>Убрать из избранного</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>В избранное</translation>
+    </message>
+    <message>
+        <source>Queue</source>
+        <translation>Очередь</translation>
     </message>
 </context>
 <context>
@@ -291,14 +299,6 @@
     <message>
         <source>Lyrics</source>
         <translation>Текст песни</translation>
-    </message>
-    <message>
-        <source>Show queue</source>
-        <translation>Показать очередь</translation>
-    </message>
-    <message>
-        <source>Show lyrics</source>
-        <translation>Показать текст</translation>
     </message>
     <message>
         <source>The queue is empty</source>

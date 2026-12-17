@@ -67,8 +67,8 @@ Rectangle {
                         anchors.centerIn: parent
                         text: parent.modelData.length > 0 ? parent.modelData.charAt(0).toUpperCase() : "?"
                         color: "white"
-                        font.pixelSize: 11
-                        font.weight: Font.Bold
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.weight: Theme.fontWeightBold
                     }
                 }
             }

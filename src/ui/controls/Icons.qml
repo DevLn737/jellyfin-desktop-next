@@ -39,6 +39,9 @@ QtObject {
     readonly property url window: Qt.resolvedUrl("icons/window.svg")
     readonly property url music: Qt.resolvedUrl("icons/music.svg")
     readonly property url link: Qt.resolvedUrl("icons/link.svg")
+    readonly property url message: Qt.resolvedUrl("icons/message.svg")
+    readonly property url bug: Qt.resolvedUrl("icons/bug.svg")
+    readonly property url history: Qt.resolvedUrl("icons/history.svg")
     readonly property url palette: Qt.resolvedUrl("icons/palette.svg")
     readonly property url gridView: Qt.resolvedUrl("icons/grid-view.svg")
 }

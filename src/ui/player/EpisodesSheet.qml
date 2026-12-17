@@ -128,7 +128,7 @@ Rectangle {
                 text: qsTr("Episodes")
                 color: Overlay.text
                 font.pixelSize: Theme.fontSizeTitle
-                font.weight: Font.ExtraBold
+                font.weight: Theme.fontWeightHeavy
             }
             // The seasons, in a frame.
             Rectangle {
@@ -183,7 +183,7 @@ Rectangle {
                                     text: sheet.seasonName(tab.modelData)
                                     color: tab.selected || tab.hovered ? Overlay.text : Overlay.textSecondary
                                     font.pixelSize: Theme.fontSizeBody
-                                    font.weight: tab.selected ? Theme.fontWeightBold : Font.Medium
+                                    font.weight: tab.selected ? Theme.fontWeightBold : Theme.fontWeightNormal
                                 }
                             }
                         }
@@ -318,7 +318,7 @@ Rectangle {
                                 : card.modelData.number > 0 ? card.modelData.number.toString() : ""
                             color: card.current ? Overlay.accentText : "white"
                             font.pixelSize: Theme.fontSizeSmall
-                            font.weight: Font.ExtraBold
+                            font.weight: Theme.fontWeightHeavy
                         }
                     }
                     Rectangle {
@@ -379,8 +379,8 @@ Rectangle {
                     width: card.width
                     text: (card.modelData.number > 0 ? card.modelData.number + ". " : "") + (card.modelData.name || "")
                     color: Overlay.text
-                    font.pixelSize: Theme.fontSizeBody + 1
-                    font.weight: Font.ExtraBold
+                    font.pixelSize: Theme.fontSizeBody
+                    font.weight: Theme.fontWeightHeavy
                     elide: Text.ElideRight
                 }
                 Text {
@@ -417,7 +417,7 @@ Rectangle {
             id: capText
             anchors.centerIn: parent
             color: Overlay.textSecondary
-            font.pixelSize: Theme.fontSizeSmall - 1
+            font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightBold
         }
     }

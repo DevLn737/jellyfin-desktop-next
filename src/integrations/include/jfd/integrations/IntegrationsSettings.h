@@ -4,7 +4,7 @@
 
 #include <QLatin1String>
 
-// The "Integrations" settings section: Discord and the update check.
+// The "Discord" settings section (id "integrations") and the "Updates" one.
 namespace jfd::integrations {
 
   namespace keys {
@@ -42,12 +42,12 @@ namespace jfd::integrations {
     // Ask GitHub for a newer release at startup; download and verify it, and
     // install it when the user restarts from the notice (or show the
     // download page where the build cannot update itself).
-    inline constexpr QLatin1String CheckForUpdates{"integrations/checkForUpdates"};
+    inline constexpr QLatin1String CheckForUpdates{"updates/checkForUpdates"};
     // "beta" (pre-releases too) or "stable".
-    inline constexpr QLatin1String UpdateChannel{"integrations/updateChannel"};
+    inline constexpr QLatin1String UpdateChannel{"updates/updateChannel"};
     // Action: asks for a newer release now and says what came back (the
     // startup check stays silent when there is none or it fails).
-    inline constexpr QLatin1String CheckNow{"integrations/checkNow"};
+    inline constexpr QLatin1String CheckNow{"updates/checkNow"};
   } // namespace keys
 
   // False if the section is already registered.

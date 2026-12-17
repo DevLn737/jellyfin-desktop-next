@@ -189,7 +189,7 @@ RoutePage {
                             text: entry.title
                             color: Theme.text
                             font.pixelSize: Theme.fontSizeBody
-                            font.weight: entry.onNow ? Theme.fontWeightBold : Font.Normal
+                            font.weight: entry.onNow ? Theme.fontWeightBold : Theme.fontWeightNormal
                             elide: Text.ElideRight
                         }
                         Text {

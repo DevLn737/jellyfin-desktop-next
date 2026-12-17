@@ -12,6 +12,7 @@
 #include <jfd/ui/LibraryUi.h>
 #include <jfd/ui/Navigator.h>
 
+#include <cmath>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -292,7 +293,7 @@ TEST_CASE("The Downloads page is in the account menu and works with the keyboard
   CHECK(storage->property("text").toString().contains(QStringLiteral("40.0 GiB free")));
 
   // The queue first, its tab focused.
-  REQUIRE(waitFor([&] { return scene.focusIn(QStringLiteral("queueTab")); }));
+  REQUIRE(waitFor([&] { return scene.focusIn(QStringLiteral("downloadsTabs_0")); }));
   QQuickItem* list = find(page, QStringLiteral("queueList"));
   REQUIRE(list != nullptr);
   CHECK(list->property("count").toInt() == 2);
@@ -325,10 +326,10 @@ TEST_CASE("The Downloads page is in the account menu and works with the keyboard
   // The row is last now, so "move down" is disabled and the row itself
   // has the focus back. Up walks the rows, the toolbar, then the tabs.
   REQUIRE(waitFor([&] { return scene.focusIn(QStringLiteral("downloadRow_") + id1); }));
-  for (int i = 0; i < 4 && !scene.focusIn(QStringLiteral("queueTab")); ++i) scene.key(Qt::Key_Up);
-  REQUIRE(scene.focusIn(QStringLiteral("queueTab")));
+  for (int i = 0; i < 4 && !scene.focusIn(QStringLiteral("downloadsTabs_0")); ++i) scene.key(Qt::Key_Up);
+  REQUIRE(scene.focusIn(QStringLiteral("downloadsTabs_0")));
   scene.key(Qt::Key_Right);
-  REQUIRE(scene.focusIn(QStringLiteral("downloadedTab")));
+  REQUIRE(scene.focusIn(QStringLiteral("downloadsTabs_1")));
   scene.key(Qt::Key_Return);
   REQUIRE(waitFor([&] { return find(page, QStringLiteral("downloadedList")) != nullptr; }));
   list = find(page, QStringLiteral("downloadedList"));
@@ -339,6 +340,20 @@ TEST_CASE("The Downloads page is in the account menu and works with the keyboard
   scene.key(Qt::Key_Down);
   REQUIRE(scene.focusIn(QStringLiteral("downloadsFilter")));
   for (const char letter : {'s', 'o', 'n', 'g'}) QTest::keyClick(scene.window, letter);
+  REQUIRE(waitFor([&] { return list->property("count").toInt() == 1; }));
+  scene.screenshot(QStringLiteral("downloads-downloaded"));
+  // Nothing matches: one line in the middle of the list, not at its foot.
+  QTest::keyClick(scene.window, 'z');
+  REQUIRE(waitFor([&] { return list->property("count").toInt() == 0; }));
+  QQuickItem* empty = find(page, QStringLiteral("downloadsEmpty"));
+  REQUIRE(empty != nullptr);
+  CHECK(empty->isVisible());
+  const QPointF emptyCenter = empty->mapToItem(list, QPointF(empty->width() / 2, empty->height() / 2));
+  CHECK(std::abs(emptyCenter.y() - list->height() / 2) < 2);
+  scene.screenshot(QStringLiteral("downloads-empty"));
+  // The removed row's delegate goes first (it is deleted later).
+  waitFor([] { return false; }, 300);
+  QTest::keyClick(scene.window, Qt::Key_Backspace);
   REQUIRE(waitFor([&] { return list->property("count").toInt() == 1; }));
   // Down: the row; Enter plays the track (no music player here: the
   // library's handler is asked), Right twice: Delete, Enter: the question.

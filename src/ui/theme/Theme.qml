@@ -102,8 +102,15 @@ QtObject {
     readonly property int fontSizeLarge: Math.round((tvMode ? 28 : 17) * textScale)
     readonly property int fontSizeTitle: Math.round((tvMode ? 34 : 22) * textScale)
     readonly property int fontSizeHeadline: Math.round((tvMode ? 44 : 30) * textScale)
+    // Names at the top of a person's or a collection's page.
+    readonly property int fontSizeDisplay: Math.round((tvMode ? 64 : 44) * textScale)
+    // A film's or series' title drawn as text where it has no logo.
+    readonly property int fontSizeHero: Math.round((tvMode ? 92 : 68) * textScale)
+    // The seven sizes above and these three weights are the whole type
+    // scale: text uses them as they are, not plus or minus a pixel.
     readonly property int fontWeightNormal: Font.Normal
     readonly property int fontWeightBold: Font.DemiBold
+    readonly property int fontWeightHeavy: Font.ExtraBold
 
     // Spacing on a 4 px grid
     readonly property int spacingTiny: 4

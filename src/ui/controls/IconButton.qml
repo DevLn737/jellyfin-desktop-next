@@ -15,6 +15,12 @@ T.Button {
     // Hides the tooltip, for example while the menu the button opened shows.
     property bool toolTipSuppressed: false
     property bool square: false
+    // A mode that is on (shuffle, repeat): a tint of the accent behind the
+    // icon and a dot under it, so the state does not rest on brightness alone.
+    property bool active: false
+    // The main control of a row (play): a filled light circle.
+    property bool primary: false
+    property int iconSize: Theme.iconSize
 
     implicitWidth: Theme.controlHeight
     implicitHeight: Theme.controlHeight
@@ -28,14 +34,30 @@ T.Button {
         Icon {
             anchors.centerIn: parent
             source: control.iconSource
+            size: control.iconSize
+            color: control.primary ? "#0b0e15" : colors.text
             opacity: control.enabled ? 1 : 0.45
+        }
+        Rectangle {
+            objectName: "activeDot"
+            visible: control.active && !control.primary
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 2
+            width: 4
+            height: 4
+            radius: 2
+            color: colors.accent
         }
     }
 
     background: Rectangle {
         radius: control.square ? Theme.radius : width / 2
-        color: control.down || control.hovered || control.highlighted ? colors.surfaceHover
+        color: control.primary ? (control.down ? "#d8dce4" : control.hovered ? "#ffffff" : "#f2f4f8")
+             : control.active ? Qt.alpha(colors.accent, control.hovered ? 0.34 : 0.24)
+             : control.down || control.hovered || control.highlighted ? colors.surfaceHover
              : control.square ? colors.surfaceRaised : "transparent"
+        opacity: control.primary && !control.enabled ? 0.4 : 1
         border.width: control.square ? 1 : 0
         border.color: colors.glassBorder !== undefined ? colors.glassBorder : colors.border
         Behavior on color { ColorAnimation { duration: Theme.durationFast } }

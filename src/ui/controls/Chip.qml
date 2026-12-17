@@ -7,7 +7,7 @@ Rectangle {
     id: chip
 
     property string text
-    property int fontSize: Theme.fontSizeSmall + 1
+    property int fontSize: Theme.fontSizeSmall
 
     implicitWidth: label.implicitWidth + 2 * (Theme.tvMode ? 16 : 11)
     implicitHeight: label.implicitHeight + (Theme.tvMode ? 12 : 8)
@@ -22,6 +22,6 @@ Rectangle {
         text: chip.text
         color: Theme.text
         font.pixelSize: chip.fontSize
-        font.weight: Font.DemiBold
+        font.weight: Theme.fontWeightBold
     }
 }

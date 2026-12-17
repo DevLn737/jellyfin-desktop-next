@@ -262,27 +262,10 @@ T.Popup {
                     menu.close()
                     menu.activated(index)
                 }
-                background: Item {
-                    Rectangle {
-                        objectName: "popupHighlight"
-                        anchors.fill: parent
-                        radius: Theme.radius
-                        color: entry.down ? Qt.alpha(entry.colors.accent, 0.42)
-                             : entry.lit ? Qt.alpha(entry.colors.accent, 0.28) : "transparent"
-                        border.width: entry.lit ? 1 : 0
-                        border.color: Qt.alpha(entry.colors.accent, 0.7)
-                        // A bar at the start, so the lit entry reads at a glance.
-                        Rectangle {
-                            visible: entry.lit || entry.down
-                            x: 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 3
-                            height: parent.height - 2 * Theme.spacingSmall
-                            radius: 1.5
-                            color: entry.colors.accent
-                        }
-                    }
-                    FocusFrame { shown: entry.visualFocus && !entry.lit; inset: 0 }
+                background: RowHighlight {
+                    objectName: "popupHighlight"
+                    lit: entry.lit || entry.visualFocus
+                    pressed: entry.down
                 }
             }
         }

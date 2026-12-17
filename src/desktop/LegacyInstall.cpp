@@ -84,7 +84,8 @@ namespace jfd::desktop {
     settings::SettingDescriptor again;
     again.key = QString(ImportAgain).section(QLatin1Char('/'), 1);
     again.type = settings::SettingType::Action;
-    again.label = QT_TRANSLATE_NOOP("LegacySettings", "Import settings from version 2.x");
+    again.label = QT_TRANSLATE_NOOP("LegacySettings", "Settings from version 2.x");
+    again.actionText = QT_TRANSLATE_NOOP("LegacySettings", "Import");
     again.description = QT_TRANSLATE_NOOP("LegacySettings", "Replaces the settings changed here");
     section.settings.append(again);
 

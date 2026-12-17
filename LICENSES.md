@@ -100,6 +100,12 @@ and only the colour set.
 | `src/ui/controls/icons-dark/library.svg` | Keyline Icons `library-big` (dark) | MIT |
 | `src/ui/controls/icons/link.svg` | Keyline Icons `link` | MIT |
 | `src/ui/controls/icons-dark/link.svg` | Keyline Icons `link` (dark) | MIT |
+| `src/ui/controls/icons/message.svg` | Keyline Icons `message` | MIT |
+| `src/ui/controls/icons-dark/message.svg` | Keyline Icons `message` (dark) | MIT |
+| `src/ui/controls/icons/bug.svg` | Keyline Icons `bug` | MIT |
+| `src/ui/controls/icons-dark/bug.svg` | Keyline Icons `bug` (dark) | MIT |
+| `src/ui/controls/icons/history.svg` | Keyline Icons `history` | MIT |
+| `src/ui/controls/icons-dark/history.svg` | Keyline Icons `history` (dark) | MIT |
 | `src/ui/controls/icons/logout.svg` | Keyline Icons `log-out` | MIT |
 | `src/ui/controls/icons-dark/logout.svg` | Keyline Icons `log-out` (dark) | MIT |
 | `src/ui/controls/icons/menu.svg` | Keyline Icons `menu` | MIT |

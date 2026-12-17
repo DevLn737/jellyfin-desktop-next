@@ -122,7 +122,7 @@ RoutePage {
                 text: qsTr("Libraries")
                 color: Theme.text
                 font.pixelSize: Theme.fontSizeLarge
-                font.weight: Font.Bold
+                font.weight: Theme.fontWeightBold
             }
             Repeater {
                 id: libraries

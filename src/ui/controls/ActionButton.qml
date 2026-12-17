@@ -52,14 +52,14 @@ T.Button {
         Icon {
             visible: control.iconSource.toString().length > 0
             source: control.iconSource
-            color: control.primary ? control.primaryOn : colors.text
+            color: control.primary && control.enabled ? control.primaryOn : colors.text
             size: Theme.iconSize - 2  // 20 px: thin Keyline lines blur below
             anchors.verticalCenter: parent.verticalCenter
         }
         Text {
             text: control.text
             font: control.font
-            color: control.primary ? control.primaryOn : colors.text
+            color: control.primary && control.enabled ? control.primaryOn : colors.text
             anchors.verticalCenter: parent.verticalCenter
             elide: Text.ElideRight
         }
@@ -68,7 +68,9 @@ T.Button {
     background: Rectangle {
         implicitWidth: 96
         radius: Theme.radius
-        color: control.primary
+        // A main action that cannot be done yet is plain, not the accent.
+        color: control.primary && !control.enabled ? colors.surfaceRaised
+            : control.primary
             ? (control.down || control.hovered ? control.primaryHoverFill : control.primaryFill)
             : (control.down || control.hovered || control.highlighted ? colors.surfaceHover : colors.surfaceRaised)
         Behavior on color { ColorAnimation { duration: Theme.durationFast } }

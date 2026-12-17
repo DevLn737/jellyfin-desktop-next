@@ -20,6 +20,9 @@ Item {
     property alias text: state.description
     property bool retryVisible: kind === "error" || kind === "offline"
     property string actionText: qsTr("Try again")
+    // The picture above the title; by default the library for "empty",
+    // a warning otherwise.
+    property url iconSource: kind === "empty" ? Icons.library : Icons.error
 
     signal retry()
 
@@ -36,7 +39,7 @@ Item {
 
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            source: state.kind === "empty" ? Icons.library : Icons.error
+            source: state.iconSource
             size: 40
             // The icon files are light; a red here would pick the dark twin.
             color: Theme.textSecondary

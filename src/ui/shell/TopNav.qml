@@ -27,6 +27,8 @@ FocusScope {
     // Without the server, downloads are what there is to watch: their entry
     // comes into the pill.
     property bool offline: false
+    // Downloads running: how far the queue is (0 to 1); below 0 none run.
+    property real downloadProgress: -1
     // Pages draw under a transparent bar when they scroll to their top
     // (a hero); otherwise it has its fill.
     property bool transparent: false
@@ -145,8 +147,8 @@ FocusScope {
                 visible: !bar.iconsOnly
                 text: "Jellyfin"
                 color: Theme.text
-                font.pixelSize: Theme.tvMode ? 26 : 19
-                font.weight: Font.ExtraBold
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Theme.fontWeightHeavy
                 font.letterSpacing: -0.2
             }
         }
@@ -226,8 +228,8 @@ FocusScope {
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.shortText || entry.modelData.text
                             color: entry.current || entry.hovered ? Theme.text : Theme.textSecondary
-                            font.pixelSize: Theme.fontSizeBody - 1
-                            font.weight: entry.current ? Font.Bold : Font.DemiBold
+                            font.pixelSize: Theme.fontSizeBody
+                            font.weight: entry.current ? Theme.fontWeightBold : Theme.fontWeightBold
                         }
                         // Ctrl+K opens the command palette from anywhere.
                         Rectangle {
@@ -244,7 +246,7 @@ FocusScope {
                                 anchors.centerIn: parent
                                 text: qsTr("Ctrl K")
                                 color: Theme.textDisabled
-                                font.pixelSize: Theme.fontSizeSmall - 1
+                                font.pixelSize: Theme.fontSizeSmall
                             }
                         }
                     }
@@ -254,6 +256,67 @@ FocusScope {
                              : entry.hovered || entry.down ? Qt.alpha(Theme.text, 0.06) : "transparent"
                         FocusFrame { shown: entry.visualFocus; inset: 0 }
                     }
+                }
+            }
+
+            // Downloads running: their icon in a ring that fills as the
+            // queue goes; it opens the downloads.
+            T.AbstractButton {
+                id: downloadsButton
+                objectName: "topNavDownloads"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: bar.downloadProgress >= 0
+                width: pill.height
+                height: pill.height
+                focusPolicy: Qt.StrongFocus
+                hoverEnabled: true
+                Accessible.name: qsTr("Downloads")
+                Accessible.role: Accessible.Button
+                Keys.onReturnPressed: downloadsButton.clicked()
+                Keys.onEnterPressed: downloadsButton.clicked()
+                onClicked: Navigator.navigate("downloads")
+                ToolTipLabel {
+                    shown: downloadsButton.hovered
+                    text: qsTr("Downloads") + " · " + Math.round(Math.max(0, bar.downloadProgress) * 100) + "%"
+                }
+                contentItem: Item {
+                    Canvas {
+                        id: ring
+                        anchors.centerIn: parent
+                        width: Theme.tvMode ? 40 : 30
+                        height: width
+                        readonly property real value: Math.max(0.02, Math.min(1, bar.downloadProgress))
+                        readonly property color track: Qt.alpha(Theme.text, 0.18)
+                        readonly property color fill: Theme.accent
+                        onValueChanged: requestPaint()
+                        onFillChanged: requestPaint()
+                        onPaint: {
+                            const ctx = getContext("2d")
+                            ctx.reset()
+                            const r = width / 2 - 2
+                            ctx.lineWidth = 2.5
+                            ctx.strokeStyle = track
+                            ctx.beginPath()
+                            ctx.arc(width / 2, height / 2, r, 0, 2 * Math.PI)
+                            ctx.stroke()
+                            ctx.strokeStyle = fill
+                            ctx.lineCap = "round"
+                            ctx.beginPath()
+                            ctx.arc(width / 2, height / 2, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * value)
+                            ctx.stroke()
+                        }
+                    }
+                    Icon {
+                        anchors.centerIn: parent
+                        source: Icons.download
+                        size: Theme.tvMode ? 22 : 16
+                        color: Theme.text
+                    }
+                }
+                background: Rectangle {
+                    radius: pillFrame.radius - pillFrame.padding
+                    color: downloadsButton.hovered ? Qt.alpha(Theme.text, 0.06) : "transparent"
+                    FocusFrame { shown: downloadsButton.visualFocus; inset: 0 }
                 }
             }
 
@@ -300,8 +363,8 @@ FocusScope {
                             anchors.centerIn: parent
                             text: bar.accountName.charAt(0).toUpperCase()
                             color: Theme.text
-                            font.pixelSize: Theme.fontSizeBody - 1
-                            font.weight: Font.Bold
+                            font.pixelSize: Theme.fontSizeBody
+                            font.weight: Theme.fontWeightBold
                         }
                     }
                     Text {
@@ -311,7 +374,7 @@ FocusScope {
                         text: bar.accountName
                         color: Theme.text
                         font.pixelSize: Theme.fontSizeBody
-                        font.weight: Font.DemiBold
+                        font.weight: Theme.fontWeightBold
                     }
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter

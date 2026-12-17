@@ -127,6 +127,10 @@ namespace jfd::offline {
     Q_INVOKABLE QString stateOf(const QString& itemId) const;
     // 0..1 of what is being downloaded for it.
     Q_INVOKABLE double progressOf(const QString& itemId) const;
+    // The whole queue: how much of what is queued is on disk (0..1), and
+    // whether anything is moving now (transferring or between retries).
+    double queueProgress() const;
+    bool queueActive() const;
     // Of a series, season, album or playlist: {count, complete, bytes}.
     Q_INVOKABLE QVariantMap groupSummary(const QString& parentId) const;
     // Bytes on disk for an item or a group.

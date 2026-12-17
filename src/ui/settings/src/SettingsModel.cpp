@@ -109,6 +109,30 @@ namespace jfd::ui {
     Q_EMIT countChanged();
   }
 
+  void SettingsSearch::setSection(const QString& section) {
+    if (m_section == section) return;
+    beginFilterChange();
+    m_section = section;
+    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+    Q_EMIT sectionChanged();
+    Q_EMIT countChanged();
+  }
+
+  QVariantList SettingsSearch::allSections() const {
+    QVariantList out;
+    if (m_settings == nullptr) return out;
+    QString last;
+    for (int row = 0; row < m_settings->rowCount(); ++row) {
+      const QModelIndex at = m_settings->index(row, 0);
+      const QString id = at.data(SettingsModel::SectionIdRole).toString();
+      if (row > 0 && id == last) continue;
+      last = id;
+      out.append(QVariantMap{{QStringLiteral("id"), id},
+                             {QStringLiteral("title"), at.data(SettingsModel::SectionTitleRole)}});
+    }
+    return out;
+  }
+
   void SettingsSearch::setText(const QString& text) {
     if (m_text == text) return;
     beginFilterChange();
@@ -134,7 +158,10 @@ namespace jfd::ui {
   }
 
   bool SettingsSearch::filterAcceptsRow(int sourceRow, const QModelIndex&) const {
-    return m_settings == nullptr || m_settings->matches(sourceRow, m_text);
+    if (m_settings == nullptr) return true;
+    if (m_text.trimmed().isEmpty() && !m_section.isEmpty())
+      return m_settings->index(sourceRow, 0).data(SettingsModel::SectionIdRole).toString() == m_section;
+    return m_settings->matches(sourceRow, m_text);
   }
 
   QVariant SettingsModel::data(const QModelIndex& index, int role) const {
@@ -183,6 +210,10 @@ namespace jfd::ui {
       return m_settings.isDefault(row.key);
     case ConfirmationRole:
       return translated(context, setting.confirmation);
+    case ActionTextRole:
+      return translated(context, setting.actionText ? setting.actionText : setting.label);
+    case AvailableRole:
+      return setting.enabledWhen.isEmpty() || m_settings.value(setting.enabledWhen).toBool();
     default:
       return {};
     }
@@ -205,6 +236,8 @@ namespace jfd::ui {
         {RequiresRestartRole, "requiresRestart"},
         {IsDefaultRole, "isDefault"},
         {ConfirmationRole, "confirmation"},
+        {ActionTextRole, "actionText"},
+        {AvailableRole, "available"},
     };
   }
 
@@ -222,6 +255,9 @@ namespace jfd::ui {
     if (row >= 0) {
       const QModelIndex changed = index(row);
       Q_EMIT dataChanged(changed, changed, {ValueRole, IsDefaultRole});
+    }
+    for (qsizetype i = 0; i < m_rows.size(); ++i) {
+      if (m_rows[i].setting->enabledWhen == key) Q_EMIT dataChanged(index(int(i)), index(int(i)), {AvailableRole});
     }
   }
 

@@ -9,6 +9,6 @@ Text {
 
     color: colors.text
     font.pixelSize: Theme.fontSizeTitle
-    font.weight: Font.ExtraBold
+    font.weight: Theme.fontWeightHeavy
     elide: Text.ElideRight
 }

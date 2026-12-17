@@ -42,6 +42,9 @@ namespace jfd::ui {
     Q_PROPERTY(QString searchTerm READ searchTerm WRITE setSearchTerm NOTIFY queryChanged)
     Q_PROPERTY(bool favoritesOnly READ favoritesOnly WRITE setFavoritesOnly NOTIFY queryChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
+    // The first entry's image (the overview's cards show it); empty until
+    // that entry is loaded.
+    Q_PROPERTY(QUrl firstImage READ firstImage NOTIFY firstImageChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(QString errorText READ errorText NOTIFY errorTextChanged)
     // The first page of the current query has answered (an empty list is
@@ -116,6 +119,7 @@ namespace jfd::ui {
 
     // QML calls this for rows coming into view; data() does it too.
     Q_INVOKABLE void ensureLoaded(int row);
+    QUrl firstImage() const;
     Q_INVOKABLE void reload();
 
     // The page for a row: "album/<id>", "artist/<id>", "playlist/<id>",
@@ -138,6 +142,7 @@ namespace jfd::ui {
   Q_SIGNALS:
     void queryChanged();
     void countChanged();
+    void firstImageChanged();
     void loadingChanged();
     void errorTextChanged();
 

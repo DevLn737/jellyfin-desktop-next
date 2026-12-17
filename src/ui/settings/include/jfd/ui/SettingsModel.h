@@ -40,6 +40,11 @@ namespace jfd::ui {
       IsDefaultRole,
       // Actions: the question asked before triggering; empty for none.
       ConfirmationRole,
+      // Actions: the short verb on the button; empty: the label.
+      ActionTextRole,
+      // False while the setting it depends on is off (Discord's options
+      // while Discord is off): shown, but disabled.
+      AvailableRole,
     };
 
     explicit SettingsModel(settings::Settings& settings, QObject* parent = nullptr);
@@ -71,7 +76,7 @@ namespace jfd::ui {
   };
 
   // The settings a search leaves, in screen order (the settings screen's
-  // search field). An empty `text` leaves them all.
+  // search field). An empty `text` leaves those of `section`, or all.
   class SettingsSearch : public QSortFilterProxyModel {
     Q_OBJECT
     QML_ELEMENT
@@ -81,6 +86,12 @@ namespace jfd::ui {
     // The sections left, in screen order: { id, title, row } with the row
     // of their first setting (the screen's section list).
     Q_PROPERTY(QVariantList sections READ sections NOTIFY countChanged)
+    // Every section, in screen order: { id, title } (the list beside the
+    // settings, which stays whole while one section is shown).
+    Q_PROPERTY(QVariantList allSections READ allSections NOTIFY settingsChanged)
+    // The one section shown while `text` is empty; empty shows them all.
+    // A search looks in every section.
+    Q_PROPERTY(QString section READ section WRITE setSection NOTIFY sectionChanged)
   public:
     explicit SettingsSearch(QObject* parent = nullptr);
 
@@ -90,10 +101,14 @@ namespace jfd::ui {
     void setText(const QString& text);
     int count() const { return rowCount(); }
     QVariantList sections() const;
+    QVariantList allSections() const;
+    QString section() const { return m_section; }
+    void setSection(const QString& section);
 
   Q_SIGNALS:
     void settingsChanged();
     void textChanged();
+    void sectionChanged();
     void countChanged();
 
   protected:
@@ -102,6 +117,7 @@ namespace jfd::ui {
   private:
     QPointer<SettingsModel> m_settings;
     QString m_text;
+    QString m_section;
   };
 
   // The QML face of the settings store: AppSettings.value("interface/scale"),

@@ -104,30 +104,19 @@ RoutePage {
             }
         }
 
-        RowLayout {
-            Layout.fillWidth: true
+        // The two lists as tabs: downloadsTabs_0 (queue), _1 (on disk).
+        Segmented {
+            id: tabs
+            objectName: "downloadsTabs"
+            focus: true
             visible: Downloads.available && Downloads.signedIn
-            spacing: Theme.spacingSmall
-
-            ActionButton {
-                id: queueTab
-                objectName: "queueTab"
-                focus: true
-                primary: page.tab === "queue"
-                text: qsTr("Queue (%1)").arg(Downloads.queue ? Downloads.queue.count : 0)
-                onClicked: page.tab = "queue"
-                KeyNavigation.right: downloadedTab
-                KeyNavigation.down: toolbar.firstButton()
-            }
-            ActionButton {
-                id: downloadedTab
-                objectName: "downloadedTab"
-                primary: page.tab === "downloaded"
-                text: qsTr("Downloaded (%1)").arg(Downloads.downloaded ? Downloads.downloaded.count : 0)
-                onClicked: page.tab = "downloaded"
-                KeyNavigation.down: toolbar.firstButton()
-            }
-            Item { Layout.fillWidth: true }
+            model: [
+                { value: "queue", label: qsTr("Queue (%1)").arg(Downloads.queue ? Downloads.queue.count : 0) },
+                { value: "downloaded", label: qsTr("Downloaded (%1)").arg(Downloads.downloaded ? Downloads.downloaded.count : 0) }
+            ]
+            currentValue: page.tab
+            onActivated: (value) => page.tab = value
+            Keys.onDownPressed: toolbar.firstButton().forceActiveFocus(Qt.TabFocusReason)
         }
 
         // What applies to the whole list.
@@ -136,6 +125,8 @@ RoutePage {
             Layout.fillWidth: true
             visible: Downloads.available && Downloads.signedIn
             spacing: Theme.spacingSmall
+            // Up from any of its buttons: the tabs.
+            Keys.onUpPressed: tabs.forceActiveFocus(Qt.TabFocusReason)
 
             function firstButton() {
                 if (page.tab === "queue")
@@ -187,6 +178,10 @@ RoutePage {
                 KeyNavigation.right: deleteWatchedButton.visible ? deleteWatchedButton : deleteAllButton
                 KeyNavigation.down: list
             }
+            Item {
+                Layout.fillWidth: !filter.visible
+                visible: page.tab === "downloaded"
+            }
             ActionButton {
                 id: deleteWatchedButton
                 objectName: "deleteWatchedButton"
@@ -201,11 +196,18 @@ RoutePage {
                 KeyNavigation.right: deleteAllButton
                 KeyNavigation.down: list
             }
+            // "Delete all" stands apart, in red.
+            Item {
+                visible: deleteAllButton.visible
+                implicitWidth: Theme.spacingHuge
+            }
             ActionButton {
                 id: deleteAllButton
                 objectName: "deleteAllButton"
                 visible: page.tab === "downloaded" && Downloads.hasDownloads
                 iconSource: Icons.remove
+                primary: true
+                destructive: true
                 text: qsTr("Delete all")
                 onClicked: {
                     confirm.mode = "all"
@@ -231,6 +233,9 @@ RoutePage {
             boundsBehavior: Flickable.StopAtBounds
             highlightMoveDuration: Theme.durationNormal
             model: page.list
+            // A filter that matched nothing and then something again: the
+            // list, reached, still puts the focus on a row.
+            onActiveFocusChanged: if (activeFocus && currentIndex < 0 && count > 0) currentIndex = 0
             delegate: DownloadRow {
                 width: ListView.view.width
                 kind: page.tab
@@ -243,23 +248,24 @@ RoutePage {
                 if (currentIndex <= 0) {
                     const target = toolbar.firstButton()
                     if (target && target !== list) target.forceActiveFocus(Qt.TabFocusReason)
-                    else queueTab.forceActiveFocus(Qt.TabFocusReason)
+                    else tabs.forceActiveFocus(Qt.TabFocusReason)
                 } else {
                     decrementCurrentIndex()
                 }
             }
 
+            // Over the list, not inside its moving content.
             StateMessage {
                 objectName: "downloadsEmpty"
+                parent: list
                 anchors.centerIn: parent
                 width: Math.min(parent.width, 420)
+                iconSource: page.tab === "downloaded" && filter.text.length > 0 ? Icons.search : Icons.download
                 visible: page.list !== null && page.list.count === 0
                 kind: "empty"
                 retryVisible: false
                 title: page.tab === "queue" ? qsTr("Nothing is downloading")
                      : filter.text.length > 0 ? qsTr("No download matches") : qsTr("Nothing downloaded yet")
-                description: page.tab === "queue" ? ""
-                     : qsTr("Use Download on a film, series, album or playlist to keep it for watching without the server.")
             }
         }
     }

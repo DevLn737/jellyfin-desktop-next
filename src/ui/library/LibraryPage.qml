@@ -140,7 +140,7 @@ RoutePage {
                                 text: tab.model.name || ""
                                 color: tab.current || tab.hovered ? Theme.text : Theme.textSecondary
                                 font.pixelSize: Theme.fontSizeBody
-                                font.weight: Font.Bold
+                                font.weight: Theme.fontWeightBold
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -148,7 +148,7 @@ RoutePage {
                                 text: String(tab.model.childCount)
                                 color: Theme.textDisabled
                                 font.pixelSize: Theme.fontSizeSmall
-                                font.weight: Font.Bold
+                                font.weight: Theme.fontWeightBold
                             }
                         }
                         background: Rectangle {
@@ -221,8 +221,8 @@ RoutePage {
                             anchors.centerIn: parent
                             text: String(filtersButton.active)
                             color: Theme.accentText
-                            font.pixelSize: 11
-                            font.weight: Font.ExtraBold
+                            font.pixelSize: Theme.fontSizeSmall
+                            font.weight: Theme.fontWeightHeavy
                         }
                     }
                 }
@@ -453,7 +453,7 @@ RoutePage {
                 text: page.library ? qsTr("%n item(s)", "", page.library.count) : ""
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontSizeBody
-                font.weight: Font.DemiBold
+                font.weight: Theme.fontWeightBold
                 rightPadding: Theme.spacingSmall
             }
             Repeater {
@@ -477,8 +477,8 @@ RoutePage {
                             anchors.verticalCenter: parent.verticalCenter
                             text: chip.modelData.label
                             color: Theme.accent
-                            font.pixelSize: Theme.fontSizeSmall + 1
-                            font.weight: Font.Bold
+                            font.pixelSize: Theme.fontSizeSmall
+                            font.weight: Theme.fontWeightBold
                         }
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
@@ -615,7 +615,7 @@ RoutePage {
                     text: tool.text
                     color: tool.checked ? Theme.accent : Theme.text
                     font.pixelSize: Theme.fontSizeBody
-                    font.weight: Font.Bold
+                    font.weight: Theme.fontWeightBold
                 }
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter

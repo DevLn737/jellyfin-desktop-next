@@ -59,6 +59,8 @@ Window {
             anchors.fill: parent
             backgroundVisible: !HdrOutput.videoShown
             offline: !Library.online
+            downloadProgress: Downloads.revision >= 0 && Downloads.progressRevision >= 0 && Downloads.queueActive()
+                              ? Downloads.queueProgress() : -1
             accountName: Library.signIn ? (Library.signIn.userName.length > 0 ? Library.signIn.userName : Library.signIn.serverName) : ""
             // "Home · jellyfin.local": the server's name and its host.
             accountDetail: {

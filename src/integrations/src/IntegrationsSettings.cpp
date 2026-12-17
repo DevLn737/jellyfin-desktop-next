@@ -17,7 +17,7 @@ namespace jfd::integrations {
     settings::SectionDescriptor section;
     section.id = QStringLiteral("integrations");
     section.context = "IntegrationsSettings";
-    section.title = QT_TRANSLATE_NOOP("IntegrationsSettings", "Integrations");
+    section.title = QT_TRANSLATE_NOOP("IntegrationsSettings", "Discord");
     section.order = 900;
 
     settings::SettingDescriptor discord;
@@ -32,6 +32,7 @@ namespace jfd::integrations {
     hidden.type = settings::SettingType::Bool;
     hidden.defaultValue = false;
     hidden.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Hide from Discord for now");
+    hidden.enabledWhen = keys::Discord;
     section.settings.append(hidden);
 
     settings::SettingDescriptor detail;
@@ -43,6 +44,7 @@ namespace jfd::integrations {
         {QStringLiteral("full"), QT_TRANSLATE_NOOP("IntegrationsSettings", "Title, episode and time")},
         {QStringLiteral("kind"), QT_TRANSLATE_NOOP("IntegrationsSettings", "Only \"Watching a movie\", no title")},
     };
+    detail.enabledWhen = keys::Discord;
     section.settings.append(detail);
 
     const std::pair<QLatin1String, const char*> kinds[] = {
@@ -73,7 +75,9 @@ namespace jfd::integrations {
     settings::SettingDescriptor choose;
     choose.key = key(keys::DiscordChoose);
     choose.type = settings::SettingType::Action;
-    choose.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Choose what to show in Discord");
+    choose.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Kinds and libraries shown");
+    choose.actionText = QT_TRANSLATE_NOOP("IntegrationsSettings", "Choose");
+    choose.enabledWhen = keys::Discord;
     section.settings.append(choose);
 
     for (const auto& [linkKey, label, fallback] :
@@ -98,7 +102,8 @@ namespace jfd::integrations {
           {QStringLiteral("musicbrainz"), nullptr, QStringLiteral("MusicBrainz")},
           {QStringLiteral("lastfm"), nullptr, QStringLiteral("Last.fm")},
       };
-      section.settings.append(link);
+      link.enabledWhen = keys::Discord;
+    section.settings.append(link);
     }
 
     settings::SettingDescriptor join;
@@ -107,6 +112,7 @@ namespace jfd::integrations {
     join.defaultValue = false;
     join.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "\"Join\" button in a room");
     join.description = QT_TRANSLATE_NOOP("IntegrationsSettings", "Shares your server and room IDs");
+    join.enabledWhen = keys::Discord;
     section.settings.append(join);
 
     settings::SettingDescriptor poster;
@@ -115,14 +121,29 @@ namespace jfd::integrations {
     poster.defaultValue = false;
     poster.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Show the poster in Discord");
     poster.description = QT_TRANSLATE_NOOP("IntegrationsSettings", "May show your server's address");
+    poster.enabledWhen = keys::Discord;
     section.settings.append(poster);
+
+    if (!registry.registerSection(section)) return false;
+
+    // Updates have their own section; earlier versions kept them in the
+    // one above.
+    settings::SectionDescriptor updateSection;
+    updateSection.id = QStringLiteral("updates");
+    updateSection.context = "IntegrationsSettings";
+    updateSection.title = QT_TRANSLATE_NOOP("IntegrationsSettings", "Updates");
+    updateSection.order = 950;
+    updateSection.adoptions = {
+        {QStringLiteral("integrations/checkForUpdates"), key(keys::CheckForUpdates)},
+        {QStringLiteral("integrations/updateChannel"), key(keys::UpdateChannel)},
+    };
 
     settings::SettingDescriptor updates;
     updates.key = key(keys::CheckForUpdates);
     updates.type = settings::SettingType::Bool;
     updates.defaultValue = true;
     updates.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Check for updates at startup");
-    section.settings.append(updates);
+    updateSection.settings.append(updates);
 
     settings::SettingDescriptor channel;
     channel.key = key(keys::UpdateChannel);
@@ -134,15 +155,16 @@ namespace jfd::integrations {
         {QStringLiteral("beta"), QT_TRANSLATE_NOOP("IntegrationsSettings", "Beta (pre-release versions too)")},
         {QStringLiteral("stable"), QT_TRANSLATE_NOOP("IntegrationsSettings", "Stable")},
     };
-    section.settings.append(channel);
+    updateSection.settings.append(channel);
 
     settings::SettingDescriptor checkNow;
     checkNow.key = key(keys::CheckNow);
     checkNow.type = settings::SettingType::Action;
-    checkNow.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Check for updates");
-    section.settings.append(checkNow);
+    checkNow.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "A newer version");
+    checkNow.actionText = QT_TRANSLATE_NOOP("IntegrationsSettings", "Check");
+    updateSection.settings.append(checkNow);
 
-    return registry.registerSection(section);
+    return registry.registerSection(updateSection);
   }
 
 } // namespace jfd::integrations

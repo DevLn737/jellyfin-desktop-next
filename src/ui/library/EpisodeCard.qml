@@ -73,7 +73,7 @@ T.ItemDelegate {
                     text: card.number
                     color: Overlay.text
                     font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Font.ExtraBold
+                    font.weight: Theme.fontWeightHeavy
                 }
             }
             Rectangle {
@@ -109,7 +109,7 @@ T.ItemDelegate {
                     text: parent.length
                     color: Overlay.text
                     font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Font.Bold
+                    font.weight: Theme.fontWeightBold
                 }
             }
             DownloadBadge {
@@ -165,8 +165,8 @@ T.ItemDelegate {
                 width: parent.width
                 text: card.number + ". " + (card.model.name || "")
                 color: Theme.text
-                font.pixelSize: Theme.fontSizeBody + 1
-                font.weight: Font.ExtraBold
+                font.pixelSize: Theme.fontSizeBody
+                font.weight: Theme.fontWeightHeavy
                 elide: Text.ElideRight
             }
             Text {
@@ -174,7 +174,7 @@ T.ItemDelegate {
                 visible: text.length > 0
                 text: card.model.overview || ""
                 color: Theme.textSecondary
-                font.pixelSize: Theme.fontSizeSmall + 1
+                font.pixelSize: Theme.fontSizeSmall
                 lineHeight: 1.25
                 wrapMode: Text.Wrap
                 maximumLineCount: 2

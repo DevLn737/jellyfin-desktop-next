@@ -10,7 +10,7 @@ import Jfd.Ui.Library
 // What plays now: the big cover, title, a seek bar, the controls and the
 // queue (QueueRow: played, playing, next up; a menu, drag to reorder).
 // Clear asks first and leaves the page empty, not closed. The
-// Lyrics button shows the track's lyrics in place of the queue: synced
+// Lyrics tab shows the track's lyrics in place of the queue: synced
 // ones follow the track (the line sung now stands out and stays in view,
 // a click on a line seeks there), plain ones are shown as they are.
 RoutePage {
@@ -141,7 +141,7 @@ RoutePage {
                     objectName: "nowShuffle"
                     iconSource: MusicIcons.shuffle
                     toolTipText: MusicSession.shuffle ? qsTr("Shuffle: on") : qsTr("Shuffle: off")
-                    opacity: MusicSession.shuffle ? 1 : 0.55
+                    active: MusicSession.shuffle
                     onClicked: MusicSession.shuffle = !MusicSession.shuffle
                 }
                 IconButton {
@@ -150,8 +150,13 @@ RoutePage {
                     toolTipText: qsTr("Previous")
                     onClicked: MusicSession.previous()
                 }
+                // The main control: larger, filled.
                 IconButton {
                     objectName: "nowPlay"
+                    primary: true
+                    implicitWidth: Theme.tvMode ? 88 : 64
+                    implicitHeight: implicitWidth
+                    iconSize: Theme.tvMode ? 40 : 28
                     iconSource: MusicSession.playing ? MusicIcons.pause : MusicIcons.play
                     toolTipText: MusicSession.playing ? qsTr("Pause") : qsTr("Play")
                     onClicked: MusicSession.active ? MusicSession.togglePause() : MusicSession.resume()
@@ -168,7 +173,7 @@ RoutePage {
                     iconSource: MusicSession.repeat === "track" ? MusicIcons.repeatOne : MusicIcons.repeat
                     toolTipText: MusicSession.repeat === "none" ? qsTr("Repeat: off")
                         : MusicSession.repeat === "queue" ? qsTr("Repeat: queue") : qsTr("Repeat: track")
-                    opacity: MusicSession.repeat === "none" ? 0.55 : 1
+                    active: MusicSession.repeat !== "none"
                     onClicked: MusicSession.repeat = MusicSession.repeat === "none" ? "queue"
                         : MusicSession.repeat === "queue" ? "track" : "none"
                 }
@@ -176,10 +181,11 @@ RoutePage {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
-                Text {
-                    text: qsTr("Volume")
+                Icon {
+                    objectName: "nowVolumeIcon"
+                    source: Icons.audio
+                    size: 20
                     color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSizeSmall
                 }
                 ValueSlider {
                     id: nowVolume
@@ -218,15 +224,16 @@ RoutePage {
 
             RowLayout {
                 Layout.fillWidth: true
-                SectionHeader {
-                    Layout.fillWidth: true
-                    text: page.showLyrics ? qsTr("Lyrics") : qsTr("Queue")
+                Segmented {
+                    objectName: "nowTabs"
+                    model: [
+                        { value: "queue", label: qsTr("Queue") },
+                        { value: "lyrics", label: qsTr("Lyrics") }
+                    ]
+                    currentValue: page.showLyrics ? "lyrics" : "queue"
+                    onActivated: (value) => page.showLyrics = value === "lyrics"
                 }
-                ActionButton {
-                    objectName: "nowLyricsToggle"
-                    text: page.showLyrics ? qsTr("Show queue") : qsTr("Show lyrics")
-                    onClicked: page.showLyrics = !page.showLyrics
-                }
+                Item { Layout.fillWidth: true }
                 ActionButton {
                     objectName: "nowClear"
                     visible: !page.showLyrics
@@ -322,7 +329,7 @@ RoutePage {
                             wrapMode: Text.Wrap
                             color: line.isCurrent || !page.lyrics.synced ? Theme.text : Theme.textSecondary
                             font.pixelSize: page.lyrics.synced ? Theme.fontSizeLarge : Theme.fontSizeBody
-                            font.weight: line.isCurrent ? Theme.fontWeightBold : Font.Normal
+                            font.weight: line.isCurrent ? Theme.fontWeightBold : Theme.fontWeightNormal
                             lineHeight: 1.2
                         }
                         TapHandler {

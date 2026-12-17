@@ -94,7 +94,7 @@ T.ItemDelegate {
         text: qsTr("Next up")
         color: Theme.textSecondary
         font.pixelSize: Theme.fontSizeSmall
-        font.weight: Font.Bold
+        font.weight: Theme.fontWeightBold
     }
 
     background: Item {
@@ -175,7 +175,7 @@ T.ItemDelegate {
                 text: row.title
                 color: row.isCurrent ? Theme.accent : Theme.text
                 font.pixelSize: Theme.fontSizeBody
-                font.weight: row.isCurrent ? Font.Bold : Font.Normal
+                font.weight: row.isCurrent ? Theme.fontWeightBold : Theme.fontWeightNormal
                 elide: Text.ElideRight
             }
             Text {

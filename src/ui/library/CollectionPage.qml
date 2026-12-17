@@ -73,8 +73,8 @@ RoutePage {
                 Layout.fillWidth: true
                 text: page.details && page.details.loaded ? page.details.name : ""
                 color: Theme.text
-                font.pixelSize: Theme.compact ? Theme.fontSizeHeadline : Theme.fontSizeHeadline + 22
-                font.weight: Font.Black
+                font.pixelSize: Theme.compact ? Theme.fontSizeHeadline : Theme.fontSizeDisplay
+                font.weight: Theme.fontWeightHeavy
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight

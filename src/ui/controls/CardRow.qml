@@ -80,7 +80,7 @@ FocusScope {
                 height: parent.height
                 leftPadding: Theme.spacing
                 rightPadding: Theme.spacing
-                font.pixelSize: Theme.fontSizeSmall + 1
+                font.pixelSize: Theme.fontSizeSmall
                 text: qsTr("Show all")
                 onClicked: row.showAllClicked()
             }

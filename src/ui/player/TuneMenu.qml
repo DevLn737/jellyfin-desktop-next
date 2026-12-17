@@ -156,8 +156,8 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: menu.pageTitle()
                     color: Overlay.text
-                    font.pixelSize: Theme.fontSizeLarge - 2
-                    font.weight: Font.ExtraBold
+                    font.pixelSize: Theme.fontSizeLarge
+                    font.weight: Theme.fontWeightHeavy
                 }
             }
             Rectangle {
@@ -395,8 +395,8 @@ Rectangle {
                     contentItem: Text {
                         text: segment.text
                         color: segment.selected ? Overlay.text : Overlay.textSecondary
-                        font.pixelSize: Theme.fontSizeSmall + 1
-                        font.weight: segment.selected ? Theme.fontWeightBold : Font.Medium
+                        font.pixelSize: Theme.fontSizeSmall
+                        font.weight: segment.selected ? Theme.fontWeightBold : Theme.fontWeightNormal
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
@@ -422,7 +422,7 @@ Rectangle {
         contentItem: Text {
             text: signButton.sign
             color: Overlay.text
-            font.pixelSize: Theme.fontSizeLarge + 2
+            font.pixelSize: Theme.fontSizeLarge
             font.weight: Theme.fontWeightBold
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter

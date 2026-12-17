@@ -7,12 +7,13 @@ import Jfd.Ui.Controls
 import Jfd.Ui.Shell
 
 // The settings screen, generated from the registered sections: on the left
-// a search field and the list of sections, on the right the settings, one
-// card per section with a row per setting and an editor for its type.
-// Nothing here knows individual settings; modules add theirs by
-// registering a section. The field (Ctrl+F) leaves the settings whose
-// words match, in either language, with the match marked; Esc in it clears
-// it, Down goes to the list. A section in the list scrolls to its card.
+// a search field and the list of sections, on the right the settings of
+// the section chosen, in a card with a row per setting and an editor for
+// its type. Nothing here knows individual settings; modules add theirs by
+// registering a section. The field (Ctrl+F) leaves the settings of every
+// section whose words match, in either language, with the match marked;
+// Esc in it clears it, Down goes to the list. While searching, a section
+// in the list scrolls to its card.
 RoutePage {
     id: page
 
@@ -21,8 +22,19 @@ RoutePage {
     // Narrow windows drop the section list; the search field stays on top.
     readonly property bool wide: width >= 900
     readonly property int sideWidth: wide ? Math.min(300, Math.round(width * 0.24)) : 0
-    // The section whose card is at the top of the list.
+    readonly property bool searching: searchField.text.trim().length > 0
+    // The section shown; while searching, the one whose card is at the top.
     property string currentSection: ""
+    // The section chosen in the list, shown again when the search is cleared.
+    property string chosenSection: search.allSections.length > 0 ? search.allSections[0].id : ""
+    onSearchingChanged: if (!searching) currentSection = chosenSection
+
+    function choose(id) {
+        page.chosenSection = id
+        page.currentSection = id
+        list.positionViewAtBeginning()
+        list.currentIndex = 0
+    }
 
     function iconFor(id) {
         switch (id) {
@@ -37,8 +49,13 @@ RoutePage {
         case "input": return Icons.gamepad
         case "syncplay": return Icons.group
         case "downloads": return Icons.download
-        case "integrations": case "remote": return Icons.link
-        case "account": case "diagnostics": return Icons.info
+        case "integrations": return Icons.message
+        case "links": return Icons.link
+        case "remote": return Icons.tv
+        case "updates": return Icons.retry
+        case "account": return Icons.logout
+        case "diagnostics": return Icons.bug
+        case "legacy": return Icons.history
         default: return Icons.settings
         }
     }
@@ -51,6 +68,10 @@ RoutePage {
     }
 
     function updateCurrent() {
+        if (!page.searching) {
+            page.currentSection = page.chosenSection
+            return
+        }
         // At the end, the section chosen last stays (the last ones cannot
         // reach the top).
         if (list.atYEnd && page.currentSection.length > 0 && list.contentY > list.originY) return
@@ -69,6 +90,7 @@ RoutePage {
         id: search
         settings: AppSettings.model
         text: searchField.text
+        section: page.chosenSection
         onCountChanged: Qt.callLater(page.updateCurrent)
     }
 
@@ -141,7 +163,7 @@ RoutePage {
                 spacing: 2
                 Repeater {
                     id: sectionRepeater
-                    model: search.sections
+                    model: page.searching ? search.sections : search.allSections
                     delegate: T.ItemDelegate {
                         id: sectionTab
                         required property var modelData
@@ -161,9 +183,16 @@ RoutePage {
                         Accessible.name: modelData.title
                         Keys.onReturnPressed: sectionTab.clicked()
                         Keys.onEnterPressed: sectionTab.clicked()
+                        // By keys and gamepad the section under the focus
+                        // is shown, as tabs do.
+                        onActiveFocusChanged: if (activeFocus && !page.searching && !current) page.choose(modelData.id)
                         onClicked: {
-                            page.showSection(modelData.row)
-                            page.currentSection = modelData.id
+                            if (page.searching) {
+                                page.showSection(modelData.row)
+                                page.currentSection = modelData.id
+                            } else {
+                                page.choose(modelData.id)
+                            }
                         }
                         contentItem: Row {
                             spacing: Theme.spacing
@@ -180,14 +209,13 @@ RoutePage {
                                 elide: Text.ElideRight
                                 color: sectionTab.current || sectionTab.hovered ? Theme.text : Theme.textSecondary
                                 font.pixelSize: Theme.fontSizeBody
-                                font.weight: sectionTab.current ? Font.ExtraBold : Font.Bold
+                                font.weight: sectionTab.current ? Theme.fontWeightHeavy : Theme.fontWeightBold
                             }
                         }
-                        background: Rectangle {
-                            radius: Theme.radius + 2
-                            color: sectionTab.current ? Qt.alpha(Theme.text, 0.09)
-                                 : sectionTab.hovered ? Qt.alpha(Theme.text, 0.04) : "transparent"
-                            FocusFrame { shown: sectionTab.visualFocus }
+                        background: RowHighlight {
+                            lit: sectionTab.visualFocus
+                            restColor: sectionTab.current ? Qt.alpha(Theme.text, 0.09)
+                                     : sectionTab.hovered ? Qt.alpha(Theme.text, 0.04) : "transparent"
                         }
                     }
                 }
@@ -218,6 +246,9 @@ RoutePage {
             event.accepted = page.wide
             if (page.wide) sectionList.focusCurrent()
         }
+        // A window widened past `wide` drops the side margins: no sideways
+        // offset is left over.
+        onLeftMarginChanged: contentX = -leftMargin
         onContentYChanged: page.updateCurrent()
         onCurrentIndexChanged: if (currentItem && currentItem.activeFocus) page.updateCurrent()
 
@@ -232,8 +263,8 @@ RoutePage {
                 anchors.bottomMargin: Theme.spacing
                 text: parent.section
                 color: Theme.text
-                font.pixelSize: Theme.fontSizeLarge + 4
-                font.weight: Font.ExtraBold
+                font.pixelSize: Theme.fontSizeTitle
+                font.weight: Theme.fontWeightHeavy
             }
         }
 
@@ -254,6 +285,8 @@ RoutePage {
             required property bool requiresRestart
             required property bool isDefault
             required property string confirmation
+            required property string actionText
+            required property bool available
             readonly property bool first: ListView.previousSection !== ListView.section
             readonly property bool last: ListView.nextSection !== ListView.section
 
@@ -299,6 +332,8 @@ RoutePage {
                 unit: cell.unit
                 requiresRestart: cell.requiresRestart
                 confirmation: cell.confirmation
+                actionText: cell.actionText
+                available: cell.available
             }
         }
     }
