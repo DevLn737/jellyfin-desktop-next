@@ -150,10 +150,12 @@ TEST_CASE("The group page creates a group, changes its speed, leaves and joins a
   QQuickItem* rateText = find(page, "rateText");
   REQUIRE(rateText != nullptr);
   CHECK(find(page, "rateBox") == nullptr);
+  // Only a speed other than 1× is shown.
+  CHECK_FALSE(rateText->isVisible());
   if (forkServer()) {
-    REQUIRE(waitFor([&] { return rateText->isVisible(); }, 5000));
     model.setRate(1.5);
     REQUIRE(waitFor([&] { return model.rate() == doctest::Approx(1.5); }, 20000));
+    REQUIRE(waitFor([&] { return rateText->isVisible(); }, 5000));
     CHECK(rateText->property("text").toString().contains(QStringLiteral("1.5")));
   } else {
     CHECK_FALSE(rateText->isVisible());
