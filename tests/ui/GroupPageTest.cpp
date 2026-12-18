@@ -131,13 +131,16 @@ TEST_CASE("The group page creates a group, changes its speed, leaves and joins a
   page->setSize(QSizeF(1000, 900));
   window.show();
 
-  // Outside a room: the name field and the server's rooms.
+  // Outside a room: Create room and the server's rooms. Create room opens
+  // the name field.
   CHECK(shown(page, "createButton"));
   CHECK_FALSE(shown(page, "leaveButton"));
+  click(find(page, "createButton"));
+  REQUIRE(waitFor([&] { return shown(page, "roomNameField"); }, 5000));
   QQuickItem* nameField = find(page, "roomNameField");
   REQUIRE(nameField != nullptr);
   nameField->setProperty("text", QStringLiteral("jfd-group-page"));
-  click(find(page, "createButton"));
+  click(find(page, "createConfirm"));
   REQUIRE(waitFor([&] { return model.inGroup() && shown(page, "leaveButton"); }, 20000));
   CHECK(model.groupName() == QStringLiteral("jfd-group-page"));
   CHECK_FALSE(shown(page, "createButton"));
@@ -156,8 +159,10 @@ TEST_CASE("The group page creates a group, changes its speed, leaves and joins a
     CHECK_FALSE(rateText->isVisible());
   }
 
-  // Our own delay to the server shows once the clock is measured.
-  REQUIRE(waitFor([&] { return model.pingMs() >= 0 && shown(page, "pingText"); }, 20000));
+  // Our own delay to the server is measured (shown in the room's stats,
+  // not on the page).
+  REQUIRE(waitFor([&] { return model.pingMs() >= 0; }, 20000));
+  CHECK(find(page, "pingText") == nullptr);
 
   click(find(page, "leaveButton"));
   REQUIRE(waitFor([&] { return !model.inGroup() && shown(page, "createButton"); }, 20000));
@@ -167,7 +172,8 @@ TEST_CASE("The group page creates a group, changes its speed, leaves and joins a
     guest.syncPlay->createGroup(QStringLiteral("jfd-group-page-guest"), nullptr, done);
   });
   REQUIRE(made.ok());
-  click(find(page, "refreshButton"));
+  // The list refreshes by itself; here at once.
+  rooms.refresh();
   const QByteArray itemName = "room_" + made->groupId.toLatin1();
   REQUIRE(waitFor([&] { return shown(page, itemName.constData()); }, 20000));
   // Join is on the room's card.
