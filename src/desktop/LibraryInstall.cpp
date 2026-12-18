@@ -114,6 +114,15 @@ namespace jfd::desktop {
     filters.defaultValue = QString();
     filters.label = "filters";
     section.settings.append(filters);
+
+    // The last searches, newest first, one per line (the search page
+    // offers them before anything is typed).
+    settings::SettingDescriptor recent;
+    recent.key = QStringLiteral("recentSearches");
+    recent.type = settings::SettingType::String;
+    recent.defaultValue = QString();
+    recent.label = "recentSearches";
+    section.settings.append(recent);
     const bool ok = registry.registerSection(std::move(section));
     return registerLinkSettings(registry) && ok;
   }

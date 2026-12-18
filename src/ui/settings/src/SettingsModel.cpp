@@ -159,6 +159,7 @@ namespace jfd::ui {
 
   bool SettingsSearch::filterAcceptsRow(int sourceRow, const QModelIndex&) const {
     if (m_settings == nullptr) return true;
+    if (!m_settings->index(sourceRow, 0).data(SettingsModel::ShownRole).toBool()) return false;
     if (m_text.trimmed().isEmpty() && !m_section.isEmpty())
       return m_settings->index(sourceRow, 0).data(SettingsModel::SectionIdRole).toString() == m_section;
     return m_settings->matches(sourceRow, m_text);
@@ -192,7 +193,8 @@ namespace jfd::ui {
       for (const settings::Choice& choice : settings::choicesOf(setting)) {
         choices.append(QVariantMap{{QStringLiteral("value"), choice.value},
                                    {QStringLiteral("label"),
-                                    choice.label ? translated(context, choice.label) : choice.text}});
+                                    choice.label ? translated(context, choice.label) : choice.text},
+                                   {QStringLiteral("swatch"), choice.swatch}});
       }
       return choices;
     }
@@ -214,6 +216,11 @@ namespace jfd::ui {
       return translated(context, setting.actionText ? setting.actionText : setting.label);
     case AvailableRole:
       return setting.enabledWhen.isEmpty() || m_settings.value(setting.enabledWhen).toBool();
+    case ShownRole: {
+      if (setting.shownWhen.isEmpty()) return true;
+      const qsizetype at = setting.shownWhen.indexOf(QLatin1Char('='));
+      return m_settings.value(setting.shownWhen.left(at)).toString() == setting.shownWhen.mid(at + 1);
+    }
     default:
       return {};
     }
@@ -258,6 +265,8 @@ namespace jfd::ui {
     }
     for (qsizetype i = 0; i < m_rows.size(); ++i) {
       if (m_rows[i].setting->enabledWhen == key) Q_EMIT dataChanged(index(int(i)), index(int(i)), {AvailableRole});
+      if (m_rows[i].setting->shownWhen.startsWith(key + QLatin1Char('=')))
+        Q_EMIT dataChanged(index(int(i)), index(int(i)), {ShownRole});
     }
   }
 

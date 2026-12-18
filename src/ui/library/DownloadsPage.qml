@@ -91,12 +91,12 @@ RoutePage {
                 text: {
                     const parts = []
                     parts.push(Downloads.limitBytes > 0
-                        ? qsTr("Downloads use %1 of %2").arg(Downloads.formatBytes(Downloads.usedBytes)).arg(Downloads.formatBytes(Downloads.limitBytes))
-                        : qsTr("Downloads use %1").arg(Downloads.formatBytes(Downloads.usedBytes)))
+                        ? qsTr("%1 of %2").arg(Downloads.formatBytes(Downloads.usedBytes)).arg(Downloads.formatBytes(Downloads.limitBytes))
+                        : Downloads.formatBytes(Downloads.usedBytes))
                     parts.push(Downloads.freeBytes >= 0
-                        ? qsTr("%1 free on the disk").arg(Downloads.formatBytes(Downloads.freeBytes))
-                        : qsTr("The download folder's disk is not available"))
-                    return parts.join("  ·  ")
+                        ? qsTr("%1 free").arg(Downloads.formatBytes(Downloads.freeBytes))
+                        : qsTr("Disk not available"))
+                    return parts.join(" · ")
                 }
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontSizeSmall
@@ -225,6 +225,10 @@ RoutePage {
             id: list
             objectName: page.tab === "queue" ? "queueList" : "downloadedList"
             Layout.fillWidth: true
+            // The rows' own padding outside the page's column: their
+            // pictures line up with the title and the space bar.
+            Layout.leftMargin: -Theme.spacingSmall
+            Layout.rightMargin: -Theme.spacingSmall
             Layout.fillHeight: true
             visible: Downloads.available && Downloads.signedIn
             clip: true

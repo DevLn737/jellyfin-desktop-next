@@ -66,7 +66,8 @@ PosterCard {
         menuLoader.item.open()
     }
     // Downloaded, or downloading (the series or album for its items).
-    downloadState: Downloads.revision >= 0 && itemId.length > 0 ? Downloads.stateOf(itemId) : ""
+    // Offline everything shown is downloaded: no mark on every card.
+    downloadState: Downloads.revision >= 0 && itemId.length > 0 && Library.online ? Downloads.stateOf(itemId) : ""
     downloadProgress: downloadState === "downloading" || downloadState === "paused"
         ? (Downloads.progressRevision >= 0 ? Downloads.progressOf(itemId) : 0) : 0
 

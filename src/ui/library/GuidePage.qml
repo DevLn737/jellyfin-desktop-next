@@ -364,14 +364,17 @@ RoutePage {
                 anchors.leftMargin: Theme.spacingSmall
                 anchors.rightMargin: Theme.spacingSmall
                 spacing: Theme.spacingSmall
+                // Number, logo and name together on the left; no gap
+                // where a channel has no logo.
                 Text {
-                    Layout.preferredWidth: 32
+                    visible: row.number.length > 0
                     text: row.number
                     color: Theme.textSecondary
                     font.pixelSize: Theme.fontSizeSmall
-                    horizontalAlignment: Text.AlignRight
+                    font.features: { "tnum": 1 }
                 }
                 Image {
+                    visible: row.imageUrl.toString().length > 0 && status !== Image.Error
                     Layout.preferredWidth: 48
                     Layout.preferredHeight: 28
                     source: Library.image(row.imageUrl)

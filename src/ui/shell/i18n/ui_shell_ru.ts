@@ -121,8 +121,8 @@
 <context>
     <name>PlaceholderPage</name>
     <message>
-        <source>This screen is not ready yet.</source>
-        <translation>Этот экран ещё не готов.</translation>
+        <source>Not ready yet</source>
+        <translation>Пока не готово</translation>
     </message>
 </context>
 <context>

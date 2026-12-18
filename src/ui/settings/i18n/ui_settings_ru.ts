@@ -23,8 +23,16 @@
         <translation>После перезапуска</translation>
     </message>
     <message>
-        <source>No gamepad is connected.</source>
-        <translation>Геймпад не подключён.</translation>
+        <source>No gamepad connected</source>
+        <translation>Геймпад не подключён</translation>
+    </message>
+    <message>
+        <source>Less</source>
+        <translation>Меньше</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Больше</translation>
     </message>
     <message>
         <source>Enter the full path of a folder.</source>

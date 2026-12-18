@@ -354,14 +354,12 @@ FocusScope {
                         width: Theme.tvMode ? 38 : 28
                         height: width
                         radius: width / 2
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: Qt.lighter(Theme.accent, 1.1) }
-                            GradientStop { position: 1; color: Qt.darker(Theme.accent, 1.4) }
-                        }
+                        // The person's own colour, as on the sign-in page.
+                        color: Theme.avatarColor(bar.accountName)
                         Text {
                             anchors.centerIn: parent
                             text: bar.accountName.charAt(0).toUpperCase()
-                            color: Theme.text
+                            color: "white"
                             font.pixelSize: Theme.fontSizeBody
                             font.weight: Theme.fontWeightBold
                         }

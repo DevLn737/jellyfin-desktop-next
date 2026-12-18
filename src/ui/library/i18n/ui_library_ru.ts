@@ -336,20 +336,16 @@
         <translation>Войдите на сервер, чтобы скачивать.</translation>
     </message>
     <message>
-        <source>Downloads use %1 of %2</source>
-        <translation>Загрузки занимают %1 из %2</translation>
+        <source>%1 of %2</source>
+        <translation>%1 из %2</translation>
     </message>
     <message>
-        <source>Downloads use %1</source>
-        <translation>Загрузки занимают %1</translation>
+        <source>%1 free</source>
+        <translation>свободно %1</translation>
     </message>
     <message>
-        <source>%1 free on the disk</source>
-        <translation>на диске свободно %1</translation>
-    </message>
-    <message>
-        <source>The download folder&apos;s disk is not available</source>
-        <translation>Диск папки загрузок недоступен</translation>
+        <source>Disk not available</source>
+        <translation>Диск недоступен</translation>
     </message>
     <message>
         <source>Queue (%1)</source>
@@ -1014,12 +1010,12 @@
         <translation>Пароль</translation>
     </message>
     <message>
-        <source>Choose another server</source>
-        <translation>Выбрать другой сервер</translation>
+        <source>Enter this code on a signed-in device</source>
+        <translation>Введите этот код на устройстве, где вы уже вошли</translation>
     </message>
     <message>
-        <source>Enter this code in Jellyfin on a device where you are signed in: Settings, Quick Connect.</source>
-        <translation>Введите этот код в Jellyfin на устройстве, где вы уже вошли: «Настройки», «Быстрое подключение».</translation>
+        <source>Choose another server</source>
+        <translation>Выбрать другой сервер</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -1114,16 +1110,16 @@
         <translation>Записи</translation>
     </message>
     <message>
-        <source>Nothing has been recorded yet. Record a programme from the guide or a channel&apos;s page.</source>
-        <translation>Записей пока нет. Запишите передачу из программы передач или со страницы канала.</translation>
-    </message>
-    <message>
         <source>Scheduled</source>
         <translation>Запланировано</translation>
     </message>
     <message>
-        <source>No recordings are scheduled.</source>
-        <translation>Записи не запланированы.</translation>
+        <source>No recordings yet</source>
+        <translation>Записей пока нет</translation>
+    </message>
+    <message>
+        <source>Nothing scheduled</source>
+        <translation>Ничего не запланировано</translation>
     </message>
     <message>
         <source>Delete this recording?</source>
@@ -1189,8 +1185,12 @@
         <translation>Поиск</translation>
     </message>
     <message>
-        <source>Movies, series, episodes, music, people</source>
-        <translation>Фильмы, сериалы, эпизоды, музыка, люди</translation>
+        <source>Clear</source>
+        <translation>Очистить</translation>
+    </message>
+    <message>
+        <source>Search movies, series, people</source>
+        <translation>Фильмы, сериалы, люди</translation>
     </message>
     <message>
         <source>All</source>

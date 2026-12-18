@@ -69,7 +69,11 @@ T.ComboBox {
         width: ListView.view ? ListView.view.width : implicitWidth
         implicitHeight: Math.max(Theme.controlHeight, optionText.implicitHeight + 2 * Theme.spacingSmall)
         leftPadding: Theme.spacing
-        rightPadding: Theme.spacing
+        // Room for the check on the value in use.
+        rightPadding: Theme.spacing + 24
+        // The value in use (a check) and the one the keys or the pointer are
+        // on (the highlight) look different.
+        readonly property bool chosen: control.currentIndex === index
         highlighted: control.highlightedIndex === index
         hoverEnabled: true
         contentItem: Text {
@@ -80,6 +84,16 @@ T.ComboBox {
             verticalAlignment: Text.AlignVCenter
             // Wider than the window allows: on more lines, never cut.
             wrapMode: Text.Wrap
+        }
+        Icon {
+            objectName: "choiceCheck"
+            visible: option.chosen
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.spacing
+            anchors.verticalCenter: parent.verticalCenter
+            source: Icons.check
+            size: 18
+            color: colors.text
         }
         background: Item {
             Rectangle {
@@ -136,7 +150,7 @@ T.ComboBox {
         width: {
             const window = control.Window.window
             const room = window ? window.width - 2 * Theme.spacingSmall : 100000
-            const wanted = control.widestLabel + 2 * Theme.spacing + 2 * padding + 2
+            const wanted = control.widestLabel + 2 * Theme.spacing + 24 + 2 * padding + 2
             return Math.min(room, Math.max(control.width, wanted))
         }
         // A templated Popup has no height of its own: the list's plus the

@@ -326,8 +326,8 @@
         <translation>У вас последняя версия (%1).</translation>
     </message>
     <message>
-        <source>Could not check for updates. Check the internet connection and try again.</source>
-        <translation>Не удалось проверить обновления. Проверьте интернет и попробуйте ещё раз.</translation>
+        <source>Could not check for updates</source>
+        <translation>Не удалось проверить обновления</translation>
     </message>
     <message>
         <source>Checking for updates…</source>

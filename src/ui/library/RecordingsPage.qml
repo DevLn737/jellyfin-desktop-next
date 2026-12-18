@@ -155,7 +155,7 @@ RoutePage {
                 kind: page.recordings && page.recordings.errorText.length > 0
                       ? (Library.online ? "error" : "offline") : "empty"
                 description: page.recordings && page.recordings.errorText.length > 0 ? page.recordings.errorText
-                             : qsTr("Nothing has been recorded yet. Record a programme from the guide or a channel's page.")
+                             : qsTr("No recordings yet")
                 onRetry: page.recordings.reload()
             }
         }
@@ -217,7 +217,7 @@ RoutePage {
                 kind: page.recorder && page.recorder.errorText.length > 0
                       ? (Library.online ? "error" : "offline") : "empty"
                 description: page.recorder && page.recorder.errorText.length > 0 ? page.recorder.errorText
-                             : qsTr("No recordings are scheduled.")
+                             : qsTr("Nothing scheduled")
                 onRetry: page.recorder.reload()
             }
         }

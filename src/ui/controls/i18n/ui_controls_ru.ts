@@ -138,4 +138,11 @@
         <translation>Повторить</translation>
     </message>
 </context>
+<context>
+    <name>Toast</name>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+</context>
 </TS>

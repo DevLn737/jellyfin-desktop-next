@@ -1330,7 +1330,7 @@ TEST_CASE("Settings: the search leaves the matching rows and marks the words") {
   REQUIRE(show.item("settingsSection_appearance") != nullptr);
   QMetaObject::invokeMethod(show.item("settingsSection_appearance"), "clicked");
   REQUIRE(waitFor([&] { return show.item("settingsSection_appearance")->property("current").toBool(); }, Timeout));
-  show.resize(1600, 500);
+  show.resize(1600, 400);
   Showcase::settle(300);
   {
     const auto wheelAt = [&](QPointF at) {
@@ -1350,6 +1350,11 @@ TEST_CASE("Settings: the search leaves the matching rows and marks the words") {
     Showcase::settle(200);
   }
   show.resize(1600, 900);
+  // The accent as round swatches; the custom colour's field only with Custom.
+  Showcase::settle(200);
+  CHECK(show.item("swatch_teal") != nullptr);
+  CHECK(show.item("setting_appearance/accentCustom") == nullptr);
+  show.screenshot(QStringLiteral("settings-1600-appearance"));
   QMetaObject::invokeMethod(show.item("settingsSection_diagnostics"), "clicked");
   CHECK(waitFor([&] { return show.item("settingsSection_diagnostics")->property("current").toBool(); }, Timeout));
   CHECK(waitFor([&] { return list->property("count").toInt() < first; }, Timeout));

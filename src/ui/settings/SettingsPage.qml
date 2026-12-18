@@ -342,6 +342,7 @@ RoutePage {
         anchors.centerIn: list
         visible: searchField.text.trim().length > 0 && search.count === 0
         kind: "empty"
+        iconSource: Icons.search
         title: qsTr("No settings match “%1”.").arg(searchField.text.trim())
     }
 }

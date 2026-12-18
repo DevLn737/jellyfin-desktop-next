@@ -6,6 +6,7 @@ import QtQuick.Templates as T
 import Jfd.Ui.Theme
 import Jfd.Ui.Controls
 import Jfd.Ui.Shell
+import Jfd.Ui.Settings
 import Jfd.Ui.Library
 
 // Search as you type: a big field with the query going out once typing
@@ -24,6 +25,24 @@ RoutePage {
 
     title: qsTr("Search")
 
+    // The last searches (newest first), offered before anything is typed.
+    readonly property string recentKey: "library/recentSearches"
+    readonly property var recent: {
+        const value = AppSettings.revision >= 0 ? String(AppSettings.value(recentKey) || "") : ""
+        return value.length > 0 ? value.split("\n") : []
+    }
+    readonly property bool idle: search === null || search.text.trim().length === 0
+    function remember() {
+        const text = search ? search.text.trim() : ""
+        if (text.length < 2 || !search || search.results.count === 0) return
+        const list = [text].concat(recent.filter(other => other.toLowerCase() !== text.toLowerCase())).slice(0, 8)
+        AppSettings.setValue(recentKey, list.join("\n"))
+    }
+    // A search counts once its results were looked at: on Enter or when
+    // the page is left.
+    onVisibleChanged: if (!visible) remember()
+    Component.onDestruction: remember()
+
     ColumnLayout {
         anchors.fill: parent
         anchors.leftMargin: Theme.pageMargin
@@ -36,6 +55,7 @@ RoutePage {
             objectName: "searchField"
             Layout.fillWidth: true
             Layout.maximumWidth: 880
+            Layout.alignment: Qt.AlignHCenter
             focus: true
             field.implicitHeight: Theme.controlHeight + 20
             field.leftPadding: Theme.spacing + 36
@@ -47,13 +67,28 @@ RoutePage {
                 source: Icons.search
                 color: Theme.textSecondary
             }
-            // Exactly what SearchModel asks the server for.
-            placeholderText: qsTr("Movies, series, episodes, music, people")
+            field.rightPadding: Theme.spacing + 40
+            // Clears the field (Esc leaves the page).
+            IconButton {
+                objectName: "searchClear"
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.spacingSmall
+                anchors.verticalCenter: parent.verticalCenter
+                visible: field.text.length > 0
+                focusPolicy: Qt.NoFocus
+                iconSource: Icons.close
+                toolTipText: qsTr("Clear")
+                onClicked: {
+                    field.text = ""
+                    field.forceActiveFocus()
+                }
+            }
+            placeholderText: qsTr("Search movies, series, people")
             text: page.search ? page.search.text : ""
             inputMethodHints: Qt.ImhNoPredictiveText
             onTextChanged: if (page.search && page.search.text !== text) page.search.text = text
-            onAccepted: if (page.search) page.search.submit()
-            KeyNavigation.down: page.showGroups ? groupScope : grid
+            onAccepted: if (page.search) { page.search.submit(); page.remember() }
+            KeyNavigation.down: page.idle && recentFlow.visible ? recentFlow : page.showGroups ? groupScope : grid
         }
 
         // The kinds, with how many of each the answer has.
@@ -127,6 +162,31 @@ RoutePage {
                                  : kindTab.hovered ? Qt.alpha(Theme.text, 0.05) : "transparent"
                             FocusFrame { shown: kindTab.visualFocus; inset: 0 }
                         }
+                    }
+                }
+            }
+        }
+
+        // Before anything is typed: the last searches, one press away.
+        Flow {
+            id: recentFlow
+            objectName: "recentSearches"
+            Layout.fillWidth: true
+            Layout.maximumWidth: 880
+            Layout.alignment: Qt.AlignHCenter
+            visible: page.idle && page.recent.length > 0
+            spacing: Theme.spacingSmall
+            Repeater {
+                model: page.recent
+                ActionButton {
+                    required property string modelData
+                    required property int index
+                    objectName: "recentSearch_" + index
+                    iconSource: Icons.history
+                    text: modelData
+                    onClicked: {
+                        field.text = modelData
+                        if (page.search) page.search.submit()
                     }
                 }
             }
@@ -208,7 +268,7 @@ RoutePage {
                             // The top result is a larger card.
                             readonly property int cardWidth: Math.round(Theme.cardWidthFor(modelData.shape) * (modelData.key === "bestMatch" ? 1.5 : 1))
                             cardHeight: Math.round(cardWidth / Theme.cardAspectFor(modelData.shape)) + Theme.cardCaptionHeight
-                            delegate: ItemCard { shape: groupRow.modelData.shape; cardWidth: groupRow.cardWidth }
+                            delegate: ItemCard { shape: groupRow.modelData.shape; cardWidth: groupRow.cardWidth; highlight: page.search ? page.search.text.trim() : "" }
                             // The focus follows the row in view.
                             onActiveFocusChanged: if (activeFocus) {
                                 const top = y, bottom = y + height
@@ -230,7 +290,7 @@ RoutePage {
             Layout.fillHeight: true
             visible: !page.showGroups
             model: page.search ? page.search.results : null
-            delegate: ItemCard {}
+            delegate: ItemCard { highlight: page.search ? page.search.text.trim() : "" }
             loading: page.search !== null && page.search.loading
 
             StateMessage {

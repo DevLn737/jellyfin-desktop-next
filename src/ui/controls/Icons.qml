@@ -47,4 +47,5 @@ QtObject {
     readonly property url add: Qt.resolvedUrl("icons/add.svg")
     readonly property url grip: Qt.resolvedUrl("icons/grip.svg")
     readonly property url discord: Qt.resolvedUrl("icons/discord.svg")
+    readonly property url minus: Qt.resolvedUrl("icons/minus.svg")
 }

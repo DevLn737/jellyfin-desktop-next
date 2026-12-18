@@ -45,6 +45,7 @@ namespace jfd::ui {
       // False while the setting it depends on is off (Discord's options
       // while Discord is off): shown, but disabled.
       AvailableRole,
+      ShownRole,
     };
 
     explicit SettingsModel(settings::Settings& settings, QObject* parent = nullptr);
