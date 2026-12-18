@@ -16,6 +16,9 @@ QtObject {
     readonly property url tune: Qt.resolvedUrl("icons/tune.svg")
     readonly property url episodes: Qt.resolvedUrl("icons/episodes.svg")
     readonly property url chapters: Qt.resolvedUrl("icons/chapters.svg")
+    // The step back and forward: a round arrow, the seconds written inside.
+    readonly property url stepBack: Qt.resolvedUrl("icons/stepBack.svg")
+    readonly property url stepForward: Qt.resolvedUrl("icons/stepForward.svg")
     readonly property url speed: Qt.resolvedUrl("icons/speed.svg")
     readonly property url pip: Qt.resolvedUrl("icons/pip.svg")
     readonly property url volume: Qt.resolvedUrl("icons/volume.svg")

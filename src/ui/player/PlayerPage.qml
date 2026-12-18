@@ -11,8 +11,8 @@ import Jfd.Ui.Player
 // The player: video under an on-screen display that hides after a few
 // seconds without the mouse. Top: back, title and the group indicator.
 // Bottom: the timeline; on the left the previous episode, play/pause, the
-// next episode and the episode list, the jumps and the volume; on the right
-// the track menu, the speed, the chapters, the player settings, picture in
+// next episode and the chapters, the jumps and the volume; on the right
+// the track menu, the speed, the episode list, the player settings, picture in
 // picture and fullscreen. Each menu opens over its own button. A skip button
 // shows during intros and credits.
 //
@@ -140,19 +140,25 @@ RoutePage {
     component OsdButton: IconButton {
         focusPolicy: Qt.TabFocus
     }
-    // A step back or forward, written: "−15", "+15".
+    // A step back or forward: a round arrow with the step's seconds in it.
     component StepButton: OsdButton {
         id: stepButton
-        property string label
-        implicitWidth: Math.max(Theme.controlHeight, stepText.implicitWidth + 2 * Theme.spacingSmall)
+        property int seconds
         contentItem: Item {
-            Text {
-                id: stepText
+            Icon {
+                id: stepIcon
                 anchors.centerIn: parent
-                text: stepButton.label
+                size: Math.round(Theme.iconSize * 1.27)
+                source: stepButton.iconSource
                 color: Overlay.text
-                font.pixelSize: Theme.fontSizeBody
-                font.weight: Theme.fontWeightBold
+            }
+            Text {
+                anchors.centerIn: stepIcon
+                text: stepButton.seconds
+                color: Overlay.text
+                // Three digits (up to 120 s) a little smaller.
+                font.pixelSize: Math.round(stepIcon.size * (text.length > 2 ? 0.3 : 0.36))
+                font.weight: Theme.fontWeightHeavy
                 font.features: { "tnum": 1 }
             }
         }
@@ -1379,8 +1385,10 @@ RoutePage {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.spacingSmall
 
-                    // The previous episode, play and pause (the round light
-                    // button), the next episode and the list of episodes.
+                    // The previous episode, a step back, play and pause (the
+                    // round light button), a step forward and the next
+                    // episode; then the chapters: the one before, the strip,
+                    // the one after.
                     OsdButton {
                         objectName: "previous"
                         anchors.verticalCenter: parent.verticalCenter
@@ -1396,6 +1404,19 @@ RoutePage {
                         iconSource: PlayerIcons.previous
                         toolTipText: qsTr("Previous channel")
                         onClicked: page.changeChannel(-1)
+                    }
+                    // A step back and forward, the step's seconds in the
+                    // arrow (Settings, Playback, Seek step). A live channel
+                    // cannot be sought; a narrow window keeps the seek bar
+                    // and the arrow keys.
+                    StepButton {
+                        objectName: "stepBack"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !page.player.live && page.barLevel < 4
+                        iconSource: PlayerIcons.stepBack
+                        seconds: page.stepSeconds
+                        onClicked: page.player.seekBy(-page.stepSeconds)
+                        toolTipText: qsTr("Back %1 s").arg(page.stepSeconds)
                     }
                     OsdButton {
                         id: playPauseButton
@@ -1420,6 +1441,15 @@ RoutePage {
                             FocusFrame { shown: playPauseButton.visualFocus; radius: width / 2 }
                         }
                     }
+                    StepButton {
+                        objectName: "stepForward"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !page.player.live && page.barLevel < 4
+                        iconSource: PlayerIcons.stepForward
+                        seconds: page.stepSeconds
+                        onClicked: page.player.seekBy(page.stepSeconds)
+                        toolTipText: qsTr("Forward %1 s").arg(page.stepSeconds)
+                    }
                     OsdButton {
                         objectName: "next"
                         anchors.verticalCenter: parent.verticalCenter
@@ -1437,35 +1467,45 @@ RoutePage {
                         toolTipText: qsTr("Next channel")
                         onClicked: page.changeChannel(1)
                     }
-                    OsdButton {
-                        objectName: "episodes"
+                    // The chapters, a little apart: the faint arrows go to the
+                    // chapter before or after, the middle opens the strip of
+                    // pictures.
+                    Row {
+                        id: chaptersGroup
+                        objectName: "chaptersGroup"
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: page.hasEpisodes && !page.tvMode
-                        iconSource: PlayerIcons.episodes
-                        toolTipText: qsTr("Episodes")
-                        onClicked: page.toggleMenu("episodes")
-                    }
-                    // A step back and forward, the step's seconds written
-                    // (Settings, Playback, Seek step).
-                    StepButton {
-                        objectName: "stepBack"
-                        anchors.verticalCenter: parent.verticalCenter
-                        // A live channel cannot be sought; a narrow window
-                        // keeps the seek bar and the arrow keys.
-                        visible: !page.player.live && page.barLevel < 4
-                        label: "−" + page.stepSeconds
-                        onClicked: page.player.seekBy(-page.stepSeconds)
-                        toolTipText: qsTr("Back %1 s").arg(page.stepSeconds)
-                    }
-                    StepButton {
-                        objectName: "stepForward"
-                        anchors.verticalCenter: parent.verticalCenter
-                        // A live channel cannot be sought; a narrow window
-                        // keeps the seek bar and the arrow keys.
-                        visible: !page.player.live && page.barLevel < 4
-                        label: "+" + page.stepSeconds
-                        onClicked: page.player.seekBy(page.stepSeconds)
-                        toolTipText: qsTr("Forward %1 s").arg(page.stepSeconds)
+                        visible: page.player.chapters.length > 1 && !page.tvMode && page.barLevel < 3
+                        leftPadding: Theme.spacingSmall
+                        rightPadding: Theme.spacingSmall
+                        OsdButton {
+                            objectName: "chapterPrevious"
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitWidth: Math.round(Theme.controlHeight * 0.6)
+                            opacity: hovered || visualFocus ? 1 : 0.6
+                            iconSource: Icons.left
+                            iconSize: Math.round(Theme.iconSize * 0.73)
+                            toolTipText: qsTr("Previous chapter")
+                            onClicked: page.stepChapter(-1)
+                        }
+                        OsdButton {
+                            id: chaptersButton
+                            objectName: "chaptersButton"
+                            anchors.verticalCenter: parent.verticalCenter
+                            iconSource: PlayerIcons.chapters
+                            toolTipText: qsTr("Chapters")
+                            toolTipSuppressed: page.openMenu === "chapters"
+                            onClicked: page.toggleMenu("chapters")
+                        }
+                        OsdButton {
+                            objectName: "chapterNext"
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitWidth: Math.round(Theme.controlHeight * 0.6)
+                            opacity: hovered || visualFocus ? 1 : 0.6
+                            iconSource: Icons.right
+                            iconSize: Math.round(Theme.iconSize * 0.73)
+                            toolTipText: qsTr("Next chapter")
+                            onClicked: page.stepChapter(1)
+                        }
                     }
                     OsdButton {
                         objectName: "mute"
@@ -1588,16 +1628,14 @@ RoutePage {
                             onStepped: (steps) => page.stepSpeed(steps)
                         }
                     }
-                    // The chapters: a strip of pictures over the bar.
+                    // The episodes: a sheet along the bottom, in place of the bar.
                     OsdButton {
-                        id: chaptersButton
-                        objectName: "chaptersButton"
+                        objectName: "episodes"
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: page.player.chapters.length > 1 && !page.tvMode && page.barLevel < 3
-                        iconSource: PlayerIcons.chapters
-                        toolTipText: qsTr("Chapters")
-                        toolTipSuppressed: page.openMenu === "chapters"
-                        onClicked: page.toggleMenu("chapters")
+                        visible: page.hasEpisodes && !page.tvMode
+                        iconSource: PlayerIcons.episodes
+                        toolTipText: qsTr("Episodes")
+                        onClicked: page.toggleMenu("episodes")
                     }
                     OsdButton {
                         id: tuneButton

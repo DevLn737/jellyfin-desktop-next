@@ -160,6 +160,10 @@ and only the colour set.
 | `src/ui/player/icons-dark/play.svg` | Keyline Icons `play-fill` (dark) | MIT |
 | `src/ui/player/icons/previous.svg` | Keyline Icons `skip-back-fill` | MIT |
 | `src/ui/player/icons-dark/previous.svg` | Keyline Icons `skip-back-fill` (dark) | MIT |
+| `src/ui/player/icons/stepBack.svg` | Keyline Icons `rotate-ccw` | MIT |
+| `src/ui/player/icons-dark/stepBack.svg` | Keyline Icons `rotate-ccw` (dark) | MIT |
+| `src/ui/player/icons/stepForward.svg` | Keyline Icons `rotate-cw` | MIT |
+| `src/ui/player/icons-dark/stepForward.svg` | Keyline Icons `rotate-cw` (dark) | MIT |
 | `src/ui/player/icons/subtitles.svg` | Keyline Icons `subtitles` | MIT |
 | `src/ui/player/icons-dark/subtitles.svg` | Keyline Icons `subtitles` (dark) | MIT |
 | `src/ui/player/icons/tune.svg` | Keyline Icons `sliders-horizontal` | MIT |
