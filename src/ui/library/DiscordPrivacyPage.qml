@@ -30,50 +30,71 @@ RoutePage {
         AppSettings.setValue(page.librariesKey, ids.join(","))
     }
 
+    // A row as in the settings: the name on the left, the switch on the
+    // right, on one card with faint lines between the rows.
     component SwitchRow: FocusScope {
         id: row
         property string text
         property bool checked
+        property bool first: false
         signal toggled(bool checked)
         width: parent ? parent.width : 0
-        height: Theme.controlHeight + Theme.spacingSmall
+        height: Theme.controlHeight + Theme.spacing
         activeFocusOnTab: true
         Accessible.name: text
 
         Rectangle {
             anchors.fill: parent
-            radius: Theme.radius
-            color: row.activeFocus ? Theme.surfaceHover : Theme.surface
+            color: row.activeFocus ? Theme.surfaceHover : "transparent"
         }
-        Row {
-            anchors.fill: parent
-            anchors.leftMargin: Theme.spacing
+        Rectangle {
+            visible: !row.first
+            x: Theme.spacingLarge
+            width: parent.width - 2 * Theme.spacingLarge
+            height: 1
+            color: Theme.divider
+        }
+        Text {
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.spacingLarge
+            anchors.right: toggle.left
             anchors.rightMargin: Theme.spacing
-            spacing: Theme.spacing
-            ToggleSwitch {
-                id: toggle
-                objectName: row.objectName + "_switch"
-                anchors.verticalCenter: parent.verticalCenter
-                focus: true
-                checked: row.checked
-                Accessible.name: row.text
-                onToggled: row.toggled(checked)
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - toggle.width - parent.spacing
-                text: row.text
-                color: row.checked ? Theme.text : Theme.textDisabled
-                font.pixelSize: Theme.fontSizeBody
-                elide: Text.ElideRight
-            }
+            anchors.verticalCenter: parent.verticalCenter
+            text: row.text
+            color: Theme.text
+            font.pixelSize: Theme.fontSizeBody
+            elide: Text.ElideRight
+        }
+        ToggleSwitch {
+            id: toggle
+            objectName: row.objectName + "_switch"
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.spacingLarge
+            anchors.verticalCenter: parent.verticalCenter
+            focus: true
+            checked: row.checked
+            Accessible.name: row.text
+            onToggled: row.toggled(checked)
+        }
+    }
+
+    // The rows' card.
+    component Card: Rectangle {
+        default property alias rows: column.data
+        width: parent ? parent.width : 0
+        height: column.implicitHeight
+        radius: Theme.radiusLarge
+        color: Theme.surface
+        clip: true
+        Column {
+            id: column
+            width: parent.width
         }
     }
 
     Flickable {
         id: flick
         anchors.fill: parent
-        anchors.bottomMargin: footer.height
         contentHeight: content.implicitHeight + 2 * Theme.spacingLarge
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -83,89 +104,65 @@ RoutePage {
             id: content
             x: Theme.pageMargin
             y: Theme.spacingLarge
-            width: flick.width - 2 * Theme.pageMargin
-            spacing: Theme.spacingTiny
+            // As wide as a settings section, not the whole window.
+            width: Math.min(flick.width - 2 * Theme.pageMargin, 720)
+            spacing: Theme.spacing
 
             Heading { text: page.title }
-            Text {
-                width: parent.width
-                topPadding: Theme.spacingSmall
-                bottomPadding: Theme.spacing
-                text: qsTr("What is switched off is never shown on your Discord status.")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontSizeBody
-                wrapMode: Text.WordWrap
-            }
 
-            Repeater {
-                model: [
-                    { key: "integrations/discordMovies", label: qsTr("Movies") },
-                    { key: "integrations/discordSeries", label: qsTr("Series") },
-                    { key: "integrations/discordMusic", label: qsTr("Music") },
-                    { key: "integrations/discordLiveTv", label: qsTr("TV channels") },
-                    { key: "integrations/discordAudiobooks", label: qsTr("Audiobooks") },
-                    { key: "integrations/discordVideos", label: qsTr("Other videos (home videos, trailers, recordings)") },
-                ]
-                SwitchRow {
-                    required property var modelData
-                    objectName: "discordKind_" + modelData.key.split("/")[1]
-                    text: modelData.label
-                    checked: AppSettings.revision >= 0 && AppSettings.value(modelData.key) !== false
-                    onToggled: checked => AppSettings.setValue(modelData.key, checked)
+            Card {
+                Repeater {
+                    model: [
+                        { key: "integrations/discordMovies", label: qsTr("Movies") },
+                        { key: "integrations/discordSeries", label: qsTr("Series") },
+                        { key: "integrations/discordMusic", label: qsTr("Music") },
+                        { key: "integrations/discordLiveTv", label: qsTr("TV channels") },
+                        { key: "integrations/discordAudiobooks", label: qsTr("Audiobooks") },
+                        { key: "integrations/discordVideos", label: qsTr("Other videos") },
+                    ]
+                    SwitchRow {
+                        required property var modelData
+                        required property int index
+                        first: index === 0
+                        objectName: "discordKind_" + modelData.key.split("/")[1]
+                        text: modelData.label
+                        checked: AppSettings.revision >= 0 && AppSettings.value(modelData.key) !== false
+                        onToggled: checked => AppSettings.setValue(modelData.key, checked)
+                    }
                 }
             }
 
             Text {
+                visible: libraries.count > 0
                 width: parent.width
-                topPadding: Theme.spacingLarge
-                bottomPadding: Theme.spacingSmall
+                topPadding: Theme.spacing
                 text: qsTr("Libraries")
                 color: Theme.text
                 font.pixelSize: Theme.fontSizeLarge
                 font.weight: Theme.fontWeightBold
             }
-            Repeater {
-                id: libraries
-                model: Library.home ? Library.home.libraries : null
-                SwitchRow {
-                    required property var model
-                    readonly property string libraryId: model.itemId || ""
-                    // Collections and playlists only point at items in other
-                    // libraries, and live TV has its switch above: hiding
-                    // them here would hide nothing.
-                    readonly property bool filterable: ["boxsets", "playlists", "livetv"].indexOf(model.collectionType || "") < 0
-                    visible: filterable
-                    objectName: "discordLibrary_" + libraryId
-                    text: model.name || ""
-                    checked: page.hiddenLibraries().indexOf(libraryId) < 0
-                    onToggled: checked => page.setLibraryShown(libraryId, checked)
+            Card {
+                visible: libraries.count > 0
+                Repeater {
+                    id: libraries
+                    model: Library.home ? Library.home.libraries : null
+                    SwitchRow {
+                        required property var model
+                        required property int index
+                        readonly property string libraryId: model.itemId || ""
+                        // Collections and playlists only point at items in other
+                        // libraries, and live TV has its switch above: hiding
+                        // them here would hide nothing.
+                        readonly property bool filterable: ["boxsets", "playlists", "livetv"].indexOf(model.collectionType || "") < 0
+                        visible: filterable
+                        first: index === 0
+                        objectName: "discordLibrary_" + libraryId
+                        text: model.name || ""
+                        checked: page.hiddenLibraries().indexOf(libraryId) < 0
+                        onToggled: checked => page.setLibraryShown(libraryId, checked)
+                    }
                 }
             }
-            Text {
-                visible: libraries.count === 0
-                width: parent.width
-                text: qsTr("The libraries appear here once you are signed in.")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontSizeBody
-                wrapMode: Text.WordWrap
-            }
-        }
-    }
-
-    Row {
-        id: footer
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: Theme.pageMargin
-        anchors.bottomMargin: Theme.spacingLarge
-        height: Theme.controlHeight + Theme.spacingLarge
-        ActionButton {
-            objectName: "doneDiscordPrivacy"
-            anchors.verticalCenter: parent.verticalCenter
-            primary: true
-            text: qsTr("Done")
-            onClicked: Navigator.back()
         }
     }
 }

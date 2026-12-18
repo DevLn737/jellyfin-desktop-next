@@ -17,7 +17,7 @@ Rectangle {
 
     // The statistics overlay shows.
     property bool statsShown: false
-    // "" (the list), "quality", "subtitles" or "audio".
+    // "" (the list), "quality" or "subtitles".
     property string section: ""
     // Opened on a page from elsewhere (the subtitle style from the tracks
     // menu): back leaves the menu for there instead of showing the list.
@@ -65,7 +65,6 @@ Rectangle {
     function pageTitle() {
         return section === "quality" ? qsTr("Quality")
             : section === "subtitles" ? qsTr("Subtitle style")
-            : section === "audio" ? qsTr("Audio delay")
             : qsTr("Player settings")
     }
 
@@ -163,7 +162,7 @@ Rectangle {
             Rectangle {
                 width: parent.width
                 height: 1
-                color: Overlay.border
+                color: Overlay.divider
             }
 
             // The list.
@@ -176,24 +175,55 @@ Rectangle {
                 SettingRow {
                     objectName: "tuneQuality"
                     text: qsTr("Quality")
+                    iconSource: PlayerIcons.quality
                     value: menu.qualityText(PlayerSession.maxBitrate)
                     onClicked: menu.show("quality", visualFocus)
                 }
                 SettingRow {
                     objectName: "tuneSubtitles"
                     text: qsTr("Subtitle style")
+                    iconSource: PlayerIcons.subtitleStyle
                     value: menu.sizeText(PlayerSession.subtitleSize)
                     onClicked: menu.show("subtitles", visualFocus)
                 }
-                SettingRow {
+                // The audio delay is changed right in its row.
+                Item {
                     objectName: "tuneAudio"
-                    text: qsTr("Audio delay")
-                    value: menu.delayText(PlayerSession.audioDelay)
-                    onClicked: menu.show("audio", visualFocus)
+                    width: content.width
+                    implicitHeight: Theme.controlHeight + Theme.spacingTiny
+                    Icon {
+                        id: audioIcon
+                        x: Theme.spacing
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: PlayerIcons.audioDelay
+                        size: 20
+                        color: Overlay.textSecondary
+                    }
+                    Text {
+                        anchors.left: audioIcon.right
+                        anchors.leftMargin: Theme.spacing
+                        anchors.right: audioDelay.left
+                        anchors.rightMargin: Theme.spacingSmall
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Audio delay")
+                        color: Overlay.text
+                        font.pixelSize: Theme.fontSizeBody
+                        elide: Text.ElideRight
+                    }
+                    DelayRow {
+                        id: audioDelay
+                        objectName: "audioDelayRow"
+                        anchors.right: parent.right
+                        anchors.rightMargin: Theme.spacingTiny
+                        anchors.verticalCenter: parent.verticalCenter
+                        value: PlayerSession.audioDelay
+                        onAdjusted: (value) => PlayerSession.audioDelay = value
+                    }
                 }
                 SettingRow {
                     objectName: "tuneAutoSkip"
                     text: qsTr("Skip intros")
+                    iconSource: PlayerIcons.skipIntro
                     toggle: true
                     checked: PlayerSession.autoSkip
                     onClicked: PlayerSession.autoSkip = !PlayerSession.autoSkip
@@ -201,6 +231,7 @@ Rectangle {
                 SettingRow {
                     objectName: "tuneStats"
                     text: menu.statsShown ? qsTr("Hide stats") : qsTr("Stats")
+                    iconSource: PlayerIcons.stats
                     value: "I"
                     chevron: false
                     onClicked: menu.statsToggled()
@@ -263,18 +294,6 @@ Rectangle {
                 }
             }
 
-            // The audio delay.
-            Column {
-                width: parent.width
-                visible: menu.section === "audio"
-                spacing: Theme.spacingSmall
-                topPadding: Theme.spacingSmall
-                DelayRow {
-                    objectName: "audioDelayRow"
-                    value: PlayerSession.audioDelay
-                    onAdjusted: (value) => PlayerSession.audioDelay = value
-                }
-            }
         }
     }
 
@@ -282,6 +301,7 @@ Rectangle {
     component SettingRow: T.ItemDelegate {
         id: row
         property string value
+        property url iconSource
         property bool toggle: false
         property bool chevron: !toggle
         width: content.width
@@ -296,8 +316,18 @@ Rectangle {
         Keys.onEnterPressed: row.clicked()
 
         contentItem: Item {
-            Text {
+            Icon {
+                id: rowIcon
                 anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                visible: row.iconSource.toString().length > 0
+                source: row.iconSource
+                size: 20
+                color: Overlay.textSecondary
+            }
+            Text {
+                anchors.left: rowIcon.visible ? rowIcon.right : parent.left
+                anchors.leftMargin: rowIcon.visible ? Theme.spacing : 0
                 anchors.right: trailing.left
                 anchors.rightMargin: Theme.spacing
                 anchors.verticalCenter: parent.verticalCenter

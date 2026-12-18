@@ -214,10 +214,10 @@ T.Popup {
                 font.pixelSize: Theme.fontSizeSmall
                 elide: Text.ElideMiddle
             }
-            Rectangle {
-                width: parent.width - parent.leftPadding - parent.rightPadding
-                height: 1
-                color: Theme.border
+            // Space, not a line, between the header and the entries.
+            Item {
+                width: 1
+                height: Theme.spacingTiny
             }
         }
         Repeater {

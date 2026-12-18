@@ -370,7 +370,7 @@ RoutePage {
                             anchors.rightMargin: Theme.spacing
                             anchors.verticalCenter: parent.verticalCenter
                             height: 1
-                            color: Theme.glassBorder
+                            color: Theme.divider
                         }
                         Text {
                             id: orText
@@ -385,7 +385,7 @@ RoutePage {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             height: 1
-                            color: Theme.glassBorder
+                            color: Theme.divider
                         }
                     }
                 }

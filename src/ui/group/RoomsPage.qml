@@ -20,13 +20,27 @@ FocusScope {
     readonly property bool online: rooms.online
     readonly property bool inGroup: group.inGroup
 
+    // The name field of a new room is open.
+    property bool creating: false
+
     function focusFirst() {
-        if (createButton.visible)
-            nameField.forceActiveFocus(Qt.TabFocusReason)
-        else if (roomList.count > 0)
+        if (roomList.count > 0)
             roomList.itemAt(0).forceActiveFocus(Qt.TabFocusReason)
+        else if (createButton.visible)
+            createButton.forceActiveFocus(Qt.TabFocusReason)
         else
-            refreshButton.forceActiveFocus(Qt.TabFocusReason)
+            root.forceActiveFocus(Qt.TabFocusReason)
+    }
+
+    function startCreating() {
+        nameField.text = ""
+        creating = true
+        nameField.forceActiveFocus(Qt.TabFocusReason)
+    }
+
+    function stopCreating() {
+        creating = false
+        createButton.forceActiveFocus(Qt.TabFocusReason)
     }
 
     // Left to the page's own nearest control first (the room to the
@@ -60,9 +74,36 @@ FocusScope {
             bottomPadding: Theme.spacingHuge
             spacing: Theme.spacingLarge
 
-            Heading {
+            // The title, and Create room on its right: the name field
+            // opens below it on a press (Esc or Cancel closes it again).
+            Item {
                 width: parent.width
-                text: qsTr("Rooms")
+                height: Math.max(heading.implicitHeight, createButton.implicitHeight)
+
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.spacing
+                    Heading {
+                        id: heading
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Rooms")
+                    }
+                    LoadingIndicator {
+                        anchors.verticalCenter: parent.verticalCenter
+                        running: root.online && root.rooms.available && root.rooms.loading && !root.rooms.loaded
+                        visible: running
+                    }
+                }
+                ActionButton {
+                    id: createButton
+                    objectName: "createButton"
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.online && root.rooms.canCreate && !root.creating
+                    iconSource: Icons.add
+                    text: qsTr("Create room")
+                    onClicked: root.startCreating()
+                }
             }
 
             Text {
@@ -93,66 +134,55 @@ FocusScope {
                 retryVisible: false
             }
 
-            // ---- The list ------------------------------------------------
-
             Row {
-                visible: root.online && root.rooms.canCreate
+                objectName: "createRow"
+                visible: root.online && root.rooms.canCreate && root.creating
                 width: Math.min(parent.width, 720)
                 spacing: Theme.spacing
 
                 InputField {
                     id: nameField
                     objectName: "roomNameField"
-                    width: parent.width - createButton.width - parent.spacing
-                    label: qsTr("New room")
-                    placeholderText: qsTr("Watching together")
-                    focus: true
-                    onAccepted: createButton.clicked()
+                    width: parent.width - confirmButton.width - cancelButton.width - 2 * parent.spacing
+                    placeholderText: qsTr("Room name")
+                    onAccepted: confirmButton.clicked()
+                    Keys.onEscapePressed: (event) => {
+                        root.stopCreating()
+                        event.accepted = true
+                    }
                 }
                 ActionButton {
-                    id: createButton
-                    objectName: "createButton"
+                    id: confirmButton
+                    objectName: "createConfirm"
                     anchors.bottom: parent.bottom
                     primary: true
-                    text: qsTr("Create room")
+                    text: qsTr("Create")
                     enabled: !root.group.busy
-                    onClicked: root.rooms.create(nameField.text)
-                }
-            }
-
-            Row {
-                visible: root.online && root.rooms.available
-                spacing: Theme.spacing
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Rooms on this server")
-                    color: Theme.text
-                    font.pixelSize: Theme.fontSizeLarge
-                    font.weight: Theme.fontWeightHeavy
-                }
-                LoadingIndicator {
-                    anchors.verticalCenter: parent.verticalCenter
-                    running: root.rooms.loading && !root.rooms.loaded
-                    visible: running
+                    onClicked: {
+                        root.rooms.create(nameField.text)
+                        root.creating = false
+                    }
                 }
                 ActionButton {
-                    id: refreshButton
-                    objectName: "refreshButton"
-                    text: qsTr("Refresh")
-                    // Not disabled while a poll is in flight (refresh() then
-                    // does nothing): a disabled button would drop the focus
-                    // and leave the Tab chain every few seconds.
-                    onClicked: root.rooms.refresh()
+                    id: cancelButton
+                    objectName: "createCancel"
+                    anchors.bottom: parent.bottom
+                    text: qsTr("Cancel")
+                    onClicked: root.stopCreating()
                 }
             }
 
+            // Cards share the width: as many columns as fit cards of at
+            // least their own width, each stretched to fill its column.
             Flow {
                 id: list
                 objectName: "roomList"
                 visible: root.online && root.rooms.available
                 width: parent.width
                 spacing: Theme.spacing
+                readonly property real minCard: Theme.tvMode ? 540 : 400
+                readonly property int columns: Math.max(1, Math.floor((width + spacing) / (minCard + spacing)))
+                readonly property real cardWidth: Math.floor((width - (columns - 1) * spacing) / columns)
 
                 Repeater {
                     id: roomList
@@ -161,6 +191,7 @@ FocusScope {
                     // not change keeps it as it is (RoomsModel compares).
                     RoomCard {
                         required property var model
+                        width: list.cardWidth
                         objectName: "room_" + model.roomId
                         text: model.name
                         roomState: model.roomState
@@ -182,9 +213,6 @@ FocusScope {
                 title: qsTr("No rooms right now")
                 // Not "the server has none": rooms playing what this user
                 // may not see are not listed to them.
-                description: root.rooms.canCreate
-                             ? qsTr("Rooms you can join show up here. Create one above, then press Play on any film or episode.")
-                             : qsTr("Rooms you can join show up here when someone creates one.")
             }
 
             StateMessage {

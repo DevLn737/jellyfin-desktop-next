@@ -26,12 +26,12 @@
 <context>
     <name>RoomBar</name>
     <message>
-        <source>Room «%1» is watching without you</source>
-        <translation>Комната «%1» смотрит без вас</translation>
+        <source>Playing</source>
+        <translation>Идёт просмотр</translation>
     </message>
     <message>
-        <source>Room «%1»: the playback is paused</source>
-        <translation>Комната «%1»: просмотр на паузе</translation>
+        <source>Paused</source>
+        <translation>Пауза</translation>
     </message>
     <message>
         <source>Watch</source>
@@ -77,10 +77,6 @@
         <translation>отстаёт на %1 с</translation>
     </message>
     <message>
-        <source>ping %1 ms</source>
-        <translation>пинг %1 мс</translation>
-    </message>
-    <message>
         <source>Connection lost, rejoining…</source>
         <translation>Связь потеряна, возвращаемся в комнату…</translation>
     </message>
@@ -97,6 +93,14 @@
         <translation>Синхронно (%1 мс)</translation>
     </message>
     <message>
+        <source>Choose another</source>
+        <translation>Выбрать другое</translation>
+    </message>
+    <message>
+        <source>Choose</source>
+        <translation>Выбрать</translation>
+    </message>
+    <message>
         <source>Queue is empty</source>
         <translation>Очередь пуста</translation>
     </message>
@@ -111,10 +115,6 @@
     <message>
         <source>Speed for everyone: %1</source>
         <translation>Скорость для всех: %1</translation>
-    </message>
-    <message>
-        <source>Your delay to the server: %1 ms</source>
-        <translation>Ваша задержка до сервера: %1 мс</translation>
     </message>
     <message>
         <source>Queue</source>
@@ -156,36 +156,24 @@
         <translation>Совместный просмотр отключён для вашей учётной записи</translation>
     </message>
     <message>
-        <source>New room</source>
-        <translation>Новая комната</translation>
+        <source>Room name</source>
+        <translation>Название комнаты</translation>
     </message>
     <message>
-        <source>Watching together</source>
-        <translation>Смотрим вместе</translation>
+        <source>Create</source>
+        <translation>Создать</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
     </message>
     <message>
         <source>Create room</source>
         <translation>Создать комнату</translation>
     </message>
     <message>
-        <source>Rooms on this server</source>
-        <translation>Комнаты на этом сервере</translation>
-    </message>
-    <message>
-        <source>Refresh</source>
-        <translation>Обновить</translation>
-    </message>
-    <message>
         <source>No rooms right now</source>
         <translation>Сейчас комнат нет</translation>
-    </message>
-    <message>
-        <source>Rooms you can join show up here. Create one above, then press Play on any film or episode.</source>
-        <translation>Здесь появляются комнаты, в которые можно войти. Создайте свою выше, затем нажмите «Смотреть» на любом фильме или серии.</translation>
-    </message>
-    <message>
-        <source>Rooms you can join show up here when someone creates one.</source>
-        <translation>Здесь появятся комнаты, в которые можно войти, когда кто-нибудь их создаст.</translation>
     </message>
     <message>
         <source>Could not load the rooms.</source>

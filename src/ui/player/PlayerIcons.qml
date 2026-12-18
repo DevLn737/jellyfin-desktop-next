@@ -29,4 +29,10 @@ QtObject {
         const key = known[String(Math.round(rate * 100) / 100)]
         return key === undefined ? "" : Qt.resolvedUrl("icons/speed-" + key + "x.svg")
     }
+    readonly property url pipExit: Qt.resolvedUrl("icons/pipExit.svg")
+    readonly property url quality: Qt.resolvedUrl("icons/quality.svg")
+    readonly property url subtitleStyle: Qt.resolvedUrl("icons/subtitleStyle.svg")
+    readonly property url audioDelay: Qt.resolvedUrl("icons/audioDelay.svg")
+    readonly property url skipIntro: Qt.resolvedUrl("icons/skipIntro.svg")
+    readonly property url stats: Qt.resolvedUrl("icons/stats.svg")
 }

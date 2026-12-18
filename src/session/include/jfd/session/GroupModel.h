@@ -9,6 +9,7 @@
 #include <QString>
 #include <QStringList>
 #include <QTimer>
+#include <QUrl>
 #include <QVariantList>
 
 #include <memory>
@@ -71,7 +72,9 @@ namespace jfd::session {
     Q_PROPERTY(QVariantList members READ members NOTIFY membersChanged)
     // The server has the plugin (known after the first answer in a group).
     Q_PROPERTY(bool membersSupported READ membersSupported NOTIFY membersChanged)
-    // The group's queue: [{playlistItemId, itemId, name, current}].
+    // The group's queue: [{playlistItemId, itemId, name, imageUrl, current}];
+    // imageUrl is the poster's server URL (an episode's is its series'),
+    // empty until the item is read or when it has none.
     Q_PROPERTY(QVariantList queue READ queue NOTIFY queueChanged)
     // The user's SyncPlayAccess policy: "CreateAndJoinGroups", "JoinGroups"
     // or "None"; "" until the server said (everything is offered then, and
@@ -188,6 +191,7 @@ namespace jfd::session {
     QList<QueueEntry> m_queue;
     int m_queueIndex = -1;
     QHash<QString, QString> m_names;
+    QHash<QString, QUrl> m_images;
     QString m_access;
     int m_busy = 0;
     // Joins the user asked for whose reply has not come yet. The automatic

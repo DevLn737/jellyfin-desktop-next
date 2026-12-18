@@ -49,7 +49,7 @@ RoutePage {
         case "input": return Icons.gamepad
         case "syncplay": return Icons.group
         case "downloads": return Icons.download
-        case "integrations": return Icons.message
+        case "integrations": return Icons.discord
         case "links": return Icons.link
         case "remote": return Icons.tv
         case "updates": return Icons.retry
@@ -309,8 +309,7 @@ RoutePage {
                 x: Theme.spacingLarge
                 width: parent.width - 2 * Theme.spacingLarge
                 height: 1
-                color: Theme.border
-                opacity: 0.6
+                color: Theme.divider
             }
 
             SettingRow {

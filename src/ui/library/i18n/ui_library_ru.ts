@@ -136,10 +136,6 @@
         <translation>Что показывать в Discord</translation>
     </message>
     <message>
-        <source>What is switched off is never shown on your Discord status.</source>
-        <translation>То, что выключено, никогда не появится в вашем статусе Discord.</translation>
-    </message>
-    <message>
         <source>Movies</source>
         <translation>Фильмы</translation>
     </message>
@@ -160,20 +156,12 @@
         <translation>Аудиокниги</translation>
     </message>
     <message>
-        <source>Other videos (home videos, trailers, recordings)</source>
-        <translation>Другие видео (домашние, трейлеры, записи)</translation>
+        <source>Other videos</source>
+        <translation>Другие видео</translation>
     </message>
     <message>
         <source>Libraries</source>
         <translation>Библиотеки</translation>
-    </message>
-    <message>
-        <source>The libraries appear here once you are signed in.</source>
-        <translation>Библиотеки появятся здесь после входа.</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>Готово</translation>
     </message>
 </context>
 <context>

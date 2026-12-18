@@ -44,4 +44,7 @@ QtObject {
     readonly property url history: Qt.resolvedUrl("icons/history.svg")
     readonly property url palette: Qt.resolvedUrl("icons/palette.svg")
     readonly property url gridView: Qt.resolvedUrl("icons/grid-view.svg")
+    readonly property url add: Qt.resolvedUrl("icons/add.svg")
+    readonly property url grip: Qt.resolvedUrl("icons/grip.svg")
+    readonly property url discord: Qt.resolvedUrl("icons/discord.svg")
 }

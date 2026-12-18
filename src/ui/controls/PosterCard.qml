@@ -10,9 +10,9 @@ import Jfd.Ui.Theme
 // `downloadState` and `downloadProgress` a DownloadBadge in the top left.
 //
 // With `quickActions` on, pointing at the card or focusing it shows a
-// round Play in the middle (when `canPlay`) and Watched (when
-// `canMarkPlayed`) and Favorite buttons in the bottom right; `favorite` is
-// the state that last one shows.
+// round Play in the middle (when `canPlay`); pointing also shows Watched
+// (when `canMarkPlayed`) and Favorite buttons in the top right; `favorite`
+// is the state that last one shows.
 // They are for the pointer only (not focusable): from the keyboard or a
 // gamepad, Enter plays or opens and the Menu key asks for the card's menu
 // (`menuRequested`, also by a right click), which has the same actions.
@@ -37,6 +37,9 @@ T.AbstractButton {
     property bool canMarkPlayed: true
     property bool favorite: false
     readonly property bool quickShown: quickActions && (hovered || visualFocus)
+    // Watched and Favorite on the image are for the pointer: a card
+    // focused by keys or a gamepad shows only Play (its menu has the rest).
+    readonly property bool pointerActions: quickActions && hovered
 
     signal playRequested()
     signal playedToggled()
@@ -148,8 +151,10 @@ T.AbstractButton {
             }
         }
 
+        // Under the pointer's Watched and Favorite buttons the badge makes
+        // room (Watched shows the same).
         Rectangle {
-            visible: card.played || card.unplayedCount > 0
+            visible: (card.played || card.unplayedCount > 0) && !card.pointerActions
             anchors.top: parent.top
             anchors.right: parent.right
             anchors.margins: Theme.spacingSmall
@@ -221,11 +226,13 @@ T.AbstractButton {
                         onClicked: card.playRequested()
                     }
 
+                    // In the top right, off the poster's title or logo.
                     Row {
+                        objectName: "quickSide"
+                        visible: card.pointerActions
                         anchors.right: parent.right
-                        anchors.bottom: parent.bottom
+                        anchors.top: parent.top
                         anchors.margins: Theme.spacingSmall
-                        anchors.bottomMargin: Theme.spacingSmall + (card.progress > 0 && card.progress < 1 ? 4 : 0)
                         spacing: Theme.spacingTiny
                         QuickButton {
                             objectName: "quickPlayed"

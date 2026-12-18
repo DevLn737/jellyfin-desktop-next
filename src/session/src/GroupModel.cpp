@@ -220,6 +220,7 @@ namespace jfd::session {
       entries.append(QVariantMap{{QStringLiteral("playlistItemId"), entry.playlistItemId},
                                  {QStringLiteral("itemId"), entry.itemId},
                                  {QStringLiteral("name"), m_names.value(entry.itemId)},
+                                 {QStringLiteral("imageUrl"), m_images.value(entry.itemId)},
                                  {QStringLiteral("current"), i == m_queueIndex}});
     }
     return entries;
@@ -508,6 +509,14 @@ namespace jfd::session {
                                  ? item->name
                                  : item->seriesName + QStringLiteral(" – ") + item->name;
         m_names.insert(id, name);
+        // A poster: an episode shows its series'.
+        api::Item poster = *item;
+        if (!item->seriesId.isEmpty() && !item->seriesPrimaryImageTag.isEmpty()) {
+          poster.id = item->seriesId;
+          poster.primaryImageTag = item->seriesPrimaryImageTag;
+        }
+        const QUrl image = m_client.primaryImageUrl(poster, 300);
+        if (!image.isEmpty()) m_images.insert(id, image);
         Q_EMIT queueChanged();
       });
     }

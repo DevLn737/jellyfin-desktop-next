@@ -8,9 +8,9 @@ import Jfd.Ui.Controls
 // The picture-in-picture window: a small frameless window that stays above
 // the others and shows the video while the main window is free. Always
 // present (the application creates it once); shown while PlayerSession.pip.
-// Controls show on hover: play/pause and back to the player page. Esc, the
-// back button and closing the window all go back to the player page; the
-// video never stops.
+// Controls show on hover: play/pause, back to the player page and close.
+// Esc, the back button and closing the window from the desktop go back to
+// the player page; the close button stops the video.
 //
 // Where the desktop gives applications no way to stay on top or to choose a
 // position (Wayland), the window opens where the compositor puts it, a hint
@@ -126,10 +126,28 @@ Window {
                 }
                 IconButton {
                     objectName: "pipBack"
-                    iconSource: PlayerIcons.fullscreen
+                    iconSource: PlayerIcons.pipExit
                     toolTipText: qsTr("Back to the player")
                     onClicked: pip.player.leavePip()
                 }
+            }
+        }
+
+        // Close: the video stops and the window goes.
+        IconButton {
+            objectName: "pipClose"
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: Theme.spacingSmall
+            z: 3
+            opacity: bar.opacity
+            visible: opacity > 0
+            iconSource: Icons.close
+            toolTipText: qsTr("Close")
+            onClicked: pip.player.stop()
+            background: Rectangle {
+                radius: width / 2
+                color: Qt.rgba(0, 0, 0, parent.hovered ? 0.8 : 0.6)
             }
         }
 

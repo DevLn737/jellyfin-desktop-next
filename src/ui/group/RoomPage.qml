@@ -11,6 +11,14 @@ FocusScope {
     id: root
 
     readonly property var group: GroupSession
+    // The entry of the queue that plays now (null for none).
+    readonly property var current: {
+        for (const entry of group.queue)
+            if (entry.current) return entry
+        return null
+    }
+    readonly property string posterUrl: current && current.imageUrl
+        ? String(current.imageUrl) : ""
 
     function stateText(state) {
         switch (state) {
@@ -22,7 +30,8 @@ FocusScope {
     }
 
     // One member's line under the name (Room Members plugin): where they
-    // are, how far from us, whether the room waits for them, their ping.
+    // are, how far from us, whether the room waits for them. The ping is in
+    // the player's stats, not here.
     function memberDetail(member) {
         const parts = []
         if (member.self)
@@ -36,7 +45,6 @@ FocusScope {
             const seconds = Math.round(Math.abs(member.offsetMs) / 1000)
             parts.push(member.offsetMs > 0 ? qsTr("%1 s ahead").arg(seconds) : qsTr("%1 s behind").arg(seconds))
         }
-        parts.push(qsTr("ping %1 ms").arg(member.pingMs))
         return parts.join(" · ")
     }
 
@@ -90,17 +98,39 @@ FocusScope {
             Rectangle {
                 objectName: "roomPanel"
                 width: parent.width
-                height: panel.implicitHeight + 2 * Theme.spacingLarge
+                height: Math.max(panel.implicitHeight, poster.visible ? poster.height : 0) + 2 * Theme.spacingLarge
                 radius: Theme.radiusLarge + 4
                 color: Theme.surface
                 border.width: 1
                 border.color: Theme.glassBorder
 
-                Column {
-                    id: panel
+                // What the room plays: its poster (through the library's
+                // image provider, "jfd", as every other poster).
+                Rectangle {
+                    id: poster
+                    objectName: "roomPoster"
                     x: Theme.spacingLarge + 4
                     y: Theme.spacingLarge
-                    width: parent.width - 2 * x
+                    visible: root.posterUrl.length > 0 && parent.width >= 560
+                    width: visible ? (Theme.tvMode ? 160 : 112) : 0
+                    height: Math.round(width * 1.5)
+                    radius: Theme.radius
+                    color: Theme.surfaceRaised
+                    clip: true
+                    Image {
+                        anchors.fill: parent
+                        source: root.posterUrl.length > 0 ? "image://jfd/" + encodeURIComponent(root.posterUrl) : ""
+                        sourceSize.width: parent.width
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
+                }
+
+                Column {
+                    id: panel
+                    x: poster.visible ? poster.x + poster.width + Theme.spacingLarge : Theme.spacingLarge + 4
+                    y: Theme.spacingLarge
+                    width: parent.width - x - (Theme.spacingLarge + 4)
                     spacing: Theme.spacing
 
                     Row {
@@ -153,16 +183,16 @@ FocusScope {
                     // room; here it is only shown.
                     Text {
                         objectName: "rateText"
-                        visible: root.group.rateSupported
+                        // Only an unusual speed is worth a line.
+                        visible: root.group.rateSupported && Math.abs(root.group.rate - 1) > 0.001
                         text: qsTr("Speed for everyone: %1").arg(Number(root.group.rate).toLocaleString(Qt.locale(), "g", 3) + "×")
                         color: Theme.textSecondary
                         font.pixelSize: Theme.fontSizeBody
                     }
 
                     // The members: initials and names. With the server's Room
-                    // Members plugin also where each one is and their ping;
-                    // without it only our own delay (below), as stock
-                    // Jellyfin shares no other member's.
+                    // Members plugin also where each one is (stock Jellyfin
+                    // shares no other member's). Delays are in the stats.
                     Flow {
                         width: parent.width
                         spacing: Theme.spacingSmall
@@ -220,16 +250,6 @@ FocusScope {
                             }
                         }
                     }
-                    Text {
-                        objectName: "pingText"
-                        width: parent.width
-                        visible: root.group.pingMs >= 0 && root.group.members.length === 0
-                        text: qsTr("Your delay to the server: %1 ms").arg(root.group.pingMs)
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.fontSizeSmall
-                        wrapMode: Text.Wrap
-                    }
-
                     Flow {
                         width: parent.width
                         spacing: Theme.spacingSmall
@@ -252,6 +272,14 @@ FocusScope {
                                 else
                                     root.group.returnToWatching()
                             }
+                        }
+                        // Something else for everyone: pick it in the
+                        // library, Play starts it for the whole room.
+                        ActionButton {
+                            objectName: "chooseButton"
+                            iconSource: Icons.library
+                            text: queue.count > 0 ? qsTr("Choose another") : qsTr("Choose")
+                            onClicked: Navigator.navigate("home")
                         }
                         ActionButton {
                             objectName: "nextButton"
@@ -285,7 +313,9 @@ FocusScope {
                         iconSource: modelData.current ? Icons.play : ""
                         text: modelData.name.length > 0 ? modelData.name : qsTr("Loading…")
                         highlighted: modelData.current
-                        enabled: false
+                        // Shown, not pressed: no hover, no focus.
+                        hoverEnabled: false
+                        focusPolicy: Qt.NoFocus
                     }
                 }
                 Text {

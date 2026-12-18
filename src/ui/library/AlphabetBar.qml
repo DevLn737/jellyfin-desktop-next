@@ -26,7 +26,8 @@ Item {
     // window only every second (third...) letter shows, the first and last
     // always; typing a letter on the grid still reaches the others.
     readonly property int minimumStep: 16
-    readonly property real space: height - switchButton.height
+    // The last letter keeps a margin from the window's bottom edge.
+    readonly property real space: height - switchButton.height - Theme.spacing
     readonly property var shown: {
         const fitting = Math.floor(Math.max(0, space) / minimumStep)
         for (let every = 1; every < letters.length; ++every) {

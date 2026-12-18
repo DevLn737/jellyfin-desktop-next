@@ -101,9 +101,24 @@ RoutePage {
         }
     }
 
-    LoadingIndicator {
-        anchors.centerIn: parent
+    // While the item loads: the outline of its header (title, a line of
+    // facts, the buttons) where they will appear.
+    Column {
+        objectName: "itemSkeleton"
+        x: Theme.pageMargin
+        y: Math.round(parent.height * 0.45)
+        spacing: Theme.spacing
         visible: page.details && page.details.loading && !page.details.loaded
+        SkeletonBox { width: 120; height: 12 }
+        SkeletonBox { width: Math.min(420, page.width - 2 * Theme.pageMargin); height: 48; radius: Theme.radiusLarge }
+        SkeletonBox { width: 260; height: 16 }
+        Row {
+            spacing: Theme.spacing
+            topPadding: Theme.spacingSmall
+            SkeletonBox { width: 160; height: Theme.controlHeight + 8; radius: Theme.radiusLarge }
+            SkeletonBox { width: Theme.controlHeight + 8; height: Theme.controlHeight + 8; radius: Theme.radiusLarge }
+            SkeletonBox { width: Theme.controlHeight + 8; height: Theme.controlHeight + 8; radius: Theme.radiusLarge }
+        }
     }
 
     StateMessage {
@@ -176,6 +191,52 @@ RoutePage {
         contentHeight: main.y + main.implicitHeight + 2 * Theme.spacingHuge
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+
+        // --- Beside the title on a wide window: who directed it, its audio
+        // and its subtitles (otherwise these are under "Details").
+        Column {
+            id: facts
+            objectName: "itemFacts"
+            readonly property var rows: {
+                const d = page.details
+                if (!d) return []
+                const out = []
+                const directors = d.people.filter(person => person.role === "Director").map(person => person.name)
+                if (directors.length > 0) out.push({ label: page.roleName("Director"), value: directors.slice(0, 2).join(", ") })
+                if (d.audioLanguages.length > 0) out.push({ label: qsTr("Audio"), value: d.audioLanguages.join(", ") })
+                if (d.subtitleLanguages.length > 0) out.push({ label: qsTr("Subtitles"), value: d.subtitleLanguages.join(", ") })
+                return out
+            }
+            readonly property bool fits: flick.width - x - Theme.pageMargin >= 260
+            x: info.x + info.width + 2 * Theme.spacingHuge
+            y: info.y + info.height - implicitHeight
+            width: Math.min(flick.width - x - Theme.pageMargin, 360)
+            visible: fits && rows.length > 0 && !Theme.compact
+            spacing: Theme.spacing
+            Repeater {
+                model: facts.rows
+                Column {
+                    required property var modelData
+                    width: facts.width
+                    spacing: 2
+                    Text {
+                        text: modelData.label
+                        color: Theme.textSecondary
+                        font.pixelSize: Theme.fontSizeSmall
+                    }
+                    Text {
+                        width: parent.width
+                        text: modelData.value
+                        color: Theme.text
+                        font.pixelSize: Theme.fontSizeBody
+                        font.weight: Theme.fontWeightBold
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+        }
 
         // --- The information over the backdrop ----------------------------
         Column {
@@ -786,30 +847,17 @@ RoutePage {
                 }
             }
 
-            // Cast and crew.
-            Column {
+            // Cast and crew: a row like the others, with its scroll arrows.
+            CardRow {
+                id: cast
                 objectName: "castSection"
                 width: parent.width
-                spacing: Theme.spacing
                 visible: cast.count > 0
-
-                SectionHeader { text: qsTr("Cast and crew") }
-
-                ListView {
-                    id: cast
-                    objectName: "castRow"
-                    width: parent.width
-                    height: Theme.tvMode ? 250 : 180
-                    orientation: ListView.Horizontal
-                    spacing: Theme.spacingLarge
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    keyNavigationEnabled: true
-                    activeFocusOnTab: true
-                    model: page.details ? page.details.people.slice(0, 30) : []
-                    delegate: PersonChip {
-                        onClicked: if (modelData.id.length > 0) Navigator.navigate(Library.routeFor(modelData.id, "Person"))
-                    }
+                title: qsTr("Cast and crew")
+                cardHeight: Theme.tvMode ? 250 : 180
+                model: page.details ? page.details.people.slice(0, 30) : []
+                delegate: PersonChip {
+                    onClicked: if (modelData.id.length > 0) Navigator.navigate(Library.routeFor(modelData.id, "Person"))
                 }
             }
 
@@ -825,7 +873,10 @@ RoutePage {
                     if (!d)
                         return []
                     const out = []
-                    // The studio, genres and quality are in the header already.
+                    // The studio, genres and quality are in the header
+                    // already; audio and subtitles too beside it when wide.
+                    if (facts.visible)
+                        return out
                     if (d.audioLanguages.length > 0) out.push({ label: qsTr("Audio"), value: d.audioLanguages.join(", ") })
                     if (d.subtitleLanguages.length > 0) out.push({ label: qsTr("Subtitles"), value: d.subtitleLanguages.join(", ") })
                     return out

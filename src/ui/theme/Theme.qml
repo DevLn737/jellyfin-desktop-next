@@ -77,6 +77,9 @@ QtObject {
     readonly property color glassFill: colors.glassFill !== undefined ? colors.glassFill
                                       : Qt.alpha(colors.surface, 0.85)
     readonly property color glassBorder: colors.glassBorder !== undefined ? colors.glassBorder : colors.border
+    // A line between rows or under a menu's header: barely there, so it
+    // groups without drawing the eye (the border colour was too loud).
+    readonly property color divider: Qt.alpha(colors.text, 0.06)
     // The main action's button: filled with the accent unless the palette
     // has a colour of its own for it.
     readonly property color primary: colors.primary !== undefined ? colors.primary : colors.accent
