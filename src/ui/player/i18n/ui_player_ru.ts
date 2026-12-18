@@ -241,6 +241,14 @@
         <translation>Главы</translation>
     </message>
     <message>
+        <source>Previous chapter</source>
+        <translation>Предыдущая глава</translation>
+    </message>
+    <message>
+        <source>Next chapter</source>
+        <translation>Следующая глава</translation>
+    </message>
+    <message>
         <source>Episodes</source>
         <translation>Серии</translation>
     </message>

@@ -31,6 +31,8 @@ qt_add_qml_module(jfd_ui_player
   RESOURCES
     icons/audio.svg
     icons/chapters.svg
+    icons/stepBack.svg
+    icons/stepForward.svg
     icons/episodes.svg
     icons/fullscreen.svg
     icons/fullscreenExit.svg
@@ -53,6 +55,8 @@ qt_add_qml_module(jfd_ui_player
     icons/volumeOff.svg
     icons-dark/audio.svg
     icons-dark/chapters.svg
+    icons-dark/stepBack.svg
+    icons-dark/stepForward.svg
     icons-dark/episodes.svg
     icons-dark/fullscreen.svg
     icons-dark/fullscreenExit.svg

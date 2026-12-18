@@ -263,11 +263,30 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
     f.window.grabWindow().save(shots + QLatin1Char('/') + QLatin1String(name) + QStringLiteral(".png"));
   };
   shoot("player-1280-intro");
-  // No arrows and no chapter name in the bar: one button opens the strip.
+  // No chapter name in the bar: faint arrows either side of one button
+  // that opens the strip.
   CHECK(find(f.page, "partText") == nullptr);
   QQuickItem* chaptersButton = find(f.page, "chaptersButton");
   REQUIRE(chaptersButton != nullptr);
   CHECK(chaptersButton->isVisible());
+  QQuickItem* chapterPrevious = find(f.page, "chapterPrevious");
+  QQuickItem* chapterNext = find(f.page, "chapterNext");
+  REQUIRE(chapterPrevious != nullptr);
+  REQUIRE(chapterNext != nullptr);
+  const auto click = [&](QQuickItem* item) {
+    const QPoint at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+    QTest::mouseMove(&f.window, at);
+    QTest::mouseClick(&f.window, Qt::LeftButton, Qt::NoModifier, at);
+  };
+  f.player->seek(400);
+  REQUIRE(waitFor([&] { return f.player->position() > 399; }, 3000));
+  // Back from well into a chapter: its start; again: the one before.
+  click(chapterPrevious);
+  REQUIRE(waitFor([&] { return std::abs(f.player->position() - 300) < 2; }, 3000));
+  click(chapterPrevious);
+  REQUIRE(waitFor([&] { return std::abs(f.player->position() - 180) < 2; }, 3000));
+  click(chapterNext);
+  REQUIRE(waitFor([&] { return std::abs(f.player->position() - 300) < 2; }, 3000));
   f.player->seek(400);
   REQUIRE(waitFor([&] { return f.player->position() > 399; }, 3000));
   const QPoint onButton =
@@ -554,12 +573,17 @@ TEST_CASE("The bar: the episodes beside the next episode, the subtitles named, e
     f.window.resize(size);
     f.page->setSize(QSizeF(size));
     QTest::qWait(100);
-    // ⏮ ▶ ⏭ ≡, then the steps.
+    // ⏮ −15 ▶ +15 ⏭; the episodes on the right.
     CHECK(left(play) < left(next));
-    CHECK(right(next) <= left(episodes));
+    CHECK(left(find(f.page, "rightControls")) <= left(episodes));
+    CHECK(right(episodes) <= left(fullscreen));
     // The window's width sets the least that is left out; wider fonts
     // (Windows) may leave out more, never less.
-    if (back->isVisible()) CHECK(right(episodes) <= left(back));
+    if (back->isVisible()) {
+      CHECK(right(back) <= left(play));
+      CHECK(right(play) <= left(find(f.page, "stepForward")));
+      CHECK(right(find(f.page, "stepForward")) <= left(next));
+    }
     if (size.width() < 720) CHECK_FALSE(back->isVisible());
     // The halves of the row never meet; the last button stays in the window.
     // The row fits itself on the next turn of the event loop.
@@ -1328,6 +1352,8 @@ TEST_CASE("A gamepad without TV mode reaches every control and menu of the playe
   CHECK(focused != f.page);
   CHECK(within(focused, f.page));
   CHECK(f.walkTo(InputAction::Left, "playPause"));
+  // From the first control of the row (before play: the step back).
+  for (int i = 0; i < 5; ++i) f.press(InputAction::Left);
   QSet<QString> reached;
   for (int i = 0; i < 20; ++i) {
     reached.insert(f.focused());
@@ -1382,9 +1408,9 @@ TEST_CASE("A gamepad without TV mode reaches every control and menu of the playe
   REQUIRE(waitFor([&] { return std::abs(f.player->baseRate() - 1.25) < 0.001; }, 2000));
   f.player->setRate(1);
 
-  // Episodes, left beside the next episode: the sheet, focused, with the
+  // Episodes, on the right after the speed: the sheet, focused, with the
   // gamepad's hints.
-  REQUIRE(f.walkTo(InputAction::Left, "episodes"));
+  REQUIRE(f.walkTo(InputAction::Right, "episodes"));
   f.press(InputAction::Select);
   CHECK(f.page->property("openMenu").toString() == QLatin1String("episodes"));
   CHECK(within(window.activeFocusItem(), f.page));
