@@ -11,6 +11,11 @@ The program is GPL-2.0-or-later (see LICENSE). It includes:
   dials in `src/ui/player/icons*/speed*.svg` and the "downloaded" mark are
   drawn for this program in the Keyline style (24 px grid, 2 px round
   stroke).
+  The Discord mark (`src/ui/controls/icons*/discord.svg`) is
+  `brand-discord` from [Tabler Icons](https://github.com/tabler/tabler-icons)
+  3.59.0, [MIT licence](src/ui/controls/LICENSE-Tabler-Icons.txt),
+  copyright 2020-2026 Paweł Kuna, in the same line style, with only the
+  colour set; the mark is a trademark of Discord Inc.
   The site icons in `src/ui/library/icons/sites` (links to a film on IMDb,
   TMDB, AniList, MyAnimeList, Shikimori) take their marks from
   [Simple Icons](https://github.com/simple-icons/simple-icons), CC0-1.0;
@@ -60,7 +65,13 @@ and only the colour set.
 
 | File | Source | Licence |
 |---|---|---|
+| `src/ui/controls/icons/grip.svg` | Keyline Icons `grip-vertical` | MIT |
+| `src/ui/controls/icons/discord.svg` | Tabler Icons `brand-discord` | MIT |
+| `src/ui/controls/icons/add.svg` | Keyline Icons `plus` | MIT |
 | `src/ui/controls/icons/audio.svg` | Keyline Icons `volume` | MIT |
+| `src/ui/controls/icons-dark/grip.svg` | Keyline Icons `grip-vertical` (dark) | MIT |
+| `src/ui/controls/icons-dark/discord.svg` | Tabler Icons `brand-discord` (dark) | MIT |
+| `src/ui/controls/icons-dark/add.svg` | Keyline Icons `plus` (dark) | MIT |
 | `src/ui/controls/icons-dark/audio.svg` | Keyline Icons `volume` (dark) | MIT |
 | `src/ui/controls/icons/back.svg` | Keyline Icons `arrow-left` | MIT |
 | `src/ui/controls/icons-dark/back.svg` | Keyline Icons `arrow-left` (dark) | MIT |
@@ -140,7 +151,19 @@ and only the colour set.
 | `src/ui/controls/icons-dark/up.svg` | Keyline Icons `chevron-up` (dark) | MIT |
 | `src/ui/controls/icons/window.svg` | Keyline Icons `app-window` | MIT |
 | `src/ui/controls/icons-dark/window.svg` | Keyline Icons `app-window` (dark) | MIT |
+| `src/ui/player/icons/stats.svg` | Keyline Icons `activity` | MIT |
+| `src/ui/player/icons/skipIntro.svg` | Keyline Icons `skip-forward` | MIT |
+| `src/ui/player/icons/audioDelay.svg` | Keyline Icons `timer` | MIT |
+| `src/ui/player/icons/subtitleStyle.svg` | Keyline Icons `captions` | MIT |
+| `src/ui/player/icons/quality.svg` | Keyline Icons `video` | MIT |
+| `src/ui/player/icons/pipExit.svg` | Keyline Icons `picture-in-picture-off` | MIT |
 | `src/ui/player/icons/audio.svg` | Keyline Icons `audio-lines` | MIT |
+| `src/ui/player/icons-dark/stats.svg` | Keyline Icons `activity` (dark) | MIT |
+| `src/ui/player/icons-dark/skipIntro.svg` | Keyline Icons `skip-forward` (dark) | MIT |
+| `src/ui/player/icons-dark/audioDelay.svg` | Keyline Icons `timer` (dark) | MIT |
+| `src/ui/player/icons-dark/subtitleStyle.svg` | Keyline Icons `captions` (dark) | MIT |
+| `src/ui/player/icons-dark/quality.svg` | Keyline Icons `video` (dark) | MIT |
+| `src/ui/player/icons-dark/pipExit.svg` | Keyline Icons `picture-in-picture-off` (dark) | MIT |
 | `src/ui/player/icons-dark/audio.svg` | Keyline Icons `audio-lines` (dark) | MIT |
 | `src/ui/player/icons/chapters.svg` | Keyline Icons `bookmarks` | MIT |
 | `src/ui/player/icons-dark/chapters.svg` | Keyline Icons `bookmarks` (dark) | MIT |

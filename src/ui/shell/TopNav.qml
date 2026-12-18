@@ -105,8 +105,7 @@ FocusScope {
             anchors.bottom: parent.bottom
             width: parent.width
             height: 1
-            color: Theme.glassBorder
-            opacity: 0.6
+            color: Theme.divider
         }
     }
 

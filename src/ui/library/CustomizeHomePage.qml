@@ -31,7 +31,8 @@ RoutePage {
         anchors.topMargin: Theme.spacingLarge
         anchors.bottom: footer.top
         anchors.left: parent.left
-        anchors.right: parent.right
+        // A list to read across, not the whole width of a wide window.
+        width: Math.min(parent.width, 720 + 2 * Theme.pageMargin)
         leftMargin: Theme.pageMargin
         rightMargin: Theme.pageMargin
         clip: true
@@ -48,50 +49,84 @@ RoutePage {
             width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
             height: Theme.controlHeight + Theme.spacingSmall
             activeFocusOnTab: true
+            // Above the other rows while dragged.
+            z: grip.drag.active ? 2 : 0
 
-            Rectangle {
-                anchors.fill: parent
-                radius: Theme.radius
-                color: row.activeFocus ? Theme.surfaceHover : Theme.surface
-            }
+            Item {
+                id: body
+                width: parent.width
+                height: parent.height
 
-            Row {
-                anchors.fill: parent
-                anchors.leftMargin: Theme.spacing
-                anchors.rightMargin: Theme.spacing
-                spacing: Theme.spacing
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.radius
+                    color: row.activeFocus || grip.drag.active ? Theme.surfaceHover : Theme.surface
+                }
 
-                ToggleSwitch {
-                    objectName: "sectionVisible_" + row.modelData.id
-                    anchors.verticalCenter: parent.verticalCenter
-                    focus: true
-                    checked: row.modelData.visible
-                    Accessible.name: qsTr("Show %1").arg(row.modelData.title)
-                    onToggled: if (page.home) page.home.setSectionVisible(row.modelData.id, checked)
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 3 * Theme.controlHeight - 3 * parent.spacing
-                    text: row.modelData.title
-                    color: row.modelData.visible ? Theme.text : Theme.textDisabled
-                    font.pixelSize: Theme.fontSizeBody
-                    elide: Text.ElideRight
-                }
-                IconButton {
-                    objectName: "sectionUp_" + row.modelData.id
-                    anchors.verticalCenter: parent.verticalCenter
-                    iconSource: Icons.up
-                    toolTipText: qsTr("Move up")
-                    enabled: row.index > 0
-                    onClicked: page.home.moveSection(row.index, row.index - 1)
-                }
-                IconButton {
-                    objectName: "sectionDown_" + row.modelData.id
-                    anchors.verticalCenter: parent.verticalCenter
-                    iconSource: Icons.down
-                    toolTipText: qsTr("Move down")
-                    enabled: row.index < list.count - 1
-                    onClicked: page.home.moveSection(row.index, row.index + 1)
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: Theme.spacingSmall
+                    anchors.rightMargin: Theme.spacing
+                    spacing: Theme.spacing
+
+                    // Drag by the handle to move the row (the arrows do the
+                    // same from the keyboard).
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: Icons.grip
+                        size: 20
+                        color: Theme.textSecondary
+                        MouseArea {
+                            id: grip
+                            objectName: "sectionGrip_" + row.modelData.id
+                            anchors.fill: parent
+                            anchors.margins: -Theme.spacingTiny
+                            cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                            drag.target: body
+                            drag.axis: Drag.YAxis
+                            drag.minimumY: -row.index * (row.height + list.spacing)
+                            drag.maximumY: (list.count - 1 - row.index) * (row.height + list.spacing)
+                            onReleased: {
+                                const steps = Math.round(body.y / (row.height + list.spacing))
+                                body.y = 0
+                                const to = Math.max(0, Math.min(list.count - 1, row.index + steps))
+                                if (to !== row.index && page.home) page.home.moveSection(row.index, to)
+                            }
+                        }
+                    }
+
+                    ToggleSwitch {
+                        objectName: "sectionVisible_" + row.modelData.id
+                        anchors.verticalCenter: parent.verticalCenter
+                        focus: true
+                        checked: row.modelData.visible
+                        Accessible.name: qsTr("Show %1").arg(row.modelData.title)
+                        onToggled: if (page.home) page.home.setSectionVisible(row.modelData.id, checked)
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 3 * Theme.controlHeight - 4 * parent.spacing - 20
+                        text: row.modelData.title
+                        color: row.modelData.visible ? Theme.text : Theme.textDisabled
+                        font.pixelSize: Theme.fontSizeBody
+                        elide: Text.ElideRight
+                    }
+                    IconButton {
+                        objectName: "sectionUp_" + row.modelData.id
+                        anchors.verticalCenter: parent.verticalCenter
+                        iconSource: Icons.up
+                        toolTipText: qsTr("Move up")
+                        enabled: row.index > 0
+                        onClicked: page.home.moveSection(row.index, row.index - 1)
+                    }
+                    IconButton {
+                        objectName: "sectionDown_" + row.modelData.id
+                        anchors.verticalCenter: parent.verticalCenter
+                        iconSource: Icons.down
+                        toolTipText: qsTr("Move down")
+                        enabled: row.index < list.count - 1
+                        onClicked: page.home.moveSection(row.index, row.index + 1)
+                    }
                 }
             }
         }

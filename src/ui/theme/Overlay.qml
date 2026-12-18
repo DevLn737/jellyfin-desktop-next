@@ -14,6 +14,8 @@ QtObject {
     readonly property color surfaceRaised: colors.surfaceRaised
     readonly property color surfaceHover: colors.surfaceHover
     readonly property color border: colors.border
+    // As Theme.divider: a faint line between rows.
+    readonly property color divider: Qt.alpha(colors.text, 0.06)
     readonly property color accent: colors.accent
     readonly property color accentHover: colors.accentHover
     readonly property color accentText: colors.accentText

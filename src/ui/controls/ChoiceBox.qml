@@ -83,13 +83,6 @@ T.ComboBox {
         }
         background: Item {
             Rectangle {
-                visible: option.index > 0
-                x: Theme.spacingSmall
-                width: parent.width - 2 * Theme.spacingSmall
-                height: 1
-                color: Qt.alpha(colors.text, 0.14)
-            }
-            Rectangle {
                 objectName: "choiceHighlight"
                 anchors.fill: parent
                 radius: Theme.radius

@@ -290,7 +290,6 @@ FocusScope {
                     }
                     ToggleIconButton {
                         objectName: "heroPlayed"
-                        visible: slide.type !== "Series"
                         implicitWidth: parent.buttonHeight
                         implicitHeight: parent.buttonHeight
                         iconSource: Icons.check

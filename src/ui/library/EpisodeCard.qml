@@ -57,25 +57,6 @@ T.ItemDelegate {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
             }
-            // The number, top left.
-            Rectangle {
-                objectName: "episodeNumber"
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.margins: Theme.spacingSmall
-                width: Math.max(height, numberText.implicitWidth + 12)
-                height: numberText.implicitHeight + 6
-                radius: Theme.radiusSmall + 2
-                color: Qt.alpha("#000000", 0.62)
-                Text {
-                    id: numberText
-                    anchors.centerIn: parent
-                    text: card.number
-                    color: Overlay.text
-                    font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Theme.fontWeightHeavy
-                }
-            }
             Rectangle {
                 visible: card.model.played === true
                 anchors.top: parent.top

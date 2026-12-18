@@ -131,13 +131,16 @@ TEST_CASE("The group page creates a group, changes its speed, leaves and joins a
   page->setSize(QSizeF(1000, 900));
   window.show();
 
-  // Outside a room: the name field and the server's rooms.
+  // Outside a room: Create room and the server's rooms. Create room opens
+  // the name field.
   CHECK(shown(page, "createButton"));
   CHECK_FALSE(shown(page, "leaveButton"));
+  click(find(page, "createButton"));
+  REQUIRE(waitFor([&] { return shown(page, "roomNameField"); }, 5000));
   QQuickItem* nameField = find(page, "roomNameField");
   REQUIRE(nameField != nullptr);
   nameField->setProperty("text", QStringLiteral("jfd-group-page"));
-  click(find(page, "createButton"));
+  click(find(page, "createConfirm"));
   REQUIRE(waitFor([&] { return model.inGroup() && shown(page, "leaveButton"); }, 20000));
   CHECK(model.groupName() == QStringLiteral("jfd-group-page"));
   CHECK_FALSE(shown(page, "createButton"));
@@ -147,17 +150,21 @@ TEST_CASE("The group page creates a group, changes its speed, leaves and joins a
   QQuickItem* rateText = find(page, "rateText");
   REQUIRE(rateText != nullptr);
   CHECK(find(page, "rateBox") == nullptr);
+  // Only a speed other than 1× is shown.
+  CHECK_FALSE(rateText->isVisible());
   if (forkServer()) {
-    REQUIRE(waitFor([&] { return rateText->isVisible(); }, 5000));
     model.setRate(1.5);
     REQUIRE(waitFor([&] { return model.rate() == doctest::Approx(1.5); }, 20000));
+    REQUIRE(waitFor([&] { return rateText->isVisible(); }, 5000));
     CHECK(rateText->property("text").toString().contains(QStringLiteral("1.5")));
   } else {
     CHECK_FALSE(rateText->isVisible());
   }
 
-  // Our own delay to the server shows once the clock is measured.
-  REQUIRE(waitFor([&] { return model.pingMs() >= 0 && shown(page, "pingText"); }, 20000));
+  // Our own delay to the server is measured (shown in the room's stats,
+  // not on the page).
+  REQUIRE(waitFor([&] { return model.pingMs() >= 0; }, 20000));
+  CHECK(find(page, "pingText") == nullptr);
 
   click(find(page, "leaveButton"));
   REQUIRE(waitFor([&] { return !model.inGroup() && shown(page, "createButton"); }, 20000));
@@ -167,7 +174,8 @@ TEST_CASE("The group page creates a group, changes its speed, leaves and joins a
     guest.syncPlay->createGroup(QStringLiteral("jfd-group-page-guest"), nullptr, done);
   });
   REQUIRE(made.ok());
-  click(find(page, "refreshButton"));
+  // The list refreshes by itself; here at once.
+  rooms.refresh();
   const QByteArray itemName = "room_" + made->groupId.toLatin1();
   REQUIRE(waitFor([&] { return shown(page, itemName.constData()); }, 20000));
   // Join is on the room's card.

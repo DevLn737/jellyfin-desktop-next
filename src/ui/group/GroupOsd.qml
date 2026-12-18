@@ -6,10 +6,9 @@ import Jfd.Ui.Group
 // The group pill for the player's OSD, kept small: the first three
 // viewers' initials, overlapping, with a dot on the last (green in sync,
 // amber while catching up, red when the connection to the group is lost),
-// and the number of viewers. The room's name is in the room's page and in
-// the tooltip-free accessible name. How far we are from the group and the
-// delay to the server are in the player's statistics (right-click). Hidden
-// outside a group.
+// the room's name and the number of viewers; hovering lists who is in it.
+// How far we are from the group and the delay to the server are in the
+// player's statistics (right-click). Hidden outside a group.
 Rectangle {
     id: osd
 
@@ -88,13 +87,31 @@ Rectangle {
             }
         }
         Text {
+            objectName: "roomName"
+            anchors.verticalCenter: parent.verticalCenter
+            visible: text.length > 0
+            width: Math.min(implicitWidth, 180)
+            text: osd.group.groupName
+            color: Overlay.text
+            font.pixelSize: Theme.fontSizeSmall
+            font.weight: Theme.fontWeightBold
+            elide: Text.ElideRight
+        }
+        Text {
             id: label
             objectName: "memberCount"
             anchors.verticalCenter: parent.verticalCenter
             text: osd.group.connected ? String(osd.viewers) : osd.viewers + " · " + qsTr("reconnecting")
-            color: Overlay.text
+            color: Overlay.textSecondary
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightBold
         }
+    }
+
+    HoverHandler { id: hover }
+    ToolTipLabel {
+        objectName: "roomMembersTip"
+        text: osd.group.participants.join(", ")
+        shown: hover.hovered && text.length > 0
     }
 }

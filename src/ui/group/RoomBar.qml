@@ -63,9 +63,8 @@ Item {
             Text {
                 objectName: "roomBarText"
                 width: parent.width
-                text: bar.group ? (bar.group.state === "playing"
-                                   ? qsTr("Room «%1» is watching without you").arg(bar.group.groupName)
-                                   : qsTr("Room «%1»: the playback is paused").arg(bar.group.groupName))
+                text: bar.group ? bar.group.groupName + " · "
+                                  + (bar.group.state === "playing" ? qsTr("Playing") : qsTr("Paused"))
                                 : ""
                 color: Theme.text
                 font.pixelSize: Theme.fontSizeBody

@@ -70,6 +70,10 @@
         <translation>Назад в плеер</translation>
     </message>
     <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
         <source>To keep it on top, use the window menu&apos;s Always on top.</source>
         <translation>Чтобы окно было поверх остальных, включите «Поверх всех окон» в меню окна.</translation>
     </message>

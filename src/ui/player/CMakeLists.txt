@@ -30,6 +30,12 @@ qt_add_qml_module(jfd_ui_player
     TuneMenu.qml
   RESOURCES
     icons/audio.svg
+    icons/stats.svg
+    icons/skipIntro.svg
+    icons/audioDelay.svg
+    icons/subtitleStyle.svg
+    icons/quality.svg
+    icons/pipExit.svg
     icons/chapters.svg
     icons/stepBack.svg
     icons/stepForward.svg
@@ -54,6 +60,12 @@ qt_add_qml_module(jfd_ui_player
     icons/volume.svg
     icons/volumeOff.svg
     icons-dark/audio.svg
+    icons-dark/stats.svg
+    icons-dark/skipIntro.svg
+    icons-dark/audioDelay.svg
+    icons-dark/subtitleStyle.svg
+    icons-dark/quality.svg
+    icons-dark/pipExit.svg
     icons-dark/chapters.svg
     icons-dark/stepBack.svg
     icons-dark/stepForward.svg

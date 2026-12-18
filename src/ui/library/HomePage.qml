@@ -154,10 +154,16 @@ RoutePage {
                             spacing: Theme.spacing
                             Repeater {
                                 model: 6
-                                SkeletonBox {
-                                    width: Theme.thumbWidth
-                                    height: Math.round(Theme.thumbWidth / Theme.thumbAspect)
-                                    radius: Theme.radiusLarge
+                                // A card: its image and its two lines.
+                                Column {
+                                    spacing: Theme.spacingSmall
+                                    SkeletonBox {
+                                        width: Theme.thumbWidth
+                                        height: Math.round(Theme.thumbWidth / Theme.thumbAspect)
+                                        radius: Theme.radiusLarge
+                                    }
+                                    SkeletonBox { width: Math.round(Theme.thumbWidth * 0.7); height: 12 }
+                                    SkeletonBox { width: Math.round(Theme.thumbWidth * 0.45); height: 10 }
                                 }
                             }
                         }

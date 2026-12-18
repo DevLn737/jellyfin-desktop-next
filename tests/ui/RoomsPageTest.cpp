@@ -413,17 +413,24 @@ TEST_CASE("The rooms tab with the keyboard alone: the list, join from a card and
   REQUIRE(QTest::qWaitForWindowActive(&window));
   REQUIRE(waitFor([&] { return scene.rooms->active(); }, Timeout));
 
-  // Tab: the name field, Create room, Refresh, then the rooms in order.
-  REQUIRE(scene.input("roomNameField") != nullptr);
-  scene.input("roomNameField")->forceActiveFocus(Qt::TabFocusReason);
+  // Create room opens the name field below the title; Esc closes it again.
+  CHECK_FALSE(shown(scene.item("roomNameField")));
+  SpatialNavigation::focusItem(scene.item("createButton"));
+  tap(window, Qt::Key_Return);
+  REQUIRE(shown(scene.item("roomNameField")));
   CHECK(scene.focusName() == QStringLiteral("roomNameField"));
+  CHECK_FALSE(shown(scene.item("createButton")));
+  tap(window, Qt::Key_Escape);
+  CHECK_FALSE(shown(scene.item("roomNameField")));
+  CHECK(scene.focusName() == QStringLiteral("createButton"));
+
+  // Tab: Create room, then the rooms in order.
   QStringList order;
-  for (int i = 0; i < 4; ++i) {
+  for (int i = 0; i < 2; ++i) {
     tap(window, Qt::Key_Tab);
     order.append(scene.focusName());
   }
-  CHECK(order == QStringList{QStringLiteral("createButton"), QStringLiteral("refreshButton"),
-                             QStringLiteral("room_a"), QStringLiteral("room_b")});
+  CHECK(order == QStringList{QStringLiteral("room_a"), QStringLiteral("room_b")});
   CHECK(scene.card("b")->property("visualFocus").toBool());
   // The arrows move between the cards too.
   tap(window, Qt::Key_Left);
@@ -447,6 +454,8 @@ TEST_CASE("The rooms tab with the keyboard alone: the list, join from a card and
   // reaches it.
   CHECK(scene.focusName() != QStringLiteral("leaveButton"));
   tap(window, Qt::Key_Down);
+  CHECK(scene.focusName() == QStringLiteral("chooseButton"));
+  tap(window, Qt::Key_Right);
   CHECK(scene.focusName() == QStringLiteral("leaveButton"));
 
   // Leave with Enter: the rooms again, polled again.
@@ -519,7 +528,7 @@ TEST_CASE("Empty, offline and the user's SyncPlayAccess on the rooms tab") {
   REQUIRE(waitFor([&] { return !scene.rooms->available(); }, Timeout));
   REQUIRE(waitFor([&] { return shown(scene.item("roomsUnavailable")); }, Timeout));
   CHECK_FALSE(shown(scene.item("roomList")));
-  CHECK_FALSE(shown(scene.item("refreshButton")));
+  CHECK_FALSE(shown(scene.item("createButton")));
   pump(150);
   const int closed = scene.count("/SyncPlay/List");
   pump(500);
@@ -611,17 +620,20 @@ TEST_CASE("The rooms tab in TV mode: arrows, Select and Back only, the name from
   pump(200);
 
   // Every control reaches every other, none traps, all in the safe area.
-  scene.checkNoTraps(5);
+  scene.checkNoTraps(3);
 
-  // Down from the field to a room: Join is on it (Select joins).
-  SpatialNavigation::focusItem(scene.item("refreshButton"));
+  // Down from Create room to a room: Join is on it (Select joins).
+  SpatialNavigation::focusItem(scene.item("createButton"));
   tap(window, Qt::Key_Down);
   CHECK(scene.focusName().startsWith(QLatin1String("room_")));
   CHECK(shown(find(scene.window.activeFocusItem(), QStringLiteral("roomCardJoin"))));
   const int depth = scene.navigator->depth();
-  // Up to the name field: the keyboard opens; "film" on it, Done creates.
-  for (int i = 0; i < 6 && scene.focusName() != QStringLiteral("roomNameField"); ++i)
-    tap(window, scene.focusName() == QStringLiteral("createButton") ? Qt::Key_Left : Qt::Key_Up);
+  // Up to Create room, Select: the name field; "film" on its keyboard,
+  // Done creates.
+  for (int i = 0; i < 6 && scene.focusName() != QStringLiteral("createButton"); ++i)
+    tap(window, Qt::Key_Up);
+  REQUIRE(scene.focusName() == QStringLiteral("createButton"));
+  tap(window, Qt::Key_Return);
   REQUIRE(scene.focusName() == QStringLiteral("roomNameField"));
   // Reached by an arrow: the keyboard is open (Select opens it otherwise).
   if (!scene.entry->isOpen()) tap(window, Qt::Key_Return);
@@ -638,6 +650,8 @@ TEST_CASE("The rooms tab in TV mode: arrows, Select and Back only, the name from
   REQUIRE(waitFor([&] { return shown(scene.item("roomPage")); }, Timeout));
   CHECK(scene.focusName() != QStringLiteral("leaveButton"));
   tap(window, Qt::Key_Down);
+  CHECK(scene.focusName() == QStringLiteral("chooseButton"));
+  tap(window, Qt::Key_Right);
   CHECK(scene.focusName() == QStringLiteral("leaveButton"));
   tap(window, Qt::Key_Return);
   REQUIRE(waitFor([&] { return scene.count("/SyncPlay/Leave") == 1; }, Timeout));
@@ -650,11 +664,13 @@ TEST_CASE("The rooms tab in TV mode: arrows, Select and Back only, the name from
   CHECK(scene.navigator->depth() == depth - 1);
 }
 
-TEST_CASE("Inside a room: each member's time and ping with the server plugin, our own delay without it") {
+TEST_CASE("Inside a room: each member's time with the server plugin, no pings (they are in the stats)") {
   Scene scene;
   scene.joined("b", "Cartoons");
-  REQUIRE(waitFor([&] { return shown(scene.item("pingText")) || scene.group->pingMs() < 0; }, Timeout));
+  REQUIRE(waitFor([&] { return shown(scene.item("roomPage")); }, Timeout));
+  pump(200);
   CHECK_FALSE(shown(scene.item("memberDetail")));
+  CHECK(scene.item("pingText") == nullptr);
   scene.left("b");
 
   scene.roomMembers = ThreeMembers;
@@ -670,9 +686,7 @@ TEST_CASE("Inside a room: each member's time and ping with the server plugin, ou
   };
   collect(scene.page());
   REQUIRE(details.size() == 3);
-  CHECK(details.at(0) == QStringLiteral("you · 1:58, paused · ping 38 ms"));
-  CHECK(details.at(1) == QStringLiteral("2:01, paused · 3 s ahead · ping 112 ms"));
-  CHECK(details.at(2) == QStringLiteral("loading · ping 240 ms"));
-  // Each member's ping is on their chip: no separate line for ours.
-  CHECK_FALSE(shown(scene.item("pingText")));
+  CHECK(details.at(0) == QStringLiteral("you · 1:58, paused"));
+  CHECK(details.at(1) == QStringLiteral("2:01, paused · 3 s ahead"));
+  CHECK(details.at(2) == QStringLiteral("loading"));
 }

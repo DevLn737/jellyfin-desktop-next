@@ -183,7 +183,7 @@ Rectangle {
 
     component Rule: Rectangle {
         height: 1
-        color: Overlay.border
+        color: Overlay.divider
     }
 
     component TrackRow: ListItem {
