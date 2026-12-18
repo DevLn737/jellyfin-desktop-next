@@ -157,17 +157,18 @@ namespace jfd::settings {
       accent.type = SettingType::Choice;
       accent.defaultValue = QStringLiteral("theme");
       accent.label = QT_TRANSLATE_NOOP("CommonSettings", "Accent colour");
-      // The ids and names of the presets in jfd::ui::accentPresets().
+      // The ids, names and colours of the presets in jfd::ui::accentPresets()
+      // (a test keeps the colours equal).
       accent.choices = {
           {QStringLiteral("theme"), QT_TRANSLATE_NOOP("CommonSettings", "Theme default")},
-          {QStringLiteral("blue"), QT_TRANSLATE_NOOP("Appearance", "Blue")},
-          {QStringLiteral("purple"), QT_TRANSLATE_NOOP("Appearance", "Purple")},
-          {QStringLiteral("pink"), QT_TRANSLATE_NOOP("Appearance", "Pink")},
-          {QStringLiteral("red"), QT_TRANSLATE_NOOP("Appearance", "Red")},
-          {QStringLiteral("orange"), QT_TRANSLATE_NOOP("Appearance", "Orange")},
-          {QStringLiteral("yellow"), QT_TRANSLATE_NOOP("Appearance", "Yellow")},
-          {QStringLiteral("green"), QT_TRANSLATE_NOOP("Appearance", "Green")},
-          {QStringLiteral("teal"), QT_TRANSLATE_NOOP("Appearance", "Teal")},
+          {QStringLiteral("blue"), QT_TRANSLATE_NOOP("Appearance", "Blue"), {}, QStringLiteral("#00a4dc")},
+          {QStringLiteral("purple"), QT_TRANSLATE_NOOP("Appearance", "Purple"), {}, QStringLiteral("#8e6be8")},
+          {QStringLiteral("pink"), QT_TRANSLATE_NOOP("Appearance", "Pink"), {}, QStringLiteral("#e04f9a")},
+          {QStringLiteral("red"), QT_TRANSLATE_NOOP("Appearance", "Red"), {}, QStringLiteral("#e5534b")},
+          {QStringLiteral("orange"), QT_TRANSLATE_NOOP("Appearance", "Orange"), {}, QStringLiteral("#f08c2e")},
+          {QStringLiteral("yellow"), QT_TRANSLATE_NOOP("Appearance", "Yellow"), {}, QStringLiteral("#e8c12e")},
+          {QStringLiteral("green"), QT_TRANSLATE_NOOP("Appearance", "Green"), {}, QStringLiteral("#3fb950")},
+          {QStringLiteral("teal"), QT_TRANSLATE_NOOP("Appearance", "Teal"), {}, QStringLiteral("#1fb5a8")},
           {QStringLiteral("custom"), QT_TRANSLATE_NOOP("CommonSettings", "Custom")},
       };
       section.settings.append(accent);
@@ -177,6 +178,7 @@ namespace jfd::settings {
       custom.type = SettingType::String;
       custom.defaultValue = QStringLiteral("#00a4dc");
       custom.label = QT_TRANSLATE_NOOP("CommonSettings", "Custom accent colour");
+      custom.shownWhen = QString(keys::Accent) + QStringLiteral("=custom");
       section.settings.append(custom);
 
       SettingDescriptor effects;

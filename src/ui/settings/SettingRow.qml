@@ -131,17 +131,19 @@ FocusScope {
             objectName: "gamepadState"
             visible: row.key === "input/gamepad" && GamepadStatus.available
             spacing: Theme.spacingSmall
+            // Only beside a connected one: "none" lines up with the text
+            // above it.
             Icon {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: GamepadStatus.connected
                 size: Math.round(Theme.iconSize * 0.8)
                 source: Icons.gamepad
-                color: GamepadStatus.connected ? Theme.text : Theme.textDisabled
-                opacity: GamepadStatus.connected ? 1 : 0.5
+                color: Theme.text
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: GamepadStatus.connected ? qsTr("Connected: %1").arg(GamepadStatus.controllerNames.join(", "))
-                                              : qsTr("No gamepad is connected.")
+                                              : qsTr("No gamepad connected")
                 color: GamepadStatus.connected ? Theme.text : Theme.textSecondary
                 font.pixelSize: Theme.fontSizeSmall
             }
@@ -159,10 +161,14 @@ FocusScope {
         sourceComponent: {
             switch (row.type) {
             case "bool": return boolEditor
-            case "choice": return choiceEditor
+            case "choice": return row.choices.some(choice => (choice.swatch || "").length > 0) ? swatchEditor : choiceEditor
             case "action": return actionEditor
             case "folder": return folderEditor
             case "int":
+                // A few whole numbers: − value +, exact at a press.
+                if (row.ranged && (row.maximum - row.minimum) / Math.max(1, row.step) <= 10)
+                    return stepperEditor
+                return row.ranged ? sliderEditor : textEditor
             case "double": return row.ranged ? sliderEditor : textEditor
             default: return textEditor
             }
@@ -216,6 +222,126 @@ FocusScope {
                 acceptText: row.actionText
                 destructive: true
                 onAccepted: AppSettings.trigger(row.key)
+            }
+        }
+    }
+
+    // Colours (the accent): a round swatch per choice, a ring on the one in
+    // use; a choice without a colour (the theme's own, custom) shows an icon.
+    Component {
+        id: swatchEditor
+        FocusScope {
+            objectName: "editor"
+            implicitWidth: swatches.implicitWidth
+            implicitHeight: swatches.implicitHeight
+            readonly property bool visualFocus: {
+                for (let i = 0; i < swatchRepeater.count; ++i) {
+                    const item = swatchRepeater.itemAt(i)
+                    if (item && item.visualFocus) return true
+                }
+                return false
+            }
+            Row {
+                id: swatches
+                spacing: Theme.spacingTiny
+                Repeater {
+                    id: swatchRepeater
+                    model: row.choices
+                    T.AbstractButton {
+                        id: swatch
+                        required property var modelData
+                        required property int index
+                        readonly property bool chosen: row.value === modelData.value
+                        readonly property bool colored: (modelData.swatch || "").length > 0
+                        objectName: "swatch_" + modelData.value
+                        focus: chosen
+                        width: Theme.tvMode ? 44 : 32
+                        height: width
+                        focusPolicy: Qt.StrongFocus
+                        hoverEnabled: true
+                        Accessible.name: modelData.label
+                        Keys.onReturnPressed: clicked()
+                        Keys.onEnterPressed: clicked()
+                        Keys.onLeftPressed: (event) => { event.accepted = index > 0; if (index > 0) swatchRepeater.itemAt(index - 1).forceActiveFocus(Qt.TabFocusReason) }
+                        Keys.onRightPressed: (event) => { event.accepted = index < swatchRepeater.count - 1; if (event.accepted) swatchRepeater.itemAt(index + 1).forceActiveFocus(Qt.TabFocusReason) }
+                        onClicked: AppSettings.setValue(row.key, modelData.value)
+                        // The ring on the one in use.
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: "transparent"
+                            border.width: 2
+                            border.color: swatch.chosen ? Theme.text : swatch.hovered ? Theme.textSecondary : "transparent"
+                        }
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: parent.width - 8
+                            height: width
+                            radius: width / 2
+                            color: swatch.colored ? swatch.modelData.swatch : Theme.surfaceRaised
+                            border.width: swatch.colored ? 0 : 1
+                            border.color: Theme.border
+                            Icon {
+                                anchors.centerIn: parent
+                                visible: !swatch.colored
+                                source: swatch.modelData.value === "custom" ? Icons.add : Icons.palette
+                                size: Math.round(parent.width * 0.6)
+                                color: Theme.textSecondary
+                            }
+                        }
+                        FocusFrame { shown: swatch.visualFocus; radius: width / 2 }
+                        ToolTipLabel {
+                            text: swatch.modelData.label
+                            shown: swatch.hovered
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: stepperEditor
+        Row {
+            objectName: "editor"
+            spacing: Theme.spacingTiny
+            // The row's highlight and the keys work as for the other editors.
+            readonly property bool visualFocus: less.visualFocus || more.visualFocus
+            function step(by) {
+                const next = Math.max(row.minimum, Math.min(row.maximum, Math.round(Number(row.value) + by * row.step)))
+                if (next !== Number(row.value)) AppSettings.setValue(row.key, next)
+            }
+            IconButton {
+                id: less
+                objectName: "stepLess"
+                focus: true
+                focusPolicy: Qt.StrongFocus
+                enabled: Number(row.value) > row.minimum
+                iconSource: Icons.minus
+                toolTipText: qsTr("Less")
+                Accessible.name: row.label + ", " + qsTr("Less")
+                onClicked: parent.step(-1)
+            }
+            Text {
+                objectName: "stepValue"
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(40, implicitWidth)
+                horizontalAlignment: Text.AlignHCenter
+                text: row.formatNumber(Number(row.value))
+                color: Theme.text
+                font.pixelSize: Theme.fontSizeBody
+                font.weight: Theme.fontWeightBold
+                font.features: { "tnum": 1 }
+            }
+            IconButton {
+                id: more
+                objectName: "stepMore"
+                focusPolicy: Qt.StrongFocus
+                enabled: Number(row.value) < row.maximum
+                iconSource: Icons.add
+                toolTipText: qsTr("More")
+                Accessible.name: row.label + ", " + qsTr("More")
+                onClicked: parent.step(1)
             }
         }
     }

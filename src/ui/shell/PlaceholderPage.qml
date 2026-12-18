@@ -6,21 +6,14 @@ import Jfd.Ui.Controls
 RoutePage {
     id: page
 
-    title: routeName
+    // The route's name is an internal one ("group"): not shown.
+    title: qsTr("Not ready yet")
 
-    Column {
+    StateMessage {
         anchors.centerIn: parent
-        spacing: Theme.spacing
-
-        Heading {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: page.route
-        }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("This screen is not ready yet.")
-            color: Theme.textSecondary
-            font.pixelSize: Theme.fontSizeBody
-        }
+        width: Math.min(parent.width - 2 * Theme.pageMargin, 420)
+        kind: "empty"
+        title: page.title
+        retryVisible: false
     }
 }

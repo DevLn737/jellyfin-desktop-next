@@ -22,6 +22,15 @@ T.AbstractButton {
     readonly property var colors: Theme.colorsFor(card)
 
     property string title
+    // Text to mark in the title (a search's words), case ignored.
+    property string highlight
+    readonly property string titleMarkup: {
+        const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        const at = highlight.length > 0 ? title.toLowerCase().indexOf(highlight.toLowerCase()) : -1
+        if (at < 0) return escape(title)
+        return escape(title.slice(0, at)) + "<font color=\"" + colors.accent + "\">"
+            + escape(title.slice(at, at + highlight.length)) + "</font>" + escape(title.slice(at + highlight.length))
+    }
     property string subtitle
     property url imageSource
     // A blurred picture of the image (its BlurHash) until the image is in.
@@ -315,7 +324,8 @@ T.AbstractButton {
 
         Text {
             width: parent.width
-            text: card.title
+            text: card.titleMarkup
+            textFormat: Text.StyledText
             color: colors.text
             font.pixelSize: Theme.fontSizeBody
             font.weight: Theme.fontWeightBold

@@ -99,7 +99,7 @@ T.ItemDelegate {
                 anchors.bottom: parent.bottom
                 anchors.margins: Theme.spacingSmall
                 size: 22
-                downloadState: Downloads.revision >= 0 ? Downloads.stateOf(card.model.itemId || "") : ""
+                downloadState: Downloads.revision >= 0 && Library.online ? Downloads.stateOf(card.model.itemId || "") : ""
                 progress: downloadState === "downloading"
                     ? (Downloads.progressRevision >= 0 ? Downloads.progressOf(card.model.itemId || "") : 0) : 0
             }

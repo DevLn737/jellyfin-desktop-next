@@ -488,10 +488,10 @@ TEST_CASE("Without the server the home page shows the downloads, which play from
   CHECK(find(page, QStringLiteral("offlineRow_episodes")) != nullptr);
   CHECK(find(page, QStringLiteral("offlineRow_music")) != nullptr);
   CHECK(find(page, QStringLiteral("offlineRow_resume")) == nullptr);
-  // The card says it is downloaded.
+  // Everything here is downloaded: the cards carry no mark for it.
   QQuickItem* badge = find(find(page, QStringLiteral("offlineRow_movies")), QStringLiteral("downloadBadge"));
   REQUIRE(badge != nullptr);
-  CHECK(badge->property("downloadState").toString() == QStringLiteral("complete"));
+  CHECK(badge->property("downloadState").toString().isEmpty());
 
   // The first row's first card has the focus; Enter plays the film.
   REQUIRE(waitFor([&] { return scene.focused() != nullptr && scene.focused()->property("itemId").isValid(); }));

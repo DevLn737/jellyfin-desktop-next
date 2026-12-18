@@ -37,13 +37,16 @@ namespace jfd::settings {
   struct Choice {
     QString value;
     const char* label = nullptr;
+    // A colour the screen draws for this choice ("#00a4dc"), if any.
+    QString swatch;
     // Shown as it is, when there is no `label` (the name of a file the user
     // added).
     QString text;
 
     Choice() = default;
-    Choice(QString choiceValue, const char* choiceLabel, QString choiceText = {})
-        : value(std::move(choiceValue)), label(choiceLabel), text(std::move(choiceText)) {}
+    Choice(QString choiceValue, const char* choiceLabel, QString choiceText = {}, QString choiceSwatch = {})
+        : value(std::move(choiceValue)), label(choiceLabel), swatch(std::move(choiceSwatch)),
+          text(std::move(choiceText)) {}
   };
 
   struct SettingDescriptor {
@@ -88,6 +91,9 @@ namespace jfd::settings {
     // The full key of a Bool setting this one depends on: while that is
     // off, the screen shows this one disabled ("integrations/discord").
     QString enabledWhen;
+    // "key=value": the screen shows this setting only while that setting
+    // has that value ("appearance/accent=custom" for the custom colour).
+    QString shownWhen;
   };
 
   // Rewrites a section's stored values from one schema version to the next.

@@ -372,7 +372,7 @@ namespace jfd::desktop {
                        callShell(window, "showError",
                                  QCoreApplication::translate(
                                      "Integrations",
-                                     "Could not check for updates. Check the internet connection and try again."));
+                                     "Could not check for updates"));
                      });
     // "Check for updates" in the settings, in the channel chosen now.
     QObject::connect(&settings, &settings::Settings::actionTriggered, &window,

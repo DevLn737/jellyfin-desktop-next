@@ -65,10 +65,12 @@ and only the colour set.
 
 | File | Source | Licence |
 |---|---|---|
+| `src/ui/controls/icons/minus.svg` | Keyline Icons `minus` | MIT |
 | `src/ui/controls/icons/grip.svg` | Keyline Icons `grip-vertical` | MIT |
 | `src/ui/controls/icons/discord.svg` | Tabler Icons `brand-discord` | MIT |
 | `src/ui/controls/icons/add.svg` | Keyline Icons `plus` | MIT |
 | `src/ui/controls/icons/audio.svg` | Keyline Icons `volume` | MIT |
+| `src/ui/controls/icons-dark/minus.svg` | Keyline Icons `minus` (dark) | MIT |
 | `src/ui/controls/icons-dark/grip.svg` | Keyline Icons `grip-vertical` (dark) | MIT |
 | `src/ui/controls/icons-dark/discord.svg` | Tabler Icons `brand-discord` (dark) | MIT |
 | `src/ui/controls/icons-dark/add.svg` | Keyline Icons `plus` (dark) | MIT |

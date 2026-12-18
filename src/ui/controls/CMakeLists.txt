@@ -43,6 +43,7 @@ qt_add_qml_module(jfd_ui_controls
     ValueSlider.qml
   RESOURCES
     icons/back.svg
+    icons/minus.svg
     icons/grip.svg
     icons/add.svg
     icons/discord.svg
@@ -87,6 +88,7 @@ qt_add_qml_module(jfd_ui_controls
     icons/palette.svg
     icons/grid-view.svg
     icons-dark/favorite.svg
+    icons-dark/minus.svg
     icons-dark/grip.svg
     icons-dark/add.svg
     icons-dark/discord.svg

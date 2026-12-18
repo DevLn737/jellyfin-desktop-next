@@ -302,7 +302,7 @@ if(JFD_BUILD_APP)
   if(TARGET jfd_ui_theme)
     # Palettes, accent colours, contrast and theme files.
     add_executable(jfd_ui_theme_tests support/QtTestMain.cpp ui/ThemeTest.cpp)
-    target_link_libraries(jfd_ui_theme_tests PRIVATE jfd_ui_theme doctest Qt6::Test)
+    target_link_libraries(jfd_ui_theme_tests PRIVATE jfd_ui_theme jfd::settings doctest Qt6::Test)
     add_test(NAME jfd_ui_theme_tests COMMAND jfd_ui_theme_tests)
   endif()
 

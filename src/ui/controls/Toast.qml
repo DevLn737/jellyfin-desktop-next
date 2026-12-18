@@ -4,7 +4,8 @@ import Jfd.Ui.Theme
 // A short message in the bottom right corner that hides itself. One per
 // window (the shell has it); screens call show() through the shell.
 // kind: "info" or "error". With linkText and link it has a button that opens
-// the link in the browser, and stays longer.
+// the link in the browser, and stays longer. A cross closes it; it stays
+// while the pointer is on it.
 Rectangle {
     id: toast
     // Colours of the nearest colour scope (the video player has its own).
@@ -33,6 +34,7 @@ Rectangle {
     readonly property real maxWidth: Math.max(240, Math.min(560, (parent ? parent.width : 560) - 2 * Theme.spacingLarge))
     readonly property real sideWidth: (kind === "error" ? 18 + row.spacing : 0)
                                       + (hasLink ? linkButton.implicitWidth + row.spacing : 0)
+                                      + closeButton.implicitWidth + row.spacing
     anchors.right: parent.right
     anchors.rightMargin: Theme.spacingLarge
     anchors.bottom: parent.bottom
@@ -57,10 +59,16 @@ Rectangle {
         NumberAnimation { property: "opacity"; duration: Theme.durationNormal }
     }
 
+    // Not gone while the pointer is on it: the time starts again when the
+    // pointer leaves.
     Timer {
         id: timer
         interval: toast.timeout
-        onTriggered: toast.hide()
+        onTriggered: if (!hover.hovered) toast.hide()
+    }
+    HoverHandler {
+        id: hover
+        onHoveredChanged: if (!hovered && toast.state === "shown") timer.restart()
     }
 
     // A soft shadow so the card stands apart from what is under it.
@@ -105,6 +113,15 @@ Rectangle {
                 Qt.openUrlExternally(toast.link)
                 toast.hide()
             }
+        }
+        IconButton {
+            id: closeButton
+            objectName: "toastClose"
+            anchors.verticalCenter: parent.verticalCenter
+            focusPolicy: Qt.NoFocus
+            iconSource: Icons.close
+            toolTipText: qsTr("Close")
+            onClicked: toast.hide()
         }
     }
 

@@ -103,9 +103,11 @@ RoutePage {
             objectName: "loginColumn"
             width: Math.min(parent.width - 2 * Theme.spacingHuge - 2 * parent.parent.cardPadding, Theme.tvMode ? 760 : 420)
             x: (parent.width - width) / 2
-            // A third of the way down; never in a TV's outer 5 %.
+            // A third of the way down for a card of the usual height, the
+            // same on every step (the card grows downwards, it does not
+            // jump); never in a TV's outer 5 %.
             y: Math.max(Theme.spacingHuge, Math.round(page.height * Theme.safeMargin),
-                        (page.height - implicitHeight) / 3)
+                        Math.round((page.height - (Theme.tvMode ? 720 : 520)) / 3))
             spacing: Theme.spacingLarge
 
             // The app's mark, as in the top bar.
@@ -118,6 +120,8 @@ RoutePage {
             Heading {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
+                font.pixelSize: Theme.fontSizeHeadline
+                wrapMode: Text.Wrap
                 text: page.step === SignIn.ChooseServer ? qsTr("Connect to a server")
                     : page.step === SignIn.QuickConnect ? qsTr("Quick Connect")
                     : page.step === SignIn.Restoring ? qsTr("Signing in")
@@ -133,6 +137,14 @@ RoutePage {
                 focus: true
             }
         }
+    }
+
+    // A server's address as people say it: the host, without "https://",
+    // the port or a trailing slash.
+    function hostOf(address) {
+        const text = String(address || "")
+        const match = text.match(/^[a-z]+:\/\/(\[[^\]]+\]|[^\/:]+)/i)
+        return match ? match[1] : text
     }
 
     // The sign-in's error, under the field it is about.
@@ -184,7 +196,7 @@ RoutePage {
                         required property var modelData
                         width: serverColumn.width
                         text: modelData.name
-                        subtitle: modelData.userName ? modelData.userName + " · " + modelData.address : modelData.address
+                        subtitle: modelData.userName ? modelData.userName + " · " + page.hostOf(modelData.address) : page.hostOf(modelData.address)
                         iconSource: Icons.library
                         onClicked: page.signIn.chooseSavedServer(modelData.id)
                         IconButton {
@@ -212,7 +224,7 @@ RoutePage {
                         required property var modelData
                         width: serverColumn.width
                         text: modelData.name
-                        subtitle: modelData.address
+                        subtitle: page.hostOf(modelData.address)
                         iconSource: Icons.search
                         onClicked: page.signIn.connectToServer(modelData.address)
                     }
@@ -310,7 +322,7 @@ RoutePage {
                         anchors.right: changeServer.left
                         anchors.rightMargin: Theme.spacingSmall
                         anchors.verticalCenter: parent.verticalCenter
-                        text: page.signIn ? [page.signIn.serverName, page.signIn.serverAddress].filter((t) => t.length > 0).join(" · ") : ""
+                        text: page.signIn ? [page.signIn.serverName, page.hostOf(page.signIn.serverAddress)].filter((t) => t.length > 0).join(" · ") : ""
                         color: Theme.text
                         font.pixelSize: Theme.fontSizeSmall
                         font.weight: Theme.fontWeightBold
@@ -499,7 +511,6 @@ RoutePage {
         property string name
         property bool selected: false
         property bool other: false
-        readonly property real hue: name.split("").reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7) / 360
         implicitWidth: 88
         implicitHeight: avatar.height + label.implicitHeight + 14
         focusPolicy: Qt.StrongFocus
@@ -526,8 +537,9 @@ RoutePage {
             }
             Gradient {
                 id: fill
-                GradientStop { position: 0; color: Qt.hsla(choice.hue, 0.5, 0.58, 1) }
-                GradientStop { position: 1; color: Qt.hsla((choice.hue + 0.08) % 1, 0.5, 0.42, 1) }
+                // The person's colour, the same in the top bar and in rooms.
+                GradientStop { position: 0; color: Qt.lighter(Theme.avatarColor(choice.name), 1.12) }
+                GradientStop { position: 1; color: Qt.darker(Theme.avatarColor(choice.name), 1.12) }
             }
             Text {
                 anchors.centerIn: parent
@@ -557,6 +569,8 @@ RoutePage {
             implicitHeight: codeColumn.implicitHeight
             focus: true
 
+            // All centred: the short instruction, the code large, a sign
+            // that the app waits for it, and Cancel.
             Column {
                 id: codeColumn
                 width: parent.width
@@ -564,20 +578,28 @@ RoutePage {
 
                 Text {
                     width: parent.width
-                    text: qsTr("Enter this code in Jellyfin on a device where you are signed in: Settings, Quick Connect.")
+                    horizontalAlignment: Text.AlignHCenter
+                    text: qsTr("Enter this code on a signed-in device")
                     color: Theme.textSecondary
                     font.pixelSize: Theme.fontSizeBody
                     wrapMode: Text.Wrap
                 }
                 Text {
                     objectName: "quickConnectCode"
+                    anchors.horizontalCenter: parent.horizontalCenter
                     text: page.signIn ? page.signIn.quickConnectCode : ""
                     color: Theme.text
-                    font.pixelSize: Theme.fontSizeDisplay
-                    font.weight: Theme.fontWeightBold
-                    font.letterSpacing: 6
+                    font.pixelSize: Theme.fontSizeHero
+                    font.weight: Theme.fontWeightHeavy
+                    font.letterSpacing: 4
+                }
+                LoadingIndicator {
+                    objectName: "quickConnectWaiting"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    running: true
                 }
                 ActionButton {
+                    anchors.horizontalCenter: parent.horizontalCenter
                     focus: true
                     text: qsTr("Cancel")
                     onClicked: page.signIn.cancelQuickConnect()

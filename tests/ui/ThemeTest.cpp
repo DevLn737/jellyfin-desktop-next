@@ -2,6 +2,8 @@
 
 #include <jfd/ui/ThemeFile.h>
 #include <jfd/ui/ThemePalette.h>
+#include <jfd/settings/CommonSections.h>
+#include <jfd/settings/SettingsRegistry.h>
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -187,5 +189,23 @@ TEST_CASE("Depth is the glass palette with its own main button") {
   for (const QString& name : optionalColorNames()) {
     CHECK(!darkPalette().contains(name));
     CHECK(!lightPalette().contains(name));
+  }
+}
+
+TEST_CASE("The accent setting's swatches are the presets' colours") {
+  jfd::settings::SettingsRegistry registry;
+  REQUIRE(jfd::settings::registerCommonSections(registry));
+  const jfd::settings::SettingDescriptor* accent = registry.setting(QString(jfd::settings::keys::Accent));
+  REQUIRE(accent != nullptr);
+  for (const AccentPreset& preset : accentPresets()) {
+    CAPTURE(preset.id.toStdString());
+    bool found = false;
+    for (const jfd::settings::Choice& choice : accent->choices) {
+      if (choice.value == preset.id) {
+        found = true;
+        CHECK(QColor(choice.swatch) == preset.color);
+      }
+    }
+    CHECK(found);
   }
 }
