@@ -395,7 +395,7 @@ namespace jfd::ui {
       return;
     }
     if (!m_track.play(trackId, albumId))
-      Q_EMIT message(tr("Leave the group to play music."), false);
+      Q_EMIT message(tr("Leave the room to play music."), false);
   }
 
 } // namespace jfd::ui

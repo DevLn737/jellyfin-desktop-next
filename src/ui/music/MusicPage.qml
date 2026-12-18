@@ -10,9 +10,9 @@ import Jfd.Ui.Shell
 import Jfd.Ui.Library
 
 // The music library: an overview (recently added and favourites, each
-// opening its list or playing at once from its round button, recently
-// played and artists), then albums, artists, playlists,
-// genres, songs and recently played as tabs in a frame, with Shuffle all.
+// opening its list or playing at once from its round button, the tracks
+// played last and artists), then albums, artists, playlists, genres and
+// songs as tabs in a frame, with Shuffle all.
 // Every tab is one list that loads its pages as they come into view, so a
 // library of tens of thousands of albums opens at once.
 RoutePage {
@@ -25,7 +25,6 @@ RoutePage {
         { kind: "playlists", label: qsTr("Playlists") },
         { kind: "genres", label: qsTr("Genres") },
         { kind: "songs", label: qsTr("Songs") },
-        { kind: "recentlyPlayed", label: qsTr("Recent") },
     ]
     property int tab: 0
     readonly property string kind: tabs[tab].kind
@@ -41,6 +40,7 @@ RoutePage {
     function openOverview() {
         if (recentList) return
         recentList = Music.createList("recentlyPlayed", page)
+        recentList.maxCount = 6
         artistList = Music.createList("artists", page)
         addedList = Music.createList("albums", page)
         addedList.sortBy = "added"
@@ -91,80 +91,23 @@ RoutePage {
             Layout.fillWidth: true
             spacing: Theme.spacing
 
-            Rectangle {
+            // The open tab shows its count.
+            Segmented {
                 id: tabsFrame
-                objectName: "musicTabsFrame"
-                readonly property int padding: 5
-                Layout.preferredWidth: Math.min(tabRow.implicitWidth + 2 * padding, page.width - 2 * Theme.pageMargin - shuffleAll.width - Theme.spacing)
-                Layout.preferredHeight: Theme.controlHeight + 4 + 2 * padding
-                radius: Theme.radiusLarge + 2
-                color: Qt.alpha(Theme.text, 0.04)
-                border.width: 1
-                border.color: Theme.glassBorder
-                clip: true
-
-                Flickable {
-                    anchors.fill: parent
-                    anchors.margins: tabsFrame.padding
-                    contentWidth: tabRow.implicitWidth
-                    flickableDirection: Flickable.HorizontalFlick
-                    boundsBehavior: Flickable.StopAtBounds
-                    Row {
-                        id: tabRow
-                        height: parent.height
-                        spacing: 2
-                        Repeater {
-                            model: page.tabs
-                            delegate: T.ItemDelegate {
-                                id: tabButton
-                                required property var modelData
-                                required property int index
-                                readonly property bool current: page.tab === index
-                                objectName: "musicTab_" + modelData.kind
-                                implicitWidth: implicitContentWidth + leftPadding + rightPadding
-                                height: tabRow.height
-                                leftPadding: 14
-                                rightPadding: 14
-                                focusPolicy: Qt.StrongFocus
-                                hoverEnabled: true
-                                Accessible.name: modelData.label
-                                Accessible.role: Accessible.PageTab
-                                Keys.onReturnPressed: tabButton.clicked()
-                                Keys.onEnterPressed: tabButton.clicked()
-                                onClicked: page.tab = index
-                                contentItem: Row {
-                                    spacing: Theme.spacingSmall
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: tabButton.modelData.label
-                                        color: tabButton.current || tabButton.hovered ? Theme.text : Theme.textSecondary
-                                        font.pixelSize: Theme.fontSizeBody
-                                        font.weight: Theme.fontWeightBold
-                                    }
-                                    // The open tab's count.
-                                    Text {
-                                        objectName: tabButton.current ? "musicCount" : ""
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: tabButton.current && !page.overview && page.list.errorText.length === 0
-                                                 && !(page.list.loading && page.list.count === 0)
-                                        text: String(page.list.count)
-                                        color: Theme.textDisabled
-                                        font.pixelSize: Theme.fontSizeSmall
-                                        font.weight: Theme.fontWeightBold
-                                    }
-                                }
-                                background: Rectangle {
-                                    radius: Theme.radius + 3
-                                    color: tabButton.current ? Qt.alpha(Theme.text, 0.12)
-                                         : tabButton.hovered ? Qt.alpha(Theme.text, 0.05) : "transparent"
-                                    FocusFrame { shown: tabButton.visualFocus; inset: 0 }
-                                }
-                            }
-                        }
-                    }
-                }
+                objectName: "musicTabs"
+                Layout.preferredHeight: Theme.controlHeight + 4
+                model: page.tabs.map(t => ({
+                    value: t.kind,
+                    label: t.label,
+                    name: "musicTab_" + t.kind,
+                    count: t.kind === page.kind && !page.overview && page.list.errorText.length === 0
+                           && !(page.list.loading && page.list.count === 0) ? page.list.count : ""
+                }))
+                currentValue: page.kind
+                onActivated: (value) => page.showTab(value)
             }
             Item { Layout.fillWidth: true }
+            GroupHint {}
             ActionButton {
                 id: shuffleAll
                 objectName: "musicShuffle"
@@ -191,7 +134,16 @@ RoutePage {
                 objectName: "musicSearch"
                 Layout.preferredWidth: 280
                 placeholderText: qsTr("Search")
+                field.leftPadding: Theme.spacing + 28
                 onTextChanged: page.list.searchTerm = text
+                Icon {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Theme.spacing
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: Icons.search
+                    size: 18
+                    color: Theme.textSecondary
+                }
             }
             ChoiceBox {
                 objectName: "musicSort"
@@ -201,13 +153,19 @@ RoutePage {
                     { value: "added", label: qsTr("Date added") },
                     { value: "year", label: qsTr("Year") },
                     { value: "plays", label: qsTr("Most played") },
-                    { value: "random", label: qsTr("Random") },
                 ]
                 currentIndex: Math.max(0, indexOfValue(page.list.sortBy))
                 onActivated: {
                     page.list.sortBy = currentValue
-                    page.list.descending = currentValue === "added" || currentValue === "plays"
+                    page.list.descending = currentValue !== "name"
                 }
+            }
+            // The order: ascending or descending.
+            IconButton {
+                objectName: "musicOrder"
+                iconSource: page.list.descending ? Icons.down : Icons.up
+                toolTipText: page.list.descending ? qsTr("Descending") : qsTr("Ascending")
+                onClicked: page.list.descending = !page.list.descending
             }
             ToggleIconButton {
                 objectName: "musicFavoritesOnly"
@@ -216,7 +174,6 @@ RoutePage {
                 on: page.list.favoritesOnly
                 onClicked: page.list.favoritesOnly = !page.list.favoritesOnly
             }
-            GroupHint { Layout.fillWidth: true }
         }
 
         StateMessage {
@@ -318,18 +275,29 @@ RoutePage {
                         }
                     }
 
-                    CardRow {
-                        objectName: "musicRecentRow"
+                    // The tracks played last, as tracks (not cards).
+                    Column {
                         width: parent.width
-                        visible: count > 0
-                        title: qsTr("Recently played")
-                        model: page.overview ? page.recentList : null
-                        cardHeight: Math.round(Theme.squareWidth / Theme.squareAspect) + Theme.cardCaptionHeight
-                        canShowAll: true
-                        onShowAllClicked: page.showTab("recentlyPlayed")
-                        delegate: MusicCard {
-                            listModel: page.recentList
-                            guard: guard
+                        visible: recentTracks.count > 0
+                        spacing: Theme.spacingSmall
+                        SectionHeader {
+                            width: parent.width
+                            text: qsTr("Recently played")
+                        }
+                        ListView {
+                            id: recentTracks
+                            objectName: "musicRecentRow"
+                            width: Math.min(parent.width, 1200)
+                            height: contentHeight
+                            interactive: false
+                            keyNavigationEnabled: true
+                            model: page.overview && page.recentList ? page.recentList : null
+                            delegate: TrackRow {
+                                width: ListView.view.width
+                                listModel: page.recentList
+                                guard: guard
+                                showAlbum: true
+                            }
                         }
                     }
                     CardRow {

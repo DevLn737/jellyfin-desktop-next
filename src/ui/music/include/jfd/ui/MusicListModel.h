@@ -42,6 +42,10 @@ namespace jfd::ui {
     Q_PROPERTY(QString searchTerm READ searchTerm WRITE setSearchTerm NOTIFY queryChanged)
     Q_PROPERTY(bool favoritesOnly READ favoritesOnly WRITE setFavoritesOnly NOTIFY queryChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
+    // At most this many rows (0: all), as one request: the artist's top tracks.
+    Q_PROPERTY(int maxCount READ maxCount WRITE setMaxCount NOTIFY queryChanged)
+    // The highest disc number among the loaded tracks (1 for one disc).
+    Q_PROPERTY(int discCount READ discCount NOTIFY countChanged)
     // The first entry's image (the overview's cards show it); empty until
     // that entry is loaded.
     Q_PROPERTY(QUrl firstImage READ firstImage NOTIFY firstImageChanged)
@@ -110,6 +114,9 @@ namespace jfd::ui {
     void setFavoritesOnly(bool only);
 
     int count() const { return m_total; }
+    int maxCount() const { return m_maxCount; }
+    void setMaxCount(int count);
+    int discCount() const;
     bool loading() const { return !m_inFlight.isEmpty(); }
     bool loaded() const { return m_loaded; }
     QString errorText() const { return m_errorText; }
@@ -181,6 +188,7 @@ namespace jfd::ui {
       QUrl image;
     };
     QHash<int, QList<Entry>> m_pages;
+    int m_maxCount = 0;
     QSet<int> m_inFlight;
     // Pages whose request failed: asked again only on reload() (Try again,
     // the connection coming back), not each time a row comes into view.

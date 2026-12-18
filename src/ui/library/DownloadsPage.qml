@@ -58,6 +58,7 @@ RoutePage {
             Layout.preferredHeight: visible ? implicitHeight : 0
             visible: !Downloads.available || !Downloads.signedIn
             kind: "empty"
+            iconSource: Icons.download
             title: qsTr("Downloads are not available")
             description: qsTr("Sign in to a server to download.")
         }

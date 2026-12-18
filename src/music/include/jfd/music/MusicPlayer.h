@@ -120,6 +120,9 @@ namespace jfd::music {
     Q_INVOKABLE void playPlaylist(const QString& playlistId, int startIndex = 0, bool shuffle = false);
     Q_INVOKABLE void playArtist(const QString& artistId, bool shuffle = true);
     Q_INVOKABLE void queueAlbum(const QString& albumId, bool next);
+    // Queue a playlist's or an artist's tracks: next or at the end.
+    Q_INVOKABLE void queuePlaylist(const QString& playlistId, bool next);
+    Q_INVOKABLE void queueArtist(const QString& artistId, bool next);
     // Plays one track with its album as the queue, from that track; a track
     // without an album (or not found in it) plays alone.
     Q_INVOKABLE void playTrack(const QString& trackId, const QString& albumId);
@@ -182,7 +185,8 @@ namespace jfd::music {
     void fetchAndPlay(const QString& what, std::function<void(api::MusicApi&, QObject*, api::Callback<api::ItemPage>)> fetch,
                       int startIndex, bool shuffle);
     void playItems(const QList<api::Item>& items, int startIndex, bool shuffle);
-    void fetchArtist(const QString& artistId, bool shuffle, QList<api::Item> sofar);
+    void fetchArtist(const QString& artistId, QList<api::Item> sofar, std::function<void(QList<api::Item>)> done);
+    void queueItems(const QList<api::Item>& items, bool next);
     void changed();
 
     session::SessionRuntime& m_runtime;

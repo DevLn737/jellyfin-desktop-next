@@ -195,7 +195,7 @@ RoutePage {
                         Text {
                             visible: entry.onNow
                             text: qsTr("On now")
-                            color: Theme.accent
+                            color: Theme.link
                             font.pixelSize: Theme.fontSizeSmall
                         }
                         Rectangle {

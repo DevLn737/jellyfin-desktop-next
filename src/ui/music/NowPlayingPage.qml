@@ -19,6 +19,14 @@ RoutePage {
     readonly property var track: MusicSession.currentTrack
     property bool showLyrics: false
     readonly property var lyrics: Music.createLyrics(page)
+    // The track playing, asked of the server for its heart.
+    readonly property var trackItem: Music.createItem("", page)
+    Binding {
+        target: page.trackItem
+        property: "itemId"
+        value: page.track.id || ""
+        restoreMode: Binding.RestoreNone
+    }
 
     // Asked for once shown; kept for the track while the queue is shown.
     Binding {
@@ -74,32 +82,42 @@ RoutePage {
                     }
                 }
             }
-            Text {
-                objectName: "nowTitle"
+            RowLayout {
                 Layout.fillWidth: true
-                text: page.track.title || ""
-                color: Theme.text
-                font.pixelSize: Theme.fontSizeTitle
-                font.weight: Theme.fontWeightBold
-                elide: Text.ElideRight
+                spacing: Theme.spacingSmall
+                Text {
+                    objectName: "nowTitle"
+                    Layout.fillWidth: true
+                    text: page.track.title || ""
+                    color: Theme.text
+                    font.pixelSize: Theme.fontSizeTitle
+                    font.weight: Theme.fontWeightBold
+                    elide: Text.ElideRight
+                }
+                // The track's heart (once the server has said whether it
+                // is a favourite).
+                ToggleIconButton {
+                    objectName: "nowFavorite"
+                    visible: page.trackItem.loaded && page.trackItem.itemId === (page.track.id || "")
+                    iconSource: page.trackItem.favorite ? Icons.favorite : Icons.favoriteBorder
+                    toolTipText: page.trackItem.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+                    on: page.trackItem.favorite
+                    onClicked: page.trackItem.toggleFavorite()
+                }
             }
-            Text {
-                Layout.fillWidth: true
+            LinkText {
+                objectName: "nowArtist"
                 text: page.track.artist || ""
-                color: Theme.accent
+                target: (page.track.artistId || "").length > 0 ? "artist/" + page.track.artistId : ""
+                color: Theme.link
                 font.pixelSize: Theme.fontSizeLarge
-                elide: Text.ElideRight
             }
-            Text {
-                Layout.fillWidth: true
+            LinkText {
+                objectName: "nowAlbum"
                 text: page.track.album || ""
+                target: (page.track.albumId || "").length > 0 ? "album/" + page.track.albumId : ""
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontSizeBody
-                elide: Text.ElideRight
-                TapHandler {
-                    enabled: (page.track.albumId || "").length > 0
-                    onTapped: Navigator.navigate("album/" + page.track.albumId)
-                }
             }
 
             RowLayout {
@@ -181,12 +199,7 @@ RoutePage {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacingSmall
-                Icon {
-                    objectName: "nowVolumeIcon"
-                    source: Icons.audio
-                    size: 20
-                    color: Theme.textSecondary
-                }
+                MuteButton { objectName: "nowMute" }
                 ValueSlider {
                     id: nowVolume
                     objectName: "nowVolume"
@@ -200,11 +213,6 @@ RoutePage {
                     }
                     onMoved: MusicSession.volume = Math.round(value)
                     Accessible.name: qsTr("Volume")
-                }
-                Text {
-                    text: MusicSession.volume + "%"
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSizeSmall
                 }
             }
             Text {
@@ -286,6 +294,7 @@ RoutePage {
                     width: parent.width
                     visible: MusicSession.queueSize === 0
                     kind: "empty"
+                    iconSource: MusicIcons.queue
                     title: qsTr("The queue is empty")
                 }
             }
@@ -349,6 +358,7 @@ RoutePage {
                     width: parent.width
                     visible: page.lyrics.empty || (page.track.id || "").length === 0
                     kind: "empty"
+                    iconSource: MusicIcons.music
                     title: qsTr("No lyrics")
                 }
                 StateMessage {
@@ -361,6 +371,25 @@ RoutePage {
                     onRetry: page.lyrics.reload()
                 }
             }
+        }
+    }
+
+    // A line of text that opens a page when it has one: underlined under
+    // the pointer, like a link.
+    component LinkText: Text {
+        id: link
+        property string target
+        Layout.fillWidth: true
+        elide: Text.ElideRight
+        font.underline: linkHover.hovered && target.length > 0
+        HoverHandler {
+            id: linkHover
+            enabled: link.target.length > 0
+            cursorShape: Qt.PointingHandCursor
+        }
+        TapHandler {
+            enabled: link.target.length > 0
+            onTapped: Navigator.navigate(link.target)
         }
     }
 

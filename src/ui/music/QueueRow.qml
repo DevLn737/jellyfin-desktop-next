@@ -173,7 +173,7 @@ T.ItemDelegate {
             Text {
                 width: parent.width
                 text: row.title
-                color: row.isCurrent ? Theme.accent : Theme.text
+                color: row.isCurrent ? Theme.link : Theme.text
                 font.pixelSize: Theme.fontSizeBody
                 font.weight: row.isCurrent ? Theme.fontWeightBold : Theme.fontWeightNormal
                 elide: Text.ElideRight

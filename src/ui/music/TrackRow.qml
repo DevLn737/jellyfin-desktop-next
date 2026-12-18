@@ -112,7 +112,7 @@ T.ItemDelegate {
             Text {
                 width: parent.width
                 text: row.model.name || ""
-                color: row.current ? Theme.accent : Theme.text
+                color: row.current ? Theme.link : Theme.text
                 font.pixelSize: Theme.fontSizeBody
                 elide: Text.ElideRight
             }

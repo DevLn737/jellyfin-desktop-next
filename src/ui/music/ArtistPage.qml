@@ -20,12 +20,22 @@ RoutePage {
         model.descending = true
         return model
     }
+    // The artist's five most played tracks.
+    readonly property var popular: {
+        const model = Music.createList("songs", page)
+        model.artistId = routeArgument
+        model.sortBy = "plays"
+        model.descending = true
+        model.maxCount = 5
+        return model
+    }
 
     title: item.name || qsTr("Music")
 
     function retry() {
         if (item.errorText.length > 0) item.reload()
         if (list.errorText.length > 0) list.reload()
+        if (popular.errorText.length > 0) popular.reload()
     }
 
     // Back from a lost connection: what failed loads again.
@@ -106,8 +116,8 @@ RoutePage {
                         on: page.item.favorite
                         onClicked: page.item.toggleFavorite()
                     }
+                    GroupHint { height: Theme.controlHeight }
                 }
-                GroupHint { Layout.fillWidth: true }
             }
         }
 
@@ -119,6 +129,31 @@ RoutePage {
             kind: Library.online ? "error" : "offline"
             description: page.item.errorText || page.list.errorText
             onRetry: page.retry()
+        }
+
+        SectionHeader {
+            Layout.fillWidth: true
+            visible: page.popular.count > 0
+            text: qsTr("Popular")
+        }
+        ListView {
+            id: popularList
+            objectName: "artistPopular"
+            Layout.fillWidth: true
+            Layout.maximumWidth: 960
+            Layout.preferredHeight: contentHeight
+            visible: page.popular.count > 0
+            interactive: false
+            keyNavigationEnabled: true
+            model: page.popular
+            KeyNavigation.down: grid
+            delegate: TrackRow {
+                width: ListView.view.width
+                listModel: page.popular
+                guard: guard
+                showArtist: false
+                numbered: true
+            }
         }
 
         SectionHeader {
@@ -154,6 +189,7 @@ RoutePage {
                 width: Math.min(parent.width, implicitWidth)
                 visible: page.list.loaded && page.list.count === 0 && page.list.errorText.length === 0
                 kind: "empty"
+                iconSource: MusicIcons.music
                 title: qsTr("No albums by this artist.")
             }
         }

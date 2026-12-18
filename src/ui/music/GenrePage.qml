@@ -89,6 +89,7 @@ RoutePage {
                 width: Math.min(parent.width, implicitWidth)
                 visible: page.list.loaded && page.list.count === 0 && page.list.errorText.length === 0
                 kind: "empty"
+                iconSource: MusicIcons.music
                 title: qsTr("No albums in this genre.")
             }
         }

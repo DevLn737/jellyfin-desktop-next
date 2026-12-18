@@ -36,6 +36,9 @@ T.AbstractButton {
     // A blurred picture of the image (its BlurHash) until the image is in.
     property url placeholderSource
     property string shape: "poster"
+    // A person: always a round photo, whatever row or grid it is in.
+    property bool round: false
+    readonly property string drawnShape: round ? "circle" : shape
     property real progress: 0
     property bool played: false
     property int unplayedCount: 0
@@ -61,7 +64,7 @@ T.AbstractButton {
 
     // The image width; the card's height follows from the shape.
     property int cardWidth: Theme.cardWidthFor(shape)
-    readonly property real imageAspect: Theme.cardAspectFor(shape)
+    readonly property real imageAspect: Theme.cardAspectFor(drawnShape)
 
     implicitWidth: cardWidth
     implicitHeight: frame.height + captions.implicitHeight + Theme.spacingSmall
@@ -88,7 +91,7 @@ T.AbstractButton {
         id: frame
         width: card.cardWidth
         height: Math.round(card.cardWidth / card.imageAspect)
-        radius: card.shape === "circle" ? width / 2 : Theme.radius
+        radius: card.drawnShape === "circle" ? width / 2 : Theme.radius
         color: colors.surfaceRaised
         clip: true
         // Only under the pointer: a focused card in the first place of a row
@@ -134,7 +137,7 @@ T.AbstractButton {
         // clips the ring's outer part.
         Rectangle {
             readonly property real ring: Math.ceil(frame.width * 0.22)
-            visible: card.shape === "circle"
+            visible: card.drawnShape === "circle"
             x: -ring
             y: -ring
             width: frame.width + 2 * ring

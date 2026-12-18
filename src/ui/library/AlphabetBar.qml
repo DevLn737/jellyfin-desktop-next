@@ -65,7 +65,7 @@ Item {
             anchors.centerIn: parent
             readonly property string other: bar.showLatin ? bar.localLetters : bar.latin
             text: other.charAt(0) + "–" + other.charAt(other.length - 1)
-            color: switchButton.hovered ? Theme.text : Theme.accent
+            color: switchButton.hovered ? Theme.text : Theme.link
             font.pixelSize: Theme.fontSizeSmall
             font.weight: Theme.fontWeightBold
         }

@@ -48,7 +48,7 @@ PosterCard {
         id: menu
         function popup() { open() }
         anchorItem: card
-        entries: card.model.type === "MusicAlbum"
+        entries: card.playable
             ? [qsTr("Play"), qsTr("Shuffle"), qsTr("Play next"), qsTr("Add to queue")]
             : [qsTr("Play"), qsTr("Shuffle")]
         disabledIndices: MusicSession.available ? [] : [0, 1, 2, 3]

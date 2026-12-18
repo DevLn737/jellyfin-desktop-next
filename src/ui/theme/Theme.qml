@@ -3,8 +3,8 @@ import QtQuick
 
 // Visual constants for every screen. Screens use these names instead of
 // literal colours, sizes and durations, so the look changes in one place.
-// The default palette follows Jellyfin Web's dark theme, which the group
-// knows; the video player keeps its own, unchanging one (Overlay.qml).
+// The default is the app's own look ("Depth"); the video player keeps its
+// own, unchanging one (Overlay.qml).
 QtObject {
     id: theme
 
@@ -39,7 +39,9 @@ QtObject {
     // Colours come from a palette, a plain map of these names to colours
     // (Palettes.qml has the built-in ones). The names are shared by every
     // screen: they are only ever added, never renamed or removed.
-    property var colors: Palettes.dark
+    // The app's default look ("Depth"), so screens made without the app
+    // (tests, screenshots) show the colours people see.
+    property var colors: Palettes.depth
 
     // The palette for an item: the `colorScope` of the nearest ancestor that
     // sets one (the video player sets Overlay.colors, so its controls stay
@@ -77,6 +79,29 @@ QtObject {
     readonly property color glassFill: colors.glassFill !== undefined ? colors.glassFill
                                       : Qt.alpha(colors.surface, 0.85)
     readonly property color glassBorder: colors.glassBorder !== undefined ? colors.glassBorder : colors.border
+    // The accent as text on the page (a link, the track playing now): any
+    // accent, a custom one too, moved towards the text colour until it
+    // reads at 4.5:1 on the background.
+    readonly property color link: readableOn(colors.accent, colors.background, colors.text)
+    function luminance(c) {
+        const lin = (v) => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+    }
+    function contrast(a, b) {
+        const la = luminance(a), lb = luminance(b)
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
+    }
+    function readableOn(fg, bg, toward) {
+        fg = Qt.color(fg); bg = Qt.color(bg); toward = Qt.color(toward)
+        for (let step = 0; step <= 10; ++step) {
+            const t = step / 10
+            const c = Qt.rgba(fg.r + (toward.r - fg.r) * t, fg.g + (toward.g - fg.g) * t,
+                              fg.b + (toward.b - fg.b) * t, 1)
+            if (contrast(c, bg) >= 4.5)
+                return c
+        }
+        return toward
+    }
     // A line between rows or under a menu's header: barely there, so it
     // groups without drawing the eye (the border colour was too loud).
     readonly property color divider: Qt.alpha(colors.text, 0.06)
@@ -95,7 +120,7 @@ QtObject {
     // scales everything through QT_SCALE_FACTOR.
     // A theme file may set a corner radius and an installed font family; the
     // application sets these two (-1 / empty: not set).
-    property int radiusOverride: 6
+    property int radiusOverride: 12
     property string fontFamilyOverride: ""
     readonly property string fontFamily: fontFamilyOverride.length > 0 ? fontFamilyOverride : Qt.application.font.family
     // The "Text size" setting (1, 1.15 or 1.3); set by the application.

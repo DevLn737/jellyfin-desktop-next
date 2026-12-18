@@ -24,6 +24,10 @@
         <translation>Убрать из избранного</translation>
     </message>
     <message>
+        <source>Popular</source>
+        <translation>Популярное</translation>
+    </message>
+    <message>
         <source>Albums</source>
         <translation>Альбомы</translation>
     </message>
@@ -42,8 +46,8 @@
 <context>
     <name>GroupHint</name>
     <message>
-        <source>Leave the group to play music</source>
-        <translation>Выйдите из группы, чтобы слушать музыку</translation>
+        <source>Leave the room to play music</source>
+        <translation>Выйдите из комнаты, чтобы слушать музыку</translation>
     </message>
 </context>
 <context>
@@ -57,6 +61,14 @@
         <translation>Назад</translation>
     </message>
     <message>
+        <source>Shuffle: on</source>
+        <translation>Перемешивание: вкл</translation>
+    </message>
+    <message>
+        <source>Shuffle: off</source>
+        <translation>Перемешивание: выкл</translation>
+    </message>
+    <message>
         <source>Pause</source>
         <translation>Пауза</translation>
     </message>
@@ -67,6 +79,18 @@
     <message>
         <source>Next</source>
         <translation>Вперёд</translation>
+    </message>
+    <message>
+        <source>Repeat: off</source>
+        <translation>Повтор: выкл</translation>
+    </message>
+    <message>
+        <source>Repeat: queue</source>
+        <translation>Повтор: очередь</translation>
+    </message>
+    <message>
+        <source>Repeat: track</source>
+        <translation>Повтор: трек</translation>
     </message>
     <message>
         <source>Position</source>
@@ -138,10 +162,6 @@
 <context>
     <name>MusicPage</name>
     <message>
-        <source>Recent</source>
-        <translation>Недавние</translation>
-    </message>
-    <message>
         <source>Albums</source>
         <translation>Альбомы</translation>
     </message>
@@ -170,6 +190,14 @@
         <translation>Музыка</translation>
     </message>
     <message>
+        <source>Descending</source>
+        <translation>По убыванию</translation>
+    </message>
+    <message>
+        <source>Ascending</source>
+        <translation>По возрастанию</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>Играть</translation>
     </message>
@@ -192,10 +220,6 @@
     <message>
         <source>Most played</source>
         <translation>Чаще всего играли</translation>
-    </message>
-    <message>
-        <source>Random</source>
-        <translation>Случайно</translation>
     </message>
     <message>
         <source>Shuffle all</source>
@@ -235,10 +259,29 @@
     </message>
 </context>
 <context>
+    <name>MuteButton</name>
+    <message>
+        <source>Unmute</source>
+        <translation>Включить звук</translation>
+    </message>
+    <message>
+        <source>Mute</source>
+        <translation>Выключить звук</translation>
+    </message>
+</context>
+<context>
     <name>NowPlayingPage</name>
     <message>
         <source>Now playing</source>
         <translation>Сейчас играет</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Убрать из избранного</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>В избранное</translation>
     </message>
     <message>
         <source>Position</source>
@@ -404,6 +447,10 @@
     <message>
         <source>Remove from favorites</source>
         <translation>Убрать из избранного</translation>
+    </message>
+    <message>
+        <source>Disc %1</source>
+        <translation>Диск %1</translation>
     </message>
     <message>
         <source>This playlist is empty.</source>

@@ -476,7 +476,7 @@ RoutePage {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: chip.modelData.label
-                            color: Theme.accent
+                            color: Theme.link
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightBold
                         }
@@ -484,7 +484,7 @@ RoutePage {
                             anchors.verticalCenter: parent.verticalCenter
                             source: Icons.close
                             size: Theme.tvMode ? 18 : 16
-                            color: Theme.accent
+                            color: Theme.link
                         }
                     }
                     leftPadding: 12
@@ -561,6 +561,7 @@ RoutePage {
                     visible: page.library && !page.library.loading && page.library.count === 0
                              && page.library.errorText.length === 0
                     kind: "empty"
+                    iconSource: filtered ? Icons.filter : Icons.library
                     title: filtered ? qsTr("Nothing matches these filters") : qsTr("This library is empty")
                     actionText: qsTr("Clear filters")
                     retryVisible: filtered
@@ -613,7 +614,7 @@ RoutePage {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !tool.iconOnly
                     text: tool.text
-                    color: tool.checked ? Theme.accent : Theme.text
+                    color: tool.checked ? Theme.link : Theme.text
                     font.pixelSize: Theme.fontSizeBody
                     font.weight: Theme.fontWeightBold
                 }

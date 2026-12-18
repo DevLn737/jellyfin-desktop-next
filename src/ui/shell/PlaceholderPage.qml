@@ -13,6 +13,7 @@ RoutePage {
         anchors.centerIn: parent
         width: Math.min(parent.width - 2 * Theme.pageMargin, 420)
         kind: "empty"
+        iconSource: Icons.info
         title: page.title
         retryVisible: false
     }
