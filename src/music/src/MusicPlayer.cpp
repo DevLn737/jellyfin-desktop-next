@@ -552,41 +552,58 @@ namespace jfd::music {
 
   void MusicPlayer::playArtist(const QString& artistId, bool shuffle) {
     if (!available()) return;
-    fetchArtist(artistId, shuffle, {});
+    fetchArtist(artistId, {}, [this, shuffle](QList<api::Item> items) { playItems(items, 0, shuffle); });
   }
 
-  // One page of the artist's songs after `sofar`, then the next, then play.
-  void MusicPlayer::fetchArtist(const QString& artistId, bool shuffle, QList<api::Item> sofar) {
+  // One page of the artist's songs after `sofar`, then the next, then `done`.
+  void MusicPlayer::fetchArtist(const QString& artistId, QList<api::Item> sofar,
+                                std::function<void(QList<api::Item>)> done) {
     api::MusicQuery query;
     query.artistIds = {artistId};
     query.startIndex = static_cast<int>(sofar.size());
     query.limit = ArtistPageSize;
-    m_api.songs(query, this, [this, artistId, shuffle, sofar = std::move(sofar)](api::Result<api::ItemPage> page) mutable {
-      if (!page) {
-        m_error = page.error().message;
-        Q_EMIT failed(m_error);
-        return;
-      }
-      sofar.append(page->items);
-      const bool more = !page->items.isEmpty() && sofar.size() < page->totalRecordCount &&
-                        sofar.size() < MaxArtistTracks;
-      if (more) {
-        fetchArtist(artistId, shuffle, std::move(sofar));
-        return;
-      }
-      playItems(sofar, 0, shuffle);
-    });
+    m_api.songs(query, this,
+                [this, artistId, sofar = std::move(sofar), done = std::move(done)](api::Result<api::ItemPage> page) mutable {
+                  if (!page) {
+                    m_error = page.error().message;
+                    Q_EMIT failed(m_error);
+                    return;
+                  }
+                  sofar.append(page->items);
+                  const bool more = !page->items.isEmpty() && sofar.size() < page->totalRecordCount &&
+                                    sofar.size() < MaxArtistTracks;
+                  if (more) {
+                    fetchArtist(artistId, std::move(sofar), std::move(done));
+                    return;
+                  }
+                  done(std::move(sofar));
+                });
+  }
+
+  void MusicPlayer::queueItems(const QList<api::Item>& items, bool next) {
+    QList<Track> tracks;
+    for (const api::Item& item : items)
+      if (item.mediaType == QLatin1String("Audio")) tracks.append(Track::fromItem(item));
+    if (tracks.isEmpty()) return;
+    if (next) playNext(std::move(tracks));
+    else append(std::move(tracks));
   }
 
   void MusicPlayer::queueAlbum(const QString& albumId, bool next) {
     m_api.albumTracks(albumId, this, [this, next](api::Result<api::ItemPage> page) {
-      if (!page) return;
-      QList<Track> tracks;
-      for (const api::Item& item : page->items)
-        if (item.mediaType == QLatin1String("Audio")) tracks.append(Track::fromItem(item));
-      if (next) playNext(std::move(tracks));
-      else append(std::move(tracks));
+      if (page) queueItems(page->items, next);
     });
+  }
+
+  void MusicPlayer::queuePlaylist(const QString& playlistId, bool next) {
+    m_api.playlistTracks(playlistId, this, [this, next](api::Result<api::ItemPage> page) {
+      if (page) queueItems(page->items, next);
+    });
+  }
+
+  void MusicPlayer::queueArtist(const QString& artistId, bool next) {
+    if (!available()) return;
+    fetchArtist(artistId, {}, [this, next](QList<api::Item> items) { queueItems(items, next); });
   }
 
   // --- Saved queue -------------------------------------------------------------

@@ -300,6 +300,7 @@ RoutePage {
                 visible: page.search && !page.search.loading && grid.count === 0
                          && page.search.text.trim().length > 0 && page.search.errorText.length === 0
                 kind: "empty"
+                iconSource: Icons.search
                 title: qsTr("Nothing found")
             }
         }

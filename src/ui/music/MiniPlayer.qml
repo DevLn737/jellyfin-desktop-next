@@ -7,7 +7,8 @@ import Jfd.Ui.Shell
 import Jfd.Ui.Library
 
 // The floating pill at the bottom of every page with music in the queue:
-// cover, title with artist and album, previous / play / next, the elapsed
+// cover, title with artist and album, shuffle, previous / play / next,
+// repeat, the elapsed
 // time, a seek line and the length, the track's heart, the volume on a
 // wide window and the queue (on Now Playing). Clicking the title or cover opens Now Playing too. The shell
 // hides it in the video player and on the sign-in page. It also holds the
@@ -113,6 +114,15 @@ Item {
             spacing: Theme.spacingSmall
 
             IconButton {
+                objectName: "miniShuffle"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: pill.width >= 900
+                iconSource: MusicIcons.shuffle
+                toolTipText: MusicSession.shuffle ? qsTr("Shuffle: on") : qsTr("Shuffle: off")
+                active: MusicSession.shuffle
+                onClicked: MusicSession.shuffle = !MusicSession.shuffle
+            }
+            IconButton {
                 objectName: "miniPrevious"
                 anchors.verticalCenter: parent.verticalCenter
                 iconSource: MusicIcons.previous
@@ -138,6 +148,17 @@ Item {
                 toolTipText: qsTr("Next")
                 enabled: MusicSession.hasNext
                 onClicked: MusicSession.next()
+            }
+            IconButton {
+                objectName: "miniRepeat"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: pill.width >= 900
+                iconSource: MusicSession.repeat === "track" ? MusicIcons.repeatOne : MusicIcons.repeat
+                toolTipText: MusicSession.repeat === "none" ? qsTr("Repeat: off")
+                    : MusicSession.repeat === "queue" ? qsTr("Repeat: queue") : qsTr("Repeat: track")
+                active: MusicSession.repeat !== "none"
+                onClicked: MusicSession.repeat = MusicSession.repeat === "none" ? "queue"
+                    : MusicSession.repeat === "queue" ? "track" : "none"
             }
         }
 
@@ -211,13 +232,10 @@ Item {
             // A speaker before the volume, so it does not read as a second
             // seek line. Out of the way on a narrow window; Now Playing has
             // it too.
-            Icon {
-                objectName: "miniVolumeIcon"
+            MuteButton {
+                objectName: "miniMute"
                 visible: volume.visible
                 anchors.verticalCenter: parent.verticalCenter
-                source: Icons.audio
-                size: 20
-                color: Theme.textSecondary
             }
             ValueSlider {
                 id: volume

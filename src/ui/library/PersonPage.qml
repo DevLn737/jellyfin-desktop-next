@@ -195,6 +195,7 @@ RoutePage {
                 anchors.centerIn: parent
                 visible: !page.loading && page.movieCount + page.seriesCount === 0 && page.errorText.length === 0
                 kind: "empty"
+                iconSource: Icons.group
                 title: qsTr("No movies or series with this person")
             }
         }

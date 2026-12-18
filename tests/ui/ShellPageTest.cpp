@@ -1,5 +1,7 @@
 #include "../support/DoctestQt.h"
 
+#include <cmath>
+
 #include <jfd/settings/CommonSections.h>
 #include <jfd/settings/Settings.h>
 #include <jfd/settings/SettingsRegistry.h>
@@ -202,13 +204,48 @@ QtObject {
   }
 }
 )");
-  CHECK(object->property("text").value<QColor>() == QColor(QStringLiteral("#f2f2f2")));
-  CHECK(object->property("accent").value<QColor>() == QColor(QStringLiteral("#00a4dc")));
+  // The app's default look, "Depth", also where no app sets one (tests).
+  CHECK(object->property("text").value<QColor>() == QColor(QStringLiteral("#e8ecf2")));
+  CHECK(object->property("accent").value<QColor>() == QColor(QStringLiteral("#5fb3c6")));
   QMetaObject::invokeMethod(object.get(), "useLight");
   CHECK(object->property("text").value<QColor>() == QColor(QStringLiteral("#111111")));
   CHECK(object->property("accent").value<QColor>() == QColor(QStringLiteral("#cc3300")));
   // The player's colours stay as they were.
   CHECK(object->property("overlayText").value<QColor>() == QColor(QStringLiteral("#f2f2f2")));
+}
+
+TEST_CASE("Accent text stays readable with any accent") {
+  QQmlEngine engine;
+  auto object = create(engine, R"(
+import QtQuick
+import Jfd.Ui.Theme
+QtObject {
+  property color link: Theme.link
+  property color background: Theme.background
+  function useAccent(accent, light) {
+    Theme.colors = Object.assign({}, light ? Palettes.light : Palettes.depth, { accent: accent })
+  }
+}
+)");
+  const auto luminance = [](const QColor& c) {
+    const auto lin = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin(c.redF()) + 0.7152 * lin(c.greenF()) + 0.0722 * lin(c.blueF());
+  };
+  const auto contrast = [&](const QColor& a, const QColor& b) {
+    const double la = luminance(a), lb = luminance(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+  };
+  const QList<std::pair<const char*, bool>> cases = {
+      {"#1a237e", false}, {"#0d0d40", false}, {"#ffeb3b", true}, {"#5fb3c6", false}, {"#00a4dc", true}};
+  for (const auto& [accent, light] : cases) {
+    QMetaObject::invokeMethod(object.get(), "useAccent", Q_ARG(QVariant, QString::fromLatin1(accent)), Q_ARG(QVariant, light));
+    const QColor link = object->property("link").value<QColor>();
+    const QColor background = object->property("background").value<QColor>();
+    CHECK_MESSAGE(contrast(link, background) >= 4.4, accent);
+  }
+  // A readable accent is left as it is.
+  QMetaObject::invokeMethod(object.get(), "useAccent", Q_ARG(QVariant, QStringLiteral("#5fb3c6")), Q_ARG(QVariant, false));
+  CHECK(object->property("link").value<QColor>() == QColor(QStringLiteral("#5fb3c6")));
 }
 
 TEST_CASE("The palettes in QML are the ones C++ makes") {
@@ -253,7 +290,7 @@ Item {
   }
 }
 )");
-  CHECK(object->property("outside").value<QColor>() == QColor(QStringLiteral("#f2f2f2")));
+  CHECK(object->property("outside").value<QColor>() == QColor(QStringLiteral("#e8ecf2")));
   CHECK(object->property("inside").value<QColor>() == QColor(QStringLiteral("#f2f2f2")));
   QMetaObject::invokeMethod(object.get(), "useLight");
   CHECK(object->property("outside").value<QColor>() == QColor(QStringLiteral("#16181c")));

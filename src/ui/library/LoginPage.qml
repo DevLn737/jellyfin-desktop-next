@@ -346,7 +346,7 @@ RoutePage {
                         onClicked: page.signIn.back()
                         contentItem: Text {
                             text: changeServer.text
-                            color: Theme.accent
+                            color: Theme.link
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightHeavy
                             font.underline: changeServer.hovered

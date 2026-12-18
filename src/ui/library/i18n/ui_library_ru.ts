@@ -1282,8 +1282,8 @@
         <translation>Музыка в этой сборке пока недоступна.</translation>
     </message>
     <message>
-        <source>Leave the group to play music.</source>
-        <translation>Выйдите из группы, чтобы слушать музыку.</translation>
+        <source>Leave the room to play music.</source>
+        <translation>Выйдите из комнаты, чтобы слушать музыку.</translation>
     </message>
     <message>
         <source>Recording deleted.</source>

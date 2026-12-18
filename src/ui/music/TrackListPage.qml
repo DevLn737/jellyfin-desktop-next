@@ -82,10 +82,18 @@ RoutePage {
                 }
                 Text {
                     id: artist
+                    objectName: "musicArtistLink"
                     visible: text.length > 0
                     text: page.item.artistName
-                    color: Theme.accent
+                    color: Theme.link
                     font.pixelSize: Theme.fontSizeLarge
+                    font.weight: Theme.fontWeightBold
+                    font.underline: artistHover.hovered && page.item.artistId.length > 0
+                    HoverHandler {
+                        id: artistHover
+                        enabled: page.item.artistId.length > 0
+                        cursorShape: Qt.PointingHandCursor
+                    }
                     TapHandler {
                         enabled: page.item.artistId.length > 0
                         onTapped: Navigator.navigate("artist/" + page.item.artistId)
@@ -144,8 +152,8 @@ RoutePage {
                         toolTipSuppressed: moreMenu.visible
                         onClicked: moreMenu.open()
                     }
+                    GroupHint { height: Theme.controlHeight }
                 }
-                GroupHint { Layout.fillWidth: true }
             }
         }
 
@@ -205,7 +213,23 @@ RoutePage {
             id: tracks
             objectName: "musicTracks"
             Layout.fillWidth: true
+            // On a wide window the length stays near the title.
+            Layout.maximumWidth: 1200
             Layout.fillHeight: true
+            // An album on several discs: a heading over each disc.
+            section.property: page.trackKind === "albumTracks" && page.list.discCount > 1 ? "discNumber" : ""
+            section.delegate: Text {
+                required property string section
+                objectName: "discHeading_" + section
+                width: ListView.view.width
+                topPadding: Theme.spacing
+                bottomPadding: Theme.spacingSmall
+                leftPadding: Theme.spacing
+                text: qsTr("Disc %1").arg(section)
+                color: Theme.textSecondary
+                font.pixelSize: Theme.fontSizeSmall
+                font.weight: Theme.fontWeightBold
+            }
             clip: true
             focus: true
             keyNavigationEnabled: true
@@ -232,6 +256,7 @@ RoutePage {
                 width: Math.min(parent.width, implicitWidth)
                 visible: page.list.loaded && page.list.count === 0 && page.list.errorText.length === 0
                 kind: "empty"
+                iconSource: MusicIcons.music
                 title: page.trackKind === "playlistTracks" ? qsTr("This playlist is empty.")
                                                            : qsTr("No tracks on this album.")
             }

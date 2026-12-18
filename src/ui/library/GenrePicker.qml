@@ -84,7 +84,7 @@ T.Button {
                 height: visible ? implicitHeight : 0
                 contentItem: Text {
                     text: qsTr("Clear")
-                    color: Theme.accent
+                    color: Theme.link
                     font.pixelSize: Theme.fontSizeBody
                     verticalAlignment: Text.AlignVCenter
                 }

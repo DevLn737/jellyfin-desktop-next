@@ -61,7 +61,10 @@ namespace jfd::ui {
            m_kind == QLatin1String("recentlyPlayed");
   }
 
-  int MusicListModel::pageSize() const { return isWhole() ? WholePage : m_options.pageSize; }
+  int MusicListModel::pageSize() const {
+    if (m_maxCount > 0) return m_maxCount;
+    return isWhole() ? WholePage : m_options.pageSize;
+  }
 
   int MusicListModel::rowCount(const QModelIndex& parent) const { return parent.isValid() ? 0 : m_total; }
 
@@ -164,6 +167,14 @@ namespace jfd::ui {
             {FavoriteRole, "favorite"},     {LoadedRole, "loaded"}};
   }
 
+  int MusicListModel::discCount() const {
+    int discs = 1;
+    for (const QList<Entry>& page : m_pages)
+      for (const Entry& entry : page)
+        discs = std::max(discs, entry.item.parentIndexNumber.value_or(1));
+    return discs;
+  }
+
   double MusicListModel::totalSeconds() const {
     double seconds = 0;
     for (const QList<Entry>& page : m_pages)
@@ -180,6 +191,7 @@ namespace jfd::ui {
   scheduleReload();
 
   void MusicListModel::setKind(const QString& kind) { JFD_SET_QUERY(m_kind, kind) }
+  void MusicListModel::setMaxCount(int count) { JFD_SET_QUERY(m_maxCount, count) }
   void MusicListModel::setParentId(const QString& id) { JFD_SET_QUERY(m_parentId, id) }
   void MusicListModel::setArtistId(const QString& id) { JFD_SET_QUERY(m_artistId, id) }
   void MusicListModel::setGenre(const QString& genre) { JFD_SET_QUERY(m_genre, genre) }
@@ -260,7 +272,8 @@ namespace jfd::ui {
       entries.reserve(result->items.size());
       for (const api::Item& item : result->items)
         entries.append({item, imageFor(item)});
-      const int total = isWhole() ? static_cast<int>(entries.size()) : result->totalRecordCount;
+      int total = isWhole() ? static_cast<int>(entries.size()) : result->totalRecordCount;
+      if (m_maxCount > 0) total = std::min({total, static_cast<int>(entries.size()), m_maxCount});
       // The page first, so the rows that appear already have their data.
       m_pages.insert(page, std::move(entries));
       if (page == 0) m_loaded = true;
@@ -370,6 +383,10 @@ namespace jfd::ui {
     if (!it) return;
     if (it->type == QLatin1String("MusicAlbum")) {
       m_player.queueAlbum(it->id, next);
+    } else if (it->type == QLatin1String("Playlist")) {
+      m_player.queuePlaylist(it->id, next);
+    } else if (it->type == QLatin1String("MusicArtist")) {
+      m_player.queueArtist(it->id, next);
     } else if (it->type == QLatin1String("Audio")) {
       QList<music::Track> tracks{music::Track::fromItem(*it)};
       if (next) m_player.playNext(std::move(tracks));

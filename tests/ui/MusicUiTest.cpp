@@ -293,9 +293,13 @@ MusicPage { width: 1280; height: 720 }
 
   QQuickItem* grid = find(item, "musicGrid");
   REQUIRE(grid != nullptr);
-  CHECK(waitFor([&] { return find(item, "musicCount") != nullptr; }));
-  QQuickItem* count = find(item, "musicCount");
-  CHECK(waitFor([&] { return qvariant_cast<QString>(count->property("text")).contains(QString::number(Albums)); }));
+  // The open tab's count, beside its label (albums are the second tab).
+  const auto countText = [&](const char* name) {
+    QQuickItem* count = find(item, name);
+    return count ? qvariant_cast<QString>(count->property("text")) : QString();
+  };
+  CHECK(waitFor([&] { return countText("musicTabsCount_1").contains(QString::number(Albums)); }));
+  CHECK(countText("musicTabsCount_0").isEmpty());
 
   // Songs are a list of rows, not cards.
   QQuickItem* songsTab = find(item, "musicTab_songs");
@@ -304,7 +308,8 @@ MusicPage { width: 1280; height: 720 }
   QQuickItem* songs = find(item, "musicSongs");
   REQUIRE(songs != nullptr);
   CHECK(waitFor([&] { return songs->isVisible() && !grid->isVisible(); }));
-  CHECK(waitFor([&] { return qvariant_cast<QString>(count->property("text")).contains(QString::number(Tracks)); }));
+  CHECK(waitFor([&] { return countText("musicTabsCount_5").contains(QString::number(Tracks)); }));
+  CHECK(countText("musicTabsCount_1").isEmpty());
 
   // Nothing queued: no strip. With a track queued it shows its title.
   auto mini = f.create(R"(

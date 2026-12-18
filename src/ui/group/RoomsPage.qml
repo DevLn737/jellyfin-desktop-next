@@ -130,6 +130,7 @@ FocusScope {
                 width: Math.min(parent.width, 720)
                 visible: root.online && !root.rooms.available
                 kind: "empty"
+                iconSource: Icons.group
                 title: qsTr("Watching together is turned off for your account")
                 retryVisible: false
             }
@@ -210,6 +211,7 @@ FocusScope {
                 visible: root.online && root.rooms.available && root.rooms.loaded
                          && root.rooms.count === 0 && !root.rooms.failed
                 kind: "empty"
+                iconSource: Icons.group
                 title: qsTr("No rooms right now")
                 // Not "the server has none": rooms playing what this user
                 // may not see are not listed to them.

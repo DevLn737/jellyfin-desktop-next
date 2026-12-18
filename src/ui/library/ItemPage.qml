@@ -253,7 +253,7 @@ RoutePage {
                 width: Math.min(implicitWidth, parent.width)
                 visible: page.inSeries
                 text: page.details ? (page.details.seriesName + (page.details.subtitle.length > 0 ? " · " + page.details.subtitle : "")).toUpperCase() : ""
-                color: Theme.accent
+                color: Theme.link
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Theme.fontWeightHeavy
                 font.letterSpacing: 1.6

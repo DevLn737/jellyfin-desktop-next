@@ -160,7 +160,7 @@ FocusScope {
                             reason += " · " + slide.subtitle + (slide.name.length > 0 ? " «" + slide.name + "»" : "")
                         return reason.toUpperCase()
                     }
-                    color: Theme.accent
+                    color: Theme.link
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightHeavy
                     font.letterSpacing: 1.6

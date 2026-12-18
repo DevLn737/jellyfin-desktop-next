@@ -197,7 +197,11 @@ and only the colour set.
 | `src/ui/player/icons-dark/volume.svg` | Keyline Icons `volume` (dark) | MIT |
 | `src/ui/player/icons/volumeOff.svg` | Keyline Icons `volume-x` | MIT |
 | `src/ui/player/icons-dark/volumeOff.svg` | Keyline Icons `volume-x` (dark) | MIT |
+| `src/ui/music/icons/volumeOff.svg` | Keyline Icons `volume-x` | MIT |
+| `src/ui/music/icons/volume.svg` | Keyline Icons `volume` | MIT |
 | `src/ui/music/icons/more.svg` | Keyline Icons `more-vertical` | MIT |
+| `src/ui/music/icons-dark/volumeOff.svg` | Keyline Icons `volume-x` (dark) | MIT |
+| `src/ui/music/icons-dark/volume.svg` | Keyline Icons `volume` (dark) | MIT |
 | `src/ui/music/icons-dark/more.svg` | Keyline Icons `more-vertical` (dark) | MIT |
 | `src/ui/music/icons/music.svg` | Keyline Icons `music-note` | MIT |
 | `src/ui/music/icons-dark/music.svg` | Keyline Icons `music-note` (dark) | MIT |

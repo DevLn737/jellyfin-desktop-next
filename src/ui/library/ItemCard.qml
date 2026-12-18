@@ -29,6 +29,7 @@ PosterCard {
     property bool playOnClick: false
 
     readonly property string itemId: model.itemId || ""
+    round: model.type === "Person"
     readonly property bool isEpisode: model.type === "Episode" && (model.seriesName || "").length > 0
     readonly property var videoTypes: ["Movie", "Episode", "Video", "MusicVideo"]
     readonly property bool isVideo: videoTypes.indexOf(model.type) >= 0
