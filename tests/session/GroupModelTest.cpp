@@ -13,6 +13,7 @@
 #include <QJsonDocument>
 #include <QSignalSpy>
 
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -190,12 +191,13 @@ TEST_CASE("With the Room Members plugin the room shows where each member is and 
   f.route = [](const test::HttpRequest& request) -> std::optional<test::HttpResponse> {
     if (request.path != QLatin1String("/RoomMembers")) return std::nullopt;
     test::HttpResponse response;
-    // Bob reported 2:00 playing 5 s before the answer; we are at 1:58, paused.
+    // Bob reported 2:00 playing 5 s before the answer (the server has since
+    // moved its copy on to 2:04); we are at 1:58, paused.
     response.body = R"({"GroupId":"g1","ServerTimeUtc":"2026-11-26T10:00:05.0000000Z","Members":[
-      {"UserName":"alice","DeviceName":"pc","IsSelf":true,"PingMs":40,"IsBuffering":false,
-       "ItemId":"m1","PositionTicks":1180000000,"IsPaused":true,"PositionUpdatedUtc":"2026-11-26T10:00:00.0000000Z"},
-      {"UserName":"bob","DeviceName":"tv","IsSelf":false,"PingMs":120,"IsBuffering":false,
-       "ItemId":"m1","PositionTicks":1200000000,"IsPaused":false,"PositionUpdatedUtc":"2026-11-26T10:00:00.0000000Z"},
+      {"UserName":"alice","DeviceName":"pc","IsSelf":true,"PingMs":40,"IsBuffering":false,"ItemId":"m1",
+       "PositionTicks":1180000000,"ReportedPositionTicks":1180000000,"IsPaused":true,"PositionUpdatedUtc":"2026-11-26T10:00:00.0000000Z"},
+      {"UserName":"bob","DeviceName":"tv","IsSelf":false,"PingMs":120,"IsBuffering":false,"ItemId":"m1",
+       "PositionTicks":1240000000,"ReportedPositionTicks":1200000000,"IsPaused":false,"PositionUpdatedUtc":"2026-11-26T10:00:00.0000000Z"},
       {"UserName":"carol","DeviceName":"phone","IsSelf":false,"PingMs":300,"IsBuffering":true}]})";
     return response;
   };
@@ -224,6 +226,28 @@ TEST_CASE("With the Room Members plugin the room shows where each member is and 
   Q_EMIT f.socket.syncPlayGroupUpdate(json(R"({"GroupId":"g1","Type":"GroupLeft","Data":"g1"})"));
   REQUIRE(waitUntil([&] { return !f.model->inGroup(); }));
   CHECK(f.model->members().isEmpty());
+}
+
+TEST_CASE("With Room Members 1.0 a playing member's position is not aged twice") {
+  Fixture f;
+  f.route = [](const test::HttpRequest& request) -> std::optional<test::HttpResponse> {
+    if (request.path != QLatin1String("/RoomMembers")) return std::nullopt;
+    test::HttpResponse response;
+    // No reported position: bob's 2:05 is the server's copy, already moved on
+    // since his report 5 s before the answer.
+    response.body = R"({"GroupId":"g1","ServerTimeUtc":"2026-11-26T10:00:05.0000000Z","Members":[
+      {"UserName":"alice","DeviceName":"pc","IsSelf":true,"PingMs":40,"IsBuffering":false,
+       "ItemId":"m1","PositionTicks":1250000000,"IsPaused":false,"PositionUpdatedUtc":"2026-11-26T10:00:05.0000000Z"},
+      {"UserName":"bob","DeviceName":"tv","IsSelf":false,"PingMs":120,"IsBuffering":false,
+       "ItemId":"m1","PositionTicks":1250000000,"IsPaused":false,"PositionUpdatedUtc":"2026-11-26T10:00:00.0000000Z"}]})";
+    return response;
+  };
+  f.joined();
+  REQUIRE(waitUntil([&] { return f.model->members().size() == 2; }));
+  const QVariantMap bob = f.model->members().at(1).toMap();
+  CHECK(bob.value(QStringLiteral("positionMs")).toLongLong() >= 125'000);
+  CHECK(bob.value(QStringLiteral("positionMs")).toLongLong() < 127'000);
+  CHECK(std::abs(bob.value(QStringLiteral("offsetMs")).toLongLong()) < 50);
 }
 
 TEST_CASE("Without the Room Members plugin the room keeps names only and stops asking") {
