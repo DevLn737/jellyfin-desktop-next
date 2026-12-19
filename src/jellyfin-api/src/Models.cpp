@@ -452,6 +452,8 @@ namespace jfd::api::json {
       member.itemId = text(m, "ItemId");
       const QJsonValue position = m.value(QLatin1String("PositionTicks"));
       if (position.isDouble()) member.positionTicks = static_cast<std::int64_t>(position.toDouble());
+      const QJsonValue reported = m.value(QLatin1String("ReportedPositionTicks"));
+      if (reported.isDouble()) member.reportedPositionTicks = static_cast<std::int64_t>(reported.toDouble());
       member.paused = m.value(QLatin1String("IsPaused")).toBool(true);
       const auto updated = text(m, "PositionUpdatedUtc");
       if (!updated.isEmpty()) member.positionUpdatedAt = parseServerInstant(updated);

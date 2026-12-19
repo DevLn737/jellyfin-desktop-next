@@ -375,10 +375,15 @@ namespace jfd::api {
     std::int64_t pingMs = 0;
     // The group waits for this member.
     bool buffering = false;
-    // What the member plays and where it was at its last progress report;
-    // empty and unset when it plays nothing.
+    // What the member plays; empty and unset when it plays nothing.
     QString itemId;
+    // The server's copy of the position. Between the member's reports the
+    // server moves it on by itself, a second every second, so it is about
+    // where the member was when the answer was made.
     std::optional<std::int64_t> positionTicks;
+    // The position the member itself reported at positionUpdatedAt (Room
+    // Members 1.1 and later).
+    std::optional<std::int64_t> reportedPositionTicks;
     bool paused = true;
     std::optional<core::ServerInstant> positionUpdatedAt;
   };

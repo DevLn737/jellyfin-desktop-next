@@ -122,18 +122,29 @@ namespace jfd::session {
     const double rate = m_group->baseRate.value();
     const qint64 sinceAnswerMs =
         std::chrono::duration_cast<std::chrono::milliseconds>(m_runtime.clock().now() - m_membersAt).count();
-    // Where a member is now: its last report, moved on by the time since
-    // then when it was playing.
+    // Where a member is now. The member's own report, moved on by the time
+    // since it when the member plays. An older plugin sends no reported
+    // position, only the server's copy, which the server already moved on up
+    // to the answer: age that by the time since the answer only, or the time
+    // since the report counts twice (positions ran seconds ahead, then fell
+    // back at the next report).
     const auto estimate = [&](const api::RoomMember& m) -> std::optional<qint64> {
-      if (!m.positionTicks || m.itemId.isEmpty()) return std::nullopt;
-      qint64 ms = *m.positionTicks / 10'000;
-      if (!m.paused && !m.buffering && m.positionUpdatedAt && m_members->serverTime) {
-        const qint64 ageMs = std::chrono::duration_cast<std::chrono::milliseconds>(
-                                 *m_members->serverTime - *m.positionUpdatedAt)
-                                 .count() +
-                             sinceAnswerMs;
-        ms += static_cast<qint64>(static_cast<double>(std::max<qint64>(ageMs, 0)) * rate);
+      if (m.itemId.isEmpty()) return std::nullopt;
+      const bool playing = !m.paused && !m.buffering;
+      if (m.reportedPositionTicks && m.positionUpdatedAt && m_members->serverTime) {
+        qint64 ms = *m.reportedPositionTicks / 10'000;
+        if (playing) {
+          const qint64 ageMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                   *m_members->serverTime - *m.positionUpdatedAt)
+                                   .count() +
+                               sinceAnswerMs;
+          ms += static_cast<qint64>(static_cast<double>(std::max<qint64>(ageMs, 0)) * rate);
+        }
+        return ms;
       }
+      if (!m.positionTicks) return std::nullopt;
+      qint64 ms = *m.positionTicks / 10'000;
+      if (playing) ms += static_cast<qint64>(static_cast<double>(std::max<qint64>(sinceAnswerMs, 0)) * rate);
       return ms;
     };
     std::optional<qint64> ours;
