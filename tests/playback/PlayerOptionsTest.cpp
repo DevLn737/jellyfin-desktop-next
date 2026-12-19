@@ -158,3 +158,10 @@ TEST_CASE("Values this client has no choice for are left out") {
                                                      {QStringLiteral("video.hardwareDecoding"), QStringLiteral("odd")}});
   CHECK(imported.isEmpty());
 }
+
+TEST_CASE("Stable volume is an mpv audio filter, and none when off") {
+  CHECK(stableVolumeFilter(false).isEmpty());
+  const QByteArray filter = stableVolumeFilter(true);
+  CHECK(filter.startsWith("@stablevolume:lavfi=["));
+  CHECK(filter.contains("dynaudnorm"));
+}

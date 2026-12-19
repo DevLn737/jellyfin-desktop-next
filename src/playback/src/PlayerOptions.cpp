@@ -40,6 +40,14 @@ namespace jfd::playback {
             {QByteArrayLiteral("audio-exclusive"), yesNo(options.exclusive)}};
   }
 
+  QByteArray stableVolumeFilter(bool on) {
+    // ffmpeg's dynaudnorm: 250 ms frames, smoothed over 11 of them; the
+    // peaks up to 90%, quiet parts raised at most 8 times (18 dB). b=1
+    // starts at the level the first frames call for, not at 1: after a
+    // start or a seek the sound does not swell in.
+    return on ? QByteArrayLiteral("@stablevolume:lavfi=[dynaudnorm=f=250:g=11:p=0.9:m=8:b=1]") : QByteArray();
+  }
+
   QList<MpvProperty> subtitleProperties(const SubtitleStyle& style) {
     QByteArray alignX = QByteArrayLiteral("center");
     int position = 100;

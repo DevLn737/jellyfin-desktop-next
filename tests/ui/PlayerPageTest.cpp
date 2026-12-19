@@ -428,7 +428,17 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   CHECK(subtitlesRow->isVisible());
   CHECK(subtitlesRow->property("value").toString() == QStringLiteral("Large"));
   CHECK(find(tune, "tuneQuality")->isVisible());
+  // Stable volume: a switch, the player's (the application keeps it).
+  QQuickItem* stable = find(tune, "tuneStableVolume");
+  REQUIRE(stable != nullptr);
+  CHECK(stable->isVisible());
+  CHECK_FALSE(stable->property("checked").toBool());
+  QMetaObject::invokeMethod(stable, "clicked");
+  CHECK(f.player->stableVolume());
+  CHECK(stable->property("checked").toBool());
   shoot("player-1280-settings");
+  QMetaObject::invokeMethod(stable, "clicked");
+  CHECK_FALSE(f.player->stableVolume());
   f.player->setSubtitleSize(-1);
 }
 

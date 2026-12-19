@@ -32,6 +32,12 @@ namespace jfd::playback {
   // A device missing from availableDevices (unplugged) plays on "auto".
   QList<MpvProperty> audioProperties(const AudioOptions& options, const QStringList& availableDevices);
 
+  // mpv's af for "Stable volume": quiet scenes louder, loud ones quieter,
+  // as YouTube's setting of that name; empty when off. The filter looks
+  // about 1.25 s ahead, so a change of level is met before it is heard.
+  // Passthrough audio (spdif) passes by it unchanged.
+  QByteArray stableVolumeFilter(bool on);
+
   struct SubtitleStyle {
     // Empty strings and -1 mean mpv's default.
     QString font;

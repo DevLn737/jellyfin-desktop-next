@@ -662,6 +662,10 @@
         <translation>Задержка звука</translation>
     </message>
     <message>
+        <source>Stable volume</source>
+        <translation>Стабильная громкость</translation>
+    </message>
+    <message>
         <source>Skip intros</source>
         <translation>Пропуск заставок</translation>
     </message>
