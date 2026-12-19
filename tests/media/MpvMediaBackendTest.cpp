@@ -3,6 +3,8 @@
 #include "MpvMediaBackend.h"
 #include "MpvPlayer.h"
 
+#include <jfd/playback/PlayerOptions.h>
+
 #include <QCoreApplication>
 #include <QDeadlineTimer>
 #include <QDir>
@@ -460,4 +462,46 @@ TEST_CASE("Two queued tones play without a gap") {
     longest = std::max(longest, run);
   }
   CHECK(longest < 48 * 5);
+}
+
+TEST_CASE("Stable volume raises a quiet tone, and the filter comes off again") {
+  const QString path = QDir::temp().filePath(QStringLiteral("jfd-stable-%1.pcm").arg(QCoreApplication::applicationPid()));
+  // The loudest sample from 1 s to 2 s of what mpv wrote.
+  const auto peak = [&](bool stable) {
+    QFile::remove(path);
+    MpvPlayer::Options options;
+    options.audioOutput = QStringLiteral("pcm");
+    options.extra = {{"vo", "null"}, {"ao-pcm-file", path.toUtf8()}, {"ao-pcm-waveheader", "no"},
+                     {"audio-format", "s16"}, {"audio-samplerate", "48000"}, {"audio-channels", "mono"}};
+    {
+      Fixture f(options);
+      REQUIRE(f.player.isValid());
+      f.player.setStringProperty("af", jfd::playback::stableVolumeFilter(stable));
+      const MediaEpoch epoch = f.files.advance();
+      // A sine at 1/8 of full scale, 24 dB down: about 0.8% of full scale.
+      f.backend.load(epoch, {"av://lavfi:sine=frequency=440:duration=3,volume=-24dB", false, true});
+      REQUIRE(f.next<backend::SourceOpened>(epoch));
+      f.backend.start(epoch, std::nullopt);
+      REQUIRE(f.next<backend::PlaybackRestarted>(epoch));
+      f.backend.setPaused(epoch, false);
+      REQUIRE(f.next<backend::Ended>(epoch, [](auto&) { return true; }, 15000));
+      CHECK(f.player.property("af").toList().size() == (stable ? 1 : 0));
+    }
+    QFile file(path);
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    const QByteArray raw = file.readAll();
+    file.close();
+    QFile::remove(path);
+    const auto* samples = reinterpret_cast<const std::int16_t*>(raw.constData());
+    const qsizetype count = raw.size() / 2;
+    REQUIRE(count > 2 * 48000);
+    int loudest = 0;
+    for (qsizetype i = 48000; i < 2 * 48000; ++i) loudest = std::max(loudest, std::abs(int(samples[i])));
+    return loudest;
+  };
+  const int plain = peak(false);
+  const int stable = peak(true);
+  CHECK(plain == doctest::Approx(32767.0 / 8 / 15.85).epsilon(0.1));
+  // Raised by the most the filter allows, 8 times (18 dB).
+  CHECK(stable == doctest::Approx(8.0 * plain).epsilon(0.1));
 }

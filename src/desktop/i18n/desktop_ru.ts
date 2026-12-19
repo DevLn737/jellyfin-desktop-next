@@ -147,6 +147,14 @@
         <translation>7.1</translation>
     </message>
     <message>
+        <source>Stable volume</source>
+        <translation>Стабильная громкость</translation>
+    </message>
+    <message>
+        <source>Quiet scenes louder, loud ones quieter</source>
+        <translation>Тихие сцены громче, громкие тише</translation>
+    </message>
+    <message>
         <source>Even out mixed-down sound</source>
         <translation>Выравнивать сведённый звук</translation>
     </message>

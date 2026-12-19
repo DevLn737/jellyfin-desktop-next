@@ -14,6 +14,7 @@
 #endif
 
 #include <jfd/platform/DisplayModeSwitcher.h>
+#include <jfd/playback/PlayerOptions.h>
 
 #include <QDir>
 #include <QLocale>
@@ -282,6 +283,14 @@ namespace jfd::ui {
     m_audioDelay = seconds;
     if (m_player) m_player->setDoubleProperty("audio-delay", seconds);
     Q_EMIT delaysChanged();
+  }
+
+  void PlayerModel::setStableVolume(bool on) {
+    if (on == m_stableVolume) return;
+    m_stableVolume = on;
+    // Music shares the player: only a video playing now takes it at once.
+    if (m_player && m_current) m_player->setStringProperty("af", playback::stableVolumeFilter(on));
+    Q_EMIT stableVolumeChanged();
   }
 
   void PlayerModel::play(const QString& itemId, qint64 startTicks, const QString& mediaSourceId) {
@@ -1160,6 +1169,8 @@ namespace jfd::ui {
     // Delays belong to the file: a new one starts in sync.
     setSubtitleDelay(0);
     setAudioDelay(0);
+    // The music may have left the player without the filter.
+    if (m_player) m_player->setStringProperty("af", playback::stableVolumeFilter(m_stableVolume));
     chooseTrickplay();
     if (m_current->stream.isLive) beginLive(request.itemId);
     else endLive();

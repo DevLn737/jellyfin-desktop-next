@@ -110,6 +110,9 @@ namespace jfd::ui {
     // Seconds; positive delays subtitles or audio. Local to this client.
     Q_PROPERTY(double subtitleDelay READ subtitleDelay WRITE setSubtitleDelay NOTIFY delaysChanged)
     Q_PROPERTY(double audioDelay READ audioDelay WRITE setAudioDelay NOTIFY delaysChanged)
+    // Quiet scenes louder, loud ones quieter (audio/stableVolume; the
+    // application stores it). Videos only: music keeps its own levels.
+    Q_PROPERTY(bool stableVolume READ stableVolume WRITE setStableVolume NOTIFY stableVolumeChanged)
     // The subtitles' look, kept in the settings (subtitles/size and
     // subtitles/placement): mpv's sub-font-size (-1 the default) and
     // "" (bottom centre) or "center,top". The application stores them.
@@ -243,6 +246,8 @@ namespace jfd::ui {
     void setSubtitleDelay(double seconds);
     double audioDelay() const { return m_audioDelay; }
     void setAudioDelay(double seconds);
+    bool stableVolume() const { return m_stableVolume; }
+    void setStableVolume(bool on);
     bool hasNext() const { return !m_nextId.isEmpty(); }
     bool hasPrevious() const { return !m_previousId.isEmpty(); }
     QVariantList episodes() const { return m_episodes; }
@@ -339,6 +344,7 @@ namespace jfd::ui {
     void segmentChanged();
     void segmentsChanged();
     void autoSkipChanged();
+    void stableVolumeChanged();
     void subtitleStyleChanged();
     void autoNextChanged();
     void showClockChanged();
@@ -445,6 +451,7 @@ namespace jfd::ui {
     QString m_segment;
     double m_subtitleDelay = 0;
     double m_audioDelay = 0;
+    bool m_stableVolume = false;
     // The episode the queue was built for, and its neighbours.
     QString m_queueItem;
     QStringList m_playList;

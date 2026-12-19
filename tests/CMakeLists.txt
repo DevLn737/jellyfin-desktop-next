@@ -272,7 +272,7 @@ if(JFD_BUILD_APP)
   # core::MediaBackend on a headless mpv (no video output, null audio).
   add_executable(jfd_media_backend_tests support/QtTestMain.cpp media/MpvMediaBackendTest.cpp
     media/ChapterFramesTest.cpp)
-  target_link_libraries(jfd_media_backend_tests PRIVATE jfd::media_backend doctest Qt6::Test)
+  target_link_libraries(jfd_media_backend_tests PRIVATE jfd::media_backend jfd::playback doctest Qt6::Test)
   add_test(NAME jfd_media_backend_tests COMMAND jfd_media_backend_tests)
   set_tests_properties(jfd_media_backend_tests PROPERTIES TIMEOUT 120)
 
