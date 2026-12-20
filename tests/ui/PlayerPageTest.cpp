@@ -435,9 +435,19 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   QMetaObject::invokeMethod(stable, "clicked");
   CHECK(f.player->stableVolume());
   CHECK(stable->property("checked").toBool());
+  // Clear dialogue: a switch beside it.
+  QQuickItem* dialogue = find(tune, "tuneClearDialogue");
+  REQUIRE(dialogue != nullptr);
+  CHECK(dialogue->isVisible());
+  CHECK_FALSE(dialogue->property("checked").toBool());
+  QMetaObject::invokeMethod(dialogue, "clicked");
+  CHECK(f.player->clearDialogue());
+  CHECK(dialogue->property("checked").toBool());
   shoot("player-1280-settings");
   QMetaObject::invokeMethod(stable, "clicked");
   CHECK_FALSE(f.player->stableVolume());
+  QMetaObject::invokeMethod(dialogue, "clicked");
+  CHECK_FALSE(f.player->clearDialogue());
   f.player->setSubtitleSize(-1);
 }
 

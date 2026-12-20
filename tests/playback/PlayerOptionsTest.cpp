@@ -165,3 +165,15 @@ TEST_CASE("Stable volume is an mpv audio filter, and none when off") {
   CHECK(filter.startsWith("@stablevolume:lavfi=["));
   CHECK(filter.contains("dynaudnorm"));
 }
+
+TEST_CASE("Clear dialogue is an mpv audio filter that runs before stable volume") {
+  CHECK(clearDialogueFilter(false).isEmpty());
+  const QByteArray dialogue = clearDialogueFilter(true);
+  CHECK(dialogue.startsWith("@cleardialogue:lavfi=["));
+  CHECK(dialogue.contains("dialoguenhance"));
+  CHECK(dialogue.endsWith("]"));
+  CHECK(videoAudioFilters(false, false).isEmpty());
+  CHECK(videoAudioFilters(true, false) == dialogue);
+  CHECK(videoAudioFilters(false, true) == stableVolumeFilter(true));
+  CHECK(videoAudioFilters(true, true) == dialogue + ',' + stableVolumeFilter(true));
+}

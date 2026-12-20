@@ -289,8 +289,19 @@ namespace jfd::ui {
     if (on == m_stableVolume) return;
     m_stableVolume = on;
     // Music shares the player: only a video playing now takes it at once.
-    if (m_player && m_current) m_player->setStringProperty("af", playback::stableVolumeFilter(on));
+    if (m_player && m_current) applyAudioFilters();
     Q_EMIT stableVolumeChanged();
+  }
+
+  void PlayerModel::setClearDialogue(bool on) {
+    if (on == m_clearDialogue) return;
+    m_clearDialogue = on;
+    if (m_player && m_current) applyAudioFilters();
+    Q_EMIT clearDialogueChanged();
+  }
+
+  void PlayerModel::applyAudioFilters() {
+    m_player->setStringProperty("af", playback::videoAudioFilters(m_clearDialogue, m_stableVolume));
   }
 
   void PlayerModel::play(const QString& itemId, qint64 startTicks, const QString& mediaSourceId) {
@@ -1169,8 +1180,8 @@ namespace jfd::ui {
     // Delays belong to the file: a new one starts in sync.
     setSubtitleDelay(0);
     setAudioDelay(0);
-    // The music may have left the player without the filter.
-    if (m_player) m_player->setStringProperty("af", playback::stableVolumeFilter(m_stableVolume));
+    // The music may have left the player without the filters.
+    if (m_player) applyAudioFilters();
     chooseTrickplay();
     if (m_current->stream.isLive) beginLive(request.itemId);
     else endLive();

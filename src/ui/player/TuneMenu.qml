@@ -8,8 +8,9 @@ import Jfd.Ui.Controls
 import Jfd.Ui.Player
 
 // The player's settings: a list of rows with their values (quality, the
-// subtitles' size, position and delay, the audio delay), stable volume, the
-// automatic skip of intros and credits, and the statistics. A row with a value opens its
+// subtitles' size, position and delay, the audio delay), stable volume,
+// clear dialogue, the automatic skip of intros and credits, and the
+// statistics. A row with a value opens its
 // choices in place, under a header that goes back. The speed has its own
 // button and menu.
 Rectangle {
@@ -227,6 +228,14 @@ Rectangle {
                     toggle: true
                     checked: PlayerSession.stableVolume
                     onClicked: PlayerSession.stableVolume = !PlayerSession.stableVolume
+                }
+                SettingRow {
+                    objectName: "tuneClearDialogue"
+                    text: qsTr("Clear dialogue")
+                    iconSource: Icons.message
+                    toggle: true
+                    checked: PlayerSession.clearDialogue
+                    onClicked: PlayerSession.clearDialogue = !PlayerSession.clearDialogue
                 }
                 SettingRow {
                     objectName: "tuneAutoSkip"

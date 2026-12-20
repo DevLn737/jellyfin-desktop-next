@@ -113,6 +113,9 @@ namespace jfd::ui {
     // Quiet scenes louder, loud ones quieter (audio/stableVolume; the
     // application stores it). Videos only: music keeps its own levels.
     Q_PROPERTY(bool stableVolume READ stableVolume WRITE setStableVolume NOTIFY stableVolumeChanged)
+    // Voices over the music and effects (audio/clearDialogue; the
+    // application stores it). Videos only, like stable volume.
+    Q_PROPERTY(bool clearDialogue READ clearDialogue WRITE setClearDialogue NOTIFY clearDialogueChanged)
     // The subtitles' look, kept in the settings (subtitles/size and
     // subtitles/placement): mpv's sub-font-size (-1 the default) and
     // "" (bottom centre) or "center,top". The application stores them.
@@ -248,6 +251,8 @@ namespace jfd::ui {
     void setAudioDelay(double seconds);
     bool stableVolume() const { return m_stableVolume; }
     void setStableVolume(bool on);
+    bool clearDialogue() const { return m_clearDialogue; }
+    void setClearDialogue(bool on);
     bool hasNext() const { return !m_nextId.isEmpty(); }
     bool hasPrevious() const { return !m_previousId.isEmpty(); }
     QVariantList episodes() const { return m_episodes; }
@@ -345,6 +350,7 @@ namespace jfd::ui {
     void segmentsChanged();
     void autoSkipChanged();
     void stableVolumeChanged();
+    void clearDialogueChanged();
     void subtitleStyleChanged();
     void autoNextChanged();
     void showClockChanged();
@@ -407,6 +413,8 @@ namespace jfd::ui {
     void step(bool forward);
     void loadTrickplay(const QString& itemId);
     void chooseTrickplay();
+    // The videos' audio filters (clear dialogue, stable volume) into mpv's af.
+    void applyAudioFilters();
     QVariantList tracks(core::TrackKind kind) const;
     // Live TV: the channel list (for switching) and the guide of the
     // channel playing (for the programme on now).
@@ -452,6 +460,7 @@ namespace jfd::ui {
     double m_subtitleDelay = 0;
     double m_audioDelay = 0;
     bool m_stableVolume = false;
+    bool m_clearDialogue = false;
     // The episode the queue was built for, and its neighbours.
     QString m_queueItem;
     QStringList m_playList;

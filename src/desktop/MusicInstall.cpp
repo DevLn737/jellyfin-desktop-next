@@ -50,7 +50,7 @@ namespace jfd::desktop {
 
     // ReplayGain tags of the file (direct play); the server's gain for files
     // without them.
-    // The videos' "Stable volume" filter stays off for music.
+    // The videos' filters ("Clear dialogue", "Stable volume") stay off for music.
     void applyNormalization(media::MpvPlayer& player, bool on, const music::Track& track) {
       player.setStringProperty("af", QByteArray());
       player.setStringProperty("replaygain", on ? "track" : "no");

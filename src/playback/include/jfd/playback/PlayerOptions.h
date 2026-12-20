@@ -38,6 +38,17 @@ namespace jfd::playback {
   // Passthrough audio (spdif) passes by it unchanged.
   QByteArray stableVolumeFilter(bool on);
 
+  // mpv's af for "Clear dialogue": voices over the music and effects; empty
+  // when off. The sound is mixed down to stereo with the centre channel
+  // (where films keep the voices) louder, the voices are drawn out of the
+  // middle of that stereo, a light compressor lifts quiet speech and a
+  // limiter keeps the sum from clipping. Any layout goes in; stereo comes out.
+  QByteArray clearDialogueFilter(bool on);
+
+  // Both of the videos' filters, in the order they run: the voices first,
+  // then the level. Empty when both are off.
+  QByteArray videoAudioFilters(bool clearDialogue, bool stableVolume);
+
   struct SubtitleStyle {
     // Empty strings and -1 mean mpv's default.
     QString font;

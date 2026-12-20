@@ -60,6 +60,7 @@ namespace jfd::desktop {
     const QString SubtitleModeKey = QStringLiteral("subtitles/mode");
     const QString AudioSection = QStringLiteral("audio/");
     const QString StableVolumeKey = QStringLiteral("audio/stableVolume");
+    const QString ClearDialogueKey = QStringLiteral("audio/clearDialogue");
     const QString SubtitleSection = QStringLiteral("subtitles/");
 
     // ISO 639-2/B codes, as Jellyfin names stream languages. The labels are
@@ -297,6 +298,11 @@ namespace jfd::desktop {
           boolSetting("stableVolume", false, QT_TRANSLATE_NOOP("AudioSettings", "Stable volume"));
       stable.description = QT_TRANSLATE_NOOP("AudioSettings", "Quiet scenes louder, loud ones quieter");
       section.settings.append(stable);
+
+      settings::SettingDescriptor dialogue =
+          boolSetting("clearDialogue", false, QT_TRANSLATE_NOOP("AudioSettings", "Clear dialogue"));
+      dialogue.description = QT_TRANSLATE_NOOP("AudioSettings", "Voices louder than music and effects");
+      section.settings.append(dialogue);
 
       const char* passthroughLabels[] = {
           QT_TRANSLATE_NOOP("AudioSettings", "Pass through Dolby Digital (AC3)"),
@@ -695,6 +701,7 @@ namespace jfd::desktop {
     }
     model.setVolume(settings.value(VolumeKey).toInt());
     model.setStableVolume(settings.value(StableVolumeKey).toBool());
+    model.setClearDialogue(settings.value(ClearDialogueKey).toBool());
     media::MpvPlayer* player = services.player.get();
     if (player != nullptr) {
       player->setStringProperty("hwdec", settings.value(HwdecKey).toString().toUtf8());
@@ -741,6 +748,7 @@ namespace jfd::desktop {
                        else if (key == ChapterFramesKey) model.setChapterFramesFromVideo(value.toBool());
                        else if (key == RefreshRateSwitchKey) model.setRefreshRateSwitch(value.toBool());
                        else if (key == StableVolumeKey) model.setStableVolume(value.toBool());
+                       else if (key == ClearDialogueKey) model.setClearDialogue(value.toBool());
                        else if (player == nullptr) return;
                        else if (key == HwdecKey) player->setStringProperty("hwdec", value.toString().toUtf8());
                        else if (key == DisplayResampleKey)
@@ -752,6 +760,8 @@ namespace jfd::desktop {
                      [&model, &settings] { settings.setValue(AutoSkipKey, model.autoSkip()); });
     QObject::connect(&model, &ui::PlayerModel::stableVolumeChanged, &settings,
                      [&model, &settings] { settings.setValue(StableVolumeKey, model.stableVolume()); });
+    QObject::connect(&model, &ui::PlayerModel::clearDialogueChanged, &settings,
+                     [&model, &settings] { settings.setValue(ClearDialogueKey, model.clearDialogue()); });
     // The subtitles' size and position, changed in the player or in the
     // settings, are the same setting.
     QObject::connect(&settings, &settings::Settings::valueChanged, &model,
