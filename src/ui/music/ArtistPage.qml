@@ -148,7 +148,7 @@ RoutePage {
             ListView {
                 id: popularList
                 objectName: "artistPopular"
-                width: Math.min(parent.width, Theme.trackListWidth)
+                width: parent.width
                 height: contentHeight
                 visible: page.popular.count > 0
                 interactive: false

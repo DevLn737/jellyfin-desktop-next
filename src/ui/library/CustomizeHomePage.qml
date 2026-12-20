@@ -15,10 +15,13 @@ RoutePage {
     readonly property HomeModel home: Library.home
 
     title: qsTr("Customize home")
+    // The list keeps a reading width; on a wide window the title, the list
+    // and the buttons sit together in the middle.
+    readonly property real columnX: Math.max(0, Math.round((width - list.width) / 2))
 
     Heading {
         id: heading
-        x: Theme.pageMargin
+        x: page.columnX + Theme.pageMargin
         y: Theme.spacingLarge
         text: page.title
     }
@@ -30,7 +33,7 @@ RoutePage {
         anchors.top: heading.bottom
         anchors.topMargin: Theme.spacingLarge
         anchors.bottom: footer.top
-        anchors.left: parent.left
+        x: page.columnX
         // A list to read across, not the whole width of a wide window.
         width: Math.min(parent.width, 720 + 2 * Theme.pageMargin)
         leftMargin: Theme.pageMargin
@@ -137,7 +140,7 @@ RoutePage {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.leftMargin: Theme.pageMargin
+        anchors.leftMargin: page.columnX + Theme.pageMargin
         anchors.bottomMargin: Theme.spacingLarge
         height: Theme.controlHeight + Theme.spacingLarge
         spacing: Theme.spacing

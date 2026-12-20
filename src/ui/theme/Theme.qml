@@ -187,9 +187,6 @@ QtObject {
     // Icons beside body text (menus, list rows, field glyphs): 18 px on the
     // desktop, 28 px beside TV mode's larger text.
     readonly property int iconSizeSmall: tvMode ? 28 : 18
-    // The widest a list of tracks grows (an album, Popular, Songs, recent
-    // plays): one measure for the same rows everywhere.
-    readonly property int trackListWidth: 1200
     readonly property int sidebarWidth: tvMode ? 300 : 216
     readonly property int sidebarCollapsedWidth: tvMode ? 96 : 64
     // Card widths; heights follow from the aspect ratios.

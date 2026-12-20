@@ -947,3 +947,50 @@ TEST_CASE("Focus follows the mouse is off by default and follows its setting") {
   settings.setValue(settings::keys::FocusFollowsMouse, false);
   CHECK_FALSE(follow.enabled());
 }
+
+TEST_CASE("A button's icon and label sit in its middle and the label is never cut short") {
+  QQmlEngine engine;
+  QQuickWindow window;
+  window.resize(800, 300);
+  auto object = create(engine, R"(
+import QtQuick
+import Jfd.Ui.Controls
+Column {
+  spacing: 8
+  ActionButton { objectName: "plain"; text: "Create room" }
+  ActionButton { objectName: "wide"; width: 300; text: "Details"; iconSource: Icons.info }
+  ActionButton { objectName: "primary"; primary: true; text: "Resume"; iconSource: Icons.play; progress: 0.4 }
+  ActionButton { objectName: "narrow"; width: 90; text: "A very long label that cannot fit"; iconSource: Icons.play }
+}
+)");
+  auto* root = qobject_cast<QQuickItem*>(object.get());
+  root->setParentItem(window.contentItem());
+  window.show();
+  REQUIRE(QTest::qWaitForWindowExposed(&window));
+  QTest::qWait(50);
+
+  for (const char* name : {"plain", "wide", "primary"}) {
+    CAPTURE(name);
+    QQuickItem* button = find(root, name);
+    REQUIRE(button != nullptr);
+    QQuickItem* label = find(button, "buttonLabel");
+    REQUIRE(label != nullptr);
+    // The whole label shows: its width is its natural width.
+    CHECK(label->width() == doctest::Approx(label->implicitWidth()).epsilon(0.01));
+    CHECK(label->width() > 10);
+    // The row of icon and label is centred in the button.
+    QQuickItem* row = label->parentItem();
+    const QRectF inButton = row->mapRectToItem(button, QRectF(0, 0, row->width(), row->height()));
+    CHECK(inButton.left() >= 0);
+    CHECK(inButton.right() <= button->width());
+    CHECK(std::abs((inButton.left() + inButton.right()) / 2 - button->width() / 2) <= 1.0);
+    const QRectF labelInButton = label->mapRectToItem(button, QRectF(0, 0, label->width(), label->height()));
+    CHECK(labelInButton.right() <= button->width() - 4);
+  }
+  // A label wider than its button is elided inside the button.
+  QQuickItem* narrow = find(root, "narrow");
+  QQuickItem* narrowLabel = find(narrow, "buttonLabel");
+  const QRectF narrowRect = narrowLabel->mapRectToItem(narrow, QRectF(0, 0, narrowLabel->width(), narrowLabel->height()));
+  CHECK(narrowRect.left() >= 0);
+  CHECK(narrowRect.right() <= narrow->width());
+}

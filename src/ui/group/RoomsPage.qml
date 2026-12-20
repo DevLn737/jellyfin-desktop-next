@@ -59,7 +59,12 @@ FocusScope {
 
     // A Flickable, not a ScrollView: ScrollView takes the arrow keys to
     // scroll, so they would never reach the shell's SpatialNavigation.
+    // A message (no rooms, offline, failed) sits in the middle of the page,
+    // not under the title's left edge.
+    readonly property real stateHeight: Math.max(240, flick.height * 0.6)
+
     Flickable {
+        id: flick
         SmoothWheel {}
         anchors.fill: parent
         contentHeight: content.implicitHeight
@@ -118,7 +123,8 @@ FocusScope {
 
             StateMessage {
                 objectName: "roomsOffline"
-                width: Math.min(parent.width, 720)
+                width: parent.width
+                height: root.stateHeight
                 visible: !root.online
                 kind: "offline"
                 description: qsTr("Rooms show up again when the server can be reached.")
@@ -127,7 +133,8 @@ FocusScope {
 
             StateMessage {
                 objectName: "roomsUnavailable"
-                width: Math.min(parent.width, 720)
+                width: parent.width
+                height: root.stateHeight
                 visible: root.online && !root.rooms.available
                 kind: "empty"
                 iconSource: Icons.group
@@ -182,7 +189,10 @@ FocusScope {
                 width: parent.width
                 spacing: Theme.spacing
                 readonly property real minCard: Theme.tvMode ? 540 : 400
-                readonly property int columns: Math.max(1, Math.floor((width + spacing) / (minCard + spacing)))
+                // No more columns than rooms (two at least): a couple of rooms
+                // share the row instead of leaving most of it empty.
+                readonly property int columns: Math.max(1, Math.min(Math.floor((width + spacing) / (minCard + spacing)),
+                                                                     Math.max(2, roomList.count)))
                 readonly property real cardWidth: Math.floor((width - (columns - 1) * spacing) / columns)
 
                 Repeater {
@@ -207,7 +217,8 @@ FocusScope {
 
             StateMessage {
                 objectName: "roomsEmpty"
-                width: Math.min(parent.width, 720)
+                width: parent.width
+                height: root.stateHeight
                 visible: root.online && root.rooms.available && root.rooms.loaded
                          && root.rooms.count === 0 && !root.rooms.failed
                 kind: "empty"
@@ -223,7 +234,8 @@ FocusScope {
 
             StateMessage {
                 objectName: "roomsFailed"
-                width: Math.min(parent.width, 720)
+                width: parent.width
+                height: root.stateHeight
                 visible: root.online && root.rooms.available && root.rooms.failed
                          && root.rooms.count === 0
                 kind: "error"
