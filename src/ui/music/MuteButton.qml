@@ -1,21 +1,22 @@
 import QtQuick
 import Jfd.Ui.Controls
+import "MuteMemory.js" as MuteMemory
 
 // The speaker before a volume slider: a click mutes, another brings the
-// volume back to where it was.
+// volume back to where it was (wherever it was muted). The wheel over it
+// changes the volume.
 IconButton {
     id: button
-    // The volume before the mute (a muted start comes back at half).
-    property int restoreTo: 50
     readonly property bool muted: MusicSession.volume === 0
     iconSource: muted ? MusicIcons.volumeOff : MusicIcons.volume
     toolTipText: muted ? qsTr("Unmute") : qsTr("Mute")
     onClicked: {
         if (muted) {
-            MusicSession.volume = restoreTo > 0 ? restoreTo : 50
+            MusicSession.volume = MuteMemory.restoreTo > 0 ? MuteMemory.restoreTo : 50
         } else {
-            restoreTo = MusicSession.volume
+            MuteMemory.restoreTo = MusicSession.volume
             MusicSession.volume = 0
         }
     }
+    VolumeWheel {}
 }

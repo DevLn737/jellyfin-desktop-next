@@ -62,10 +62,13 @@ T.ItemDelegate {
         }
     }
 
-    // Join: what pressing the card does.
+    // Join: what pressing the card does. The main colour only on the card
+    // under the pointer or the focus; the others a plain button, so a list
+    // of rooms is not a row of equally loud buttons.
     Rectangle {
         id: join
         objectName: "roomCardJoin"
+        readonly property bool lit: card.hovered || card.visualFocus || card.down
         anchors.right: parent.right
         anchors.rightMargin: Theme.spacing
         anchors.verticalCenter: parent.verticalCenter
@@ -73,13 +76,17 @@ T.ItemDelegate {
         height: Theme.controlHeight
         radius: Theme.radius
         readonly property color fill: card.colors.primary !== undefined ? card.colors.primary : card.colors.accent
-        color: card.down || card.hovered ? Qt.darker(fill, 1.1) : fill
+        color: !lit ? "transparent" : card.down ? Qt.darker(fill, 1.1) : fill
+        border.width: lit ? 0 : 1
+        border.color: Qt.alpha(card.colors.text, 0.25)
         opacity: card.canJoin ? 1 : 0.45
+        Behavior on color { ColorAnimation { duration: Theme.durationFast } }
         Text {
             id: joinText
             anchors.centerIn: parent
             text: qsTr("Join")
-            color: card.colors.primaryText !== undefined ? card.colors.primaryText : card.colors.accentText
+            color: !join.lit ? card.colors.text
+                : card.colors.primaryText !== undefined ? card.colors.primaryText : card.colors.accentText
             font.pixelSize: Theme.fontSizeBody
             font.weight: Theme.fontWeightBold
         }

@@ -18,7 +18,8 @@ T.Button {
     // A mode that is on (shuffle, repeat): a tint of the accent behind the
     // icon and a dot under it, so the state does not rest on brightness alone.
     property bool active: false
-    // The main control of a row (play): a filled light circle.
+    // The main control of a row (play): a filled circle in the text colour
+    // (light on the dark themes), the icon in the page's.
     property bool primary: false
     property int iconSize: Theme.iconSize
 
@@ -35,7 +36,7 @@ T.Button {
             anchors.centerIn: parent
             source: control.iconSource
             size: control.iconSize
-            color: control.primary ? "#0b0e15" : colors.text
+            color: control.primary ? colors.background : colors.text
             opacity: control.enabled ? 1 : 0.45
         }
         Rectangle {
@@ -53,7 +54,7 @@ T.Button {
 
     background: Rectangle {
         radius: control.square ? Theme.radius : width / 2
-        color: control.primary ? (control.down ? "#d8dce4" : control.hovered ? "#ffffff" : "#f2f4f8")
+        color: control.primary ? (control.down ? Qt.darker(colors.text, 1.12) : control.hovered ? Qt.lighter(colors.text, 1.06) : colors.text)
              : control.active ? Qt.alpha(colors.accent, control.hovered ? 0.34 : 0.24)
              : control.down || control.hovered || control.highlighted ? colors.surfaceHover
              : control.square ? colors.surfaceRaised : "transparent"

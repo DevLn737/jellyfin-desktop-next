@@ -159,7 +159,7 @@ namespace jfd::ui {
     liveTv.name = QStringLiteral("livetv");
     liveTv.page = page("LiveTvPage");
     liveTv.hasSidebarEntry = true;
-    liveTv.sidebar.icon = QStringLiteral("qrc:/qt/qml/Jfd/Ui/Library/icons/livetv.svg");
+    liveTv.sidebar.icon = QStringLiteral("liveTv");
     liveTv.sidebar.text = QString::fromUtf8(QT_TRANSLATE_NOOP("Sidebar", "Live TV"));
     liveTv.sidebar.translationContext = "Sidebar";
     liveTv.sidebar.order = 160;

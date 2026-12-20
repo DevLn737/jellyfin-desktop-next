@@ -198,6 +198,18 @@
         <translation>По возрастанию</translation>
     </message>
     <message>
+        <source>No results</source>
+        <translation>Ничего не найдено</translation>
+    </message>
+    <message>
+        <source>Nothing here yet</source>
+        <translation>Здесь пока пусто</translation>
+    </message>
+    <message>
+        <source>Clear filters</source>
+        <translation>Сбросить фильтры</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>Играть</translation>
     </message>
@@ -232,9 +244,9 @@
     <message numerus="yes">
         <source>%n album(s)</source>
         <translation>
-            <numerusform>%n альбом</numerusform>
-            <numerusform>%n альбома</numerusform>
-            <numerusform>%n альбомов</numerusform>
+            <numerusform>%Ln альбом</numerusform>
+            <numerusform>%Ln альбома</numerusform>
+            <numerusform>%Ln альбомов</numerusform>
         </translation>
     </message>
     <message>
@@ -244,18 +256,14 @@
     <message numerus="yes">
         <source>%n track(s)</source>
         <translation>
-            <numerusform>%n трек</numerusform>
-            <numerusform>%n трека</numerusform>
-            <numerusform>%n треков</numerusform>
+            <numerusform>%Ln трек</numerusform>
+            <numerusform>%Ln трека</numerusform>
+            <numerusform>%Ln треков</numerusform>
         </translation>
     </message>
     <message>
         <source>Recently played</source>
         <translation>Недавно слушали</translation>
-    </message>
-    <message>
-        <source>Nothing here yet.</source>
-        <translation>Здесь пока ничего нет.</translation>
     </message>
 </context>
 <context>
@@ -330,6 +338,10 @@
     <message>
         <source>Queue</source>
         <translation>Очередь</translation>
+    </message>
+    <message>
+        <source>Clear the queue</source>
+        <translation>Очистить очередь</translation>
     </message>
     <message>
         <source>Clear</source>
@@ -445,12 +457,24 @@
         <translation>В конец очереди</translation>
     </message>
     <message>
+        <source>Remove from playlist?</source>
+        <translation>Убрать из плейлиста?</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Убрать</translation>
+    </message>
+    <message>
         <source>Remove from favorites</source>
         <translation>Убрать из избранного</translation>
     </message>
     <message>
         <source>Disc %1</source>
         <translation>Диск %1</translation>
+    </message>
+    <message>
+        <source>&quot;%1&quot; leaves this playlist.</source>
+        <translation>«%1» будет убран из этого плейлиста.</translation>
     </message>
     <message>
         <source>This playlist is empty.</source>

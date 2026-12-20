@@ -238,23 +238,24 @@ RoutePage {
                     label: qsTr("Server address")
                     placeholderText: "http://192.168.1.10:8096"
                     inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase
+                    errorText: page.signIn ? page.signIn.errorText : ""
                     onAccepted: chooser.connect()
                 }
-                FieldError {}
-                Row {
-                    spacing: Theme.spacing
-                    ActionButton {
-                        objectName: "connectButton"
-                        primary: true
-                        text: qsTr("Connect")
-                        enabled: address.text.trim().length > 0
-                        onClicked: chooser.connect()
-                    }
-                    ActionButton {
-                        text: qsTr("Search again")
-                        enabled: page.signIn && !page.signIn.discovering
-                        onClicked: page.signIn.discover()
-                    }
+                // The main action across the card; searching again a quiet
+                // link under it.
+                ActionButton {
+                    objectName: "connectButton"
+                    width: parent.width
+                    primary: true
+                    text: qsTr("Connect")
+                    enabled: address.text.trim().length > 0
+                    onClicked: chooser.connect()
+                }
+                QuietLink {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: qsTr("Search again")
+                    enabled: page.signIn && !page.signIn.discovering
+                    onClicked: page.signIn.discover()
                 }
             }
         }
@@ -463,46 +464,56 @@ RoutePage {
                     label: qsTr("Password")
                     password: true
                     visible: form.showPassword
+                    errorText: page.signIn ? page.signIn.errorText : ""
                     onAccepted: form.submit()
                 }
-                FieldError {}
+                // Without the password field the error has no field to
+                // colour: written under the users.
+                FieldError { visible: !form.showPassword && text.length > 0 }
                 // The main action across the card; Quick Connect a quiet
                 // link under it.
                 ActionButton {
                     objectName: "signInButton"
                     width: parent.width
                     visible: form.showPassword
-                    primary: !page.quickConnectFirst
+                    // TV: Quick Connect comes first, until a password is
+                    // typed: then signing in is the main action.
+                    primary: !page.quickConnectFirst || password.text.length > 0
                     text: qsTr("Sign in")
                     onClicked: form.submit()
                 }
-                T.AbstractButton {
-                    id: quickLink
+                QuietLink {
                     objectName: "quickConnectButton"
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: page.signIn !== null && page.signIn.quickConnectAvailable && !page.quickConnectFirst
-                    implicitWidth: implicitContentWidth + leftPadding + rightPadding
-                    implicitHeight: Theme.controlHeight
-                    padding: Theme.spacingSmall
-                    focusPolicy: Qt.StrongFocus
-                    hoverEnabled: true
                     text: qsTr("Quick Connect")
-                    Keys.onReturnPressed: quickLink.clicked()
-                    Keys.onEnterPressed: quickLink.clicked()
                     onClicked: page.signIn.startQuickConnect()
-                    contentItem: Text {
-                        text: quickLink.text
-                        color: quickLink.hovered ? Theme.text : Theme.textSecondary
-                        font.pixelSize: Theme.fontSizeBody
-                        font.weight: Theme.fontWeightBold
-                        font.underline: quickLink.hovered
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                    }
-                    background: FocusFrame { shown: quickLink.visualFocus }
                 }
             }
         }
+    }
+
+    // A secondary action as quiet text under the main button.
+    component QuietLink: T.AbstractButton {
+        id: link
+        implicitWidth: implicitContentWidth + leftPadding + rightPadding
+        implicitHeight: Theme.controlHeight
+        padding: Theme.spacingSmall
+        focusPolicy: Qt.StrongFocus
+        hoverEnabled: true
+        Keys.onReturnPressed: link.clicked()
+        Keys.onEnterPressed: link.clicked()
+        contentItem: Text {
+            text: link.text
+            color: link.hovered ? Theme.text : Theme.textSecondary
+            opacity: link.enabled ? 1 : 0.45
+            font.pixelSize: Theme.fontSizeBody
+            font.weight: Theme.fontWeightBold
+            font.underline: link.hovered
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+        background: FocusFrame { shown: link.visualFocus }
     }
 
     // A user of the server: a round initial and the name under it.

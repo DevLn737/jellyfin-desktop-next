@@ -152,7 +152,7 @@ namespace jfd::integrations {
     channel.defaultValue = QStringLiteral("beta");
     channel.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Update channel");
     channel.choices = {
-        {QStringLiteral("beta"), QT_TRANSLATE_NOOP("IntegrationsSettings", "Beta (pre-release versions too)")},
+        {QStringLiteral("beta"), QT_TRANSLATE_NOOP("IntegrationsSettings", "Beta")},
         {QStringLiteral("stable"), QT_TRANSLATE_NOOP("IntegrationsSettings", "Stable")},
     };
     updateSection.settings.append(channel);
@@ -160,7 +160,8 @@ namespace jfd::integrations {
     settings::SettingDescriptor checkNow;
     checkNow.key = key(keys::CheckNow);
     checkNow.type = settings::SettingType::Action;
-    checkNow.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "A newer version");
+    // The version this is, and a check for a newer one beside it.
+    checkNow.label = QT_TRANSLATE_NOOP("IntegrationsSettings", "Version %1");
     checkNow.actionText = QT_TRANSLATE_NOOP("IntegrationsSettings", "Check");
     updateSection.settings.append(checkNow);
 

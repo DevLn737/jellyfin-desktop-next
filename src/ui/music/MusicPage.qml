@@ -101,7 +101,8 @@ RoutePage {
                     label: t.label,
                     name: "musicTab_" + t.kind,
                     count: t.kind === page.kind && !page.overview && page.list.errorText.length === 0
-                           && !(page.list.loading && page.list.count === 0) ? page.list.count : ""
+                           && !(page.list.loading && page.list.count === 0)
+                           ? Number(page.list.count).toLocaleString(Qt.locale(), "f", 0) : ""
                 }))
                 currentValue: page.kind
                 onActivated: (value) => page.showTab(value)
@@ -134,14 +135,14 @@ RoutePage {
                 objectName: "musicSearch"
                 Layout.preferredWidth: 280
                 placeholderText: qsTr("Search")
-                field.leftPadding: Theme.spacing + 28
+                field.leftPadding: Theme.spacing + 10 + Theme.iconSizeSmall
                 onTextChanged: page.list.searchTerm = text
                 Icon {
                     anchors.left: parent.left
                     anchors.leftMargin: Theme.spacing
                     anchors.verticalCenter: parent.verticalCenter
                     source: Icons.search
-                    size: 18
+                    size: Theme.iconSizeSmall
                     color: Theme.textSecondary
                 }
             }
@@ -163,7 +164,7 @@ RoutePage {
             // The order: ascending or descending.
             IconButton {
                 objectName: "musicOrder"
-                iconSource: page.list.descending ? Icons.down : Icons.up
+                iconSource: page.list.descending ? Icons.sortDescending : Icons.sortAscending
                 toolTipText: page.list.descending ? qsTr("Descending") : qsTr("Ascending")
                 onClicked: page.list.descending = !page.list.descending
             }
@@ -208,7 +209,11 @@ RoutePage {
                 SmoothWheel {}
                 id: songs
                 objectName: "musicSongs"
-                anchors.fill: parent
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                // The same measure as every other list of tracks.
+                width: Math.min(parent.width, Theme.trackListWidth)
                 visible: page.trackList
                 focus: page.trackList
                 clip: true
@@ -287,7 +292,7 @@ RoutePage {
                         ListView {
                             id: recentTracks
                             objectName: "musicRecentRow"
-                            width: Math.min(parent.width, 1200)
+                            width: Math.min(parent.width, Theme.trackListWidth)
                             height: contentHeight
                             interactive: false
                             keyNavigationEnabled: true
@@ -297,6 +302,7 @@ RoutePage {
                                 listModel: page.recentList
                                 guard: guard
                                 showAlbum: true
+                                showCover: true
                             }
                         }
                     }
@@ -321,12 +327,24 @@ RoutePage {
                 anchors.centerIn: parent
                 visible: !page.overview && page.list.loading && page.list.count === 0
             }
-            Text {
+            // Nothing to show: with a search or the favourites filter on,
+            // that the filter found nothing (and a way to clear it), not
+            // an empty library.
+            StateMessage {
+                objectName: "musicNothing"
+                readonly property bool filtered: search.text.length > 0 || page.list.favoritesOnly
                 anchors.centerIn: parent
+                width: Math.min(parent.width, 420)
                 visible: !page.overview && !page.list.loading && page.list.count === 0 && page.list.errorText.length === 0
-                text: qsTr("Nothing here yet.")
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontSizeBody
+                kind: "empty"
+                iconSource: filtered ? Icons.search : MusicIcons.music
+                title: filtered ? qsTr("No results") : qsTr("Nothing here yet")
+                retryVisible: filtered
+                actionText: qsTr("Clear filters")
+                onRetry: {
+                    search.text = ""
+                    page.list.favoritesOnly = false
+                }
             }
         }
     }
@@ -458,21 +476,12 @@ RoutePage {
                 implicitWidth: 52
                 implicitHeight: 52
                 enabled: card.enabled
-                iconSource: Icons.play
+                // The same round Play as the mini player's: the filled
+                // triangle on a circle in the theme's text colour.
+                primary: true
+                iconSource: MusicIcons.play
                 toolTipText: qsTr("Play")
                 onClicked: card.played()
-                contentItem: Item {
-                    Icon {
-                        anchors.centerIn: parent
-                        source: Icons.play
-                        color: "#0b0e15"
-                    }
-                }
-                background: Rectangle {
-                    radius: width / 2
-                    color: playRound.hovered ? "#ffffff" : "#f2f4f8"
-                    opacity: playRound.enabled ? 1 : 0.4
-                }
             }
         }
     }

@@ -58,7 +58,7 @@ RoutePage {
             Layout.alignment: Qt.AlignHCenter
             focus: true
             field.implicitHeight: Theme.controlHeight + 20
-            field.leftPadding: Theme.spacing + 36
+            field.leftPadding: Theme.spacing + 14 + Theme.iconSize
             field.font.pixelSize: Theme.fontSizeLarge
             Icon {
                 anchors.left: parent.left
@@ -98,6 +98,8 @@ RoutePage {
             readonly property int padding: 5
             readonly property var counts: page.search ? page.search.counts : ({})
             visible: (counts.all || 0) > 0
+            // Centred under the field: one axis for the field and its tabs.
+            Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: Math.min(kindRow.implicitWidth + 2 * padding, page.width - 2 * Theme.pageMargin)
             Layout.preferredHeight: Theme.controlHeight + 4 + 2 * padding
             radius: Theme.radiusLarge + 2
@@ -192,15 +194,6 @@ RoutePage {
             }
         }
 
-        StateMessage {
-            objectName: "searchError"
-            Layout.fillWidth: true
-            Layout.preferredHeight: visible ? implicitHeight + Theme.spacingHuge : 0
-            visible: description.length > 0
-            kind: Library.online ? "error" : "offline"
-            description: page.search ? page.search.errorText : ""
-            onRetry: if (page.search) page.search.submit()
-        }
 
         // "All": a row per kind, each with its own card shape.
         Flickable {
@@ -221,8 +214,12 @@ RoutePage {
                 width: groups.width
                 height: groupColumn.implicitHeight
                 onActiveFocusChanged: {
-                    if (!activeFocus || groupColumn.focusedRow())
+                    if (!activeFocus || groupColumn.focusedRow() || bestBlock.activeFocus)
                         return
+                    if (bestBlock.visible) {
+                        bestBlock.forceActiveFocus(Qt.TabFocusReason)
+                        return
+                    }
                     for (let i = 0; i < groupRepeater.count; ++i) {
                         const row = groupRepeater.itemAt(i)
                         if (row && row.visible) {
@@ -245,10 +242,102 @@ RoutePage {
                         return null
                     }
 
+                    // The top result: its still, the name large, what it is
+                    // and its year, Play and Details (not one more card,
+                    // and not repeated in its row below).
+                    FocusScope {
+                        id: bestBlock
+                        objectName: "searchGroup_bestMatch"
+                        readonly property int count: bestRepeater.count
+                        width: groupColumn.width
+                        height: visible ? bestColumn.implicitHeight : 0
+                        visible: count > 0
+                        Column {
+                            id: bestColumn
+                            width: parent.width
+                            spacing: Theme.spacingSmall
+                            SectionHeader { text: qsTr("Top result") }
+                            Repeater {
+                                id: bestRepeater
+                                model: page.search ? page.search.bestMatch : null
+                                delegate: Row {
+                                    id: best
+                                    required property var model
+                                    readonly property bool watchable: ["Movie", "Episode", "Video"].indexOf(model.type) >= 0
+                                    spacing: Theme.spacingLarge
+                                    function open() { Navigator.navigate(Library.routeFor(model.itemId, model.type)) }
+                                    Rectangle {
+                                        width: Theme.thumbWidth
+                                        height: Math.round(width * 9 / 16)
+                                        radius: Theme.radiusLarge
+                                        color: Theme.surfaceRaised
+                                        clip: true
+                                        Image {
+                                            anchors.fill: parent
+                                            asynchronous: true
+                                            fillMode: Image.PreserveAspectCrop
+                                            source: Library.image(best.model.imageUrl)
+                                        }
+                                        TapHandler { onTapped: best.open() }
+                                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                    }
+                                    Column {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Math.min(560, groupColumn.width - Theme.thumbWidth - Theme.spacingLarge)
+                                        spacing: Theme.spacingSmall
+                                        Text {
+                                            objectName: "bestMatchName"
+                                            width: parent.width
+                                            text: best.model.type === "Episode" && (best.model.seriesName || "").length > 0
+                                                ? best.model.seriesName + " · " + best.model.name : (best.model.name || "")
+                                            color: Theme.text
+                                            font.pixelSize: Theme.fontSizeHeadline
+                                            font.weight: Theme.fontWeightHeavy
+                                            wrapMode: Text.Wrap
+                                            maximumLineCount: 2
+                                            elide: Text.ElideRight
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            text: [best.model.type === "Movie" ? qsTr("Movie")
+                                                   : best.model.type === "Series" ? qsTr("Series")
+                                                   : best.model.type === "Episode" ? qsTr("Episode") : "",
+                                                   best.model.year > 0 ? String(best.model.year) : ""]
+                                                  .filter((t) => t.length > 0).join(" · ")
+                                            color: Theme.textSecondary
+                                            font.pixelSize: Theme.fontSizeBody
+                                            font.weight: Theme.fontWeightBold
+                                        }
+                                        Row {
+                                            topPadding: Theme.spacingSmall
+                                            spacing: Theme.spacingSmall
+                                            ActionButton {
+                                                objectName: "bestMatchPlay"
+                                                focus: visible
+                                                visible: best.watchable && Library.online
+                                                primary: true
+                                                iconSource: Icons.play
+                                                text: qsTr("Play")
+                                                onClicked: Library.play(best.model.itemId, best.model.playbackPositionTicks || 0)
+                                            }
+                                            ActionButton {
+                                                objectName: "bestMatchDetails"
+                                                focus: primary
+                                                primary: !best.watchable || !Library.online
+                                                iconSource: Icons.info
+                                                text: qsTr("Details")
+                                                onClicked: best.open()
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     Repeater {
                         id: groupRepeater
                         model: [
-                            { key: "bestMatch", title: qsTr("Top result"), shape: "thumb" },
                             { key: "movies", title: qsTr("Movies"), shape: "poster" },
                             { key: "series", title: qsTr("Series"), shape: "poster" },
                             { key: "episodes", title: qsTr("Episodes"), shape: "thumb" },
@@ -265,8 +354,7 @@ RoutePage {
                             visible: count > 0
                             title: modelData.title
                             model: page.search ? page.search[modelData.key] : null
-                            // The top result is a larger card.
-                            readonly property int cardWidth: Math.round(Theme.cardWidthFor(modelData.shape) * (modelData.key === "bestMatch" ? 1.5 : 1))
+                            readonly property int cardWidth: Theme.cardWidthFor(modelData.shape)
                             cardHeight: Math.round(cardWidth / Theme.cardAspectFor(modelData.shape)) + Theme.cardCaptionHeight
                             delegate: ItemCard { shape: groupRow.modelData.shape; cardWidth: groupRow.cardWidth; highlight: page.search ? page.search.text.trim() : "" }
                             // The focus follows the row in view.
@@ -290,9 +378,33 @@ RoutePage {
             Layout.fillHeight: true
             visible: !page.showGroups
             model: page.search ? page.search.results : null
-            delegate: ItemCard { highlight: page.search ? page.search.text.trim() : "" }
+            // One kind, its own card shape: episodes as 16:9 stills, people
+            // round, music square.
+            readonly property string shape: !page.search ? "poster"
+                : page.search.kind === "episodes" ? "thumb"
+                : page.search.kind === "people" ? "circle"
+                : page.search.kind === "music" ? "square" : "poster"
+            cardWidth: Theme.cardWidthFor(shape)
+            cardHeight: Math.round(cardWidth / Theme.cardAspectFor(shape)) + Theme.cardCaptionHeight
+            cardAspect: Theme.cardAspectFor(shape)
+            delegate: ItemCard {
+                shape: grid.shape
+                cardWidth: grid.cardWidth
+                highlight: page.search ? page.search.text.trim() : ""
+            }
             loading: page.search !== null && page.search.loading
 
+            // A failure in the middle of the content, where an empty
+            // result would be.
+            StateMessage {
+                objectName: "searchError"
+                anchors.centerIn: parent
+                width: Math.min(parent.width, 420)
+                visible: description.length > 0
+                kind: Library.online ? "error" : "offline"
+                description: page.search ? page.search.errorText : ""
+                onRetry: if (page.search) page.search.submit()
+            }
             StateMessage {
                 objectName: "searchNothing"
                 anchors.centerIn: parent

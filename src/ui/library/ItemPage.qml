@@ -14,7 +14,7 @@ import Jfd.Ui.Library
 // or the title, genres, year, seasons, episodes, length, age rating, score,
 // quality and studio, the description, then Play or Resume (on a series
 // with the episode it plays), favorite, watched, Download and a menu (From
-// the beginning, Trailer, Version, Go to series, Delete download, Refresh).
+// the start, Trailer, Version, Go to series, Delete download, Refresh).
 //
 // A series or season then lists its episodes in a grid, four across on a
 // wide page, by season (tabs named "Season N" from the season's number,
@@ -102,22 +102,26 @@ RoutePage {
     }
 
     // While the item loads: the outline of its header (title, a line of
-    // facts, the buttons) where they will appear.
+    // facts, the buttons) where and as they will appear: the same bottom
+    // line over the backdrop, the main button and three square ones.
     Column {
         objectName: "itemSkeleton"
         x: Theme.pageMargin
-        y: Math.round(parent.height * 0.45)
+        y: Math.max(page.topInset + Theme.spacingHuge, Math.round(backdrop.height * 0.86) - implicitHeight)
         spacing: Theme.spacing
         visible: page.details && page.details.loading && !page.details.loaded
         SkeletonBox { width: 120; height: 12 }
-        SkeletonBox { width: Math.min(420, page.width - 2 * Theme.pageMargin); height: 48; radius: Theme.radiusLarge }
+        SkeletonBox { width: Math.min(420, page.width - 2 * Theme.pageMargin); height: Theme.compact ? 48 : 72; radius: Theme.radiusLarge }
         SkeletonBox { width: 260; height: 16 }
+        SkeletonBox { width: Math.min(640, page.width - 2 * Theme.pageMargin); height: 44 }
         Row {
             spacing: Theme.spacing
             topPadding: Theme.spacingSmall
-            SkeletonBox { width: 160; height: Theme.controlHeight + 8; radius: Theme.radiusLarge }
-            SkeletonBox { width: Theme.controlHeight + 8; height: Theme.controlHeight + 8; radius: Theme.radiusLarge }
-            SkeletonBox { width: Theme.controlHeight + 8; height: Theme.controlHeight + 8; radius: Theme.radiusLarge }
+            SkeletonBox { width: 180; height: Theme.headerButtonHeight; radius: Theme.radius }
+            Repeater {
+                model: 3
+                SkeletonBox { width: Theme.headerButtonHeight; height: Theme.headerButtonHeight; radius: Theme.radius }
+            }
         }
     }
 
@@ -207,10 +211,13 @@ RoutePage {
                 if (d.subtitleLanguages.length > 0) out.push({ label: qsTr("Subtitles"), value: d.subtitleLanguages.join(", ") })
                 return out
             }
-            readonly property bool fits: flick.width - x - Theme.pageMargin >= 260
-            x: info.x + info.width + 2 * Theme.spacingHuge
-            y: info.y + info.height - implicitHeight
-            width: Math.min(flick.width - x - Theme.pageMargin, 360)
+            // On the page's right margin, its top level with the genres
+            // under the title (not floating mid-backdrop).
+            readonly property real leftEdge: info.x + info.width + 2 * Theme.spacingHuge
+            readonly property bool fits: flick.width - leftEdge - Theme.pageMargin >= 260
+            width: Math.min(flick.width - leftEdge - Theme.pageMargin, 360)
+            x: flick.width - Theme.pageMargin - width
+            y: info.y + (genresFlow.visible ? genresFlow.y : info.height - implicitHeight)
             visible: fits && rows.length > 0 && !Theme.compact
             spacing: Theme.spacing
             Repeater {
@@ -285,8 +292,12 @@ RoutePage {
                 fontWeight: Theme.fontWeightHeavy
                 maximumLineCount: 3
             }
+            // A clear gap under a big logo or title: they never touch the
+            // chips.
+            Item { width: 1; height: Theme.spacingSmall }
 
             Flow {
+                id: genresFlow
                 objectName: "itemGenres"
                 width: parent.width
                 spacing: Theme.spacingSmall
@@ -349,11 +360,10 @@ RoutePage {
                     visible: page.details && !!page.details.communityRating
                     height: qualityChip.height
                     spacing: 4
-                    Text {
+                    Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "★"
-                        color: "#f5c04a"
-                        font.pixelSize: Theme.fontSizeLarge
+                        source: Icons.star
+                        size: Math.round(Theme.fontSizeLarge * 1.1)
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
@@ -428,7 +438,7 @@ RoutePage {
                 color: Theme.text
                 opacity: 0.8
                 font.pixelSize: Theme.fontSizeBody
-                lineHeight: 1.35
+                lineHeight: Theme.bodyLineHeight
                 wrapMode: Text.Wrap
                 maximumLineCount: expanded ? 100 : 3
                 elide: Text.ElideRight
@@ -445,7 +455,7 @@ RoutePage {
             Flow {
                 width: parent.width
                 spacing: Theme.spacing
-                readonly property int buttonHeight: Theme.tvMode ? 72 : Theme.compact ? Theme.controlHeight : 48
+                readonly property int buttonHeight: Theme.headerButtonHeight
 
                 ActionButton {
                     id: playButton
@@ -521,7 +531,7 @@ RoutePage {
                         if (!d)
                             return out
                         if (d.resumePositionTicks > 0)
-                            out.push({ key: "start", label: qsTr("From the beginning"), icon: Icons.retry })
+                            out.push({ key: "start", label: qsTr("Play from the start"), icon: Icons.fromStart })
                         if (d.hasTrailer)
                             out.push({ key: "trailer", label: qsTr("Trailer"), icon: Icons.play })
                         if (d.versions.length > 1)
@@ -530,7 +540,7 @@ RoutePage {
                             out.push({ key: "series", label: qsTr("Go to series"), icon: Icons.tv })
                         if (downloadActions.canDelete)
                             out.push({ key: "deleteDownload", label: downloadActions.deleteText, icon: Icons.remove })
-                        out.push({ key: "refresh", label: qsTr("Refresh"), icon: "" })
+                        out.push({ key: "refresh", label: qsTr("Refresh"), icon: Icons.retry })
                         return out
                     }
                     PopupMenu {
@@ -568,6 +578,20 @@ RoutePage {
                         }
                         onActivated: (index) => page.details.versionId = page.details.versions[index].id
                     }
+                }
+            }
+
+            // The film or series on other sites, in the browser: in the
+            // header, where they are seen without scrolling.
+            Flow {
+                objectName: "externalLinks"
+                width: parent.width
+                spacing: Theme.spacingSmall
+                visible: linkRepeater.count > 0
+                Repeater {
+                    id: linkRepeater
+                    model: page.details ? page.details.externalLinks : []
+                    ExternalLinkButton {}
                 }
             }
         }
@@ -881,7 +905,7 @@ RoutePage {
                     if (d.subtitleLanguages.length > 0) out.push({ label: qsTr("Subtitles"), value: d.subtitleLanguages.join(", ") })
                     return out
                 }
-                visible: rows.length > 0 || linkRepeater.count > 0
+                visible: rows.length > 0
 
                 SectionHeader { text: qsTr("Details") }
 
@@ -902,18 +926,6 @@ RoutePage {
                             font.weight: isLabel ? Theme.fontWeightNormal : Theme.fontWeightBold
                             wrapMode: Text.Wrap
                         }
-                    }
-                }
-
-                Flow {
-                    objectName: "externalLinks"
-                    width: parent.width
-                    spacing: Theme.spacingSmall
-                    visible: linkRepeater.count > 0
-                    Repeater {
-                        id: linkRepeater
-                        model: page.details ? page.details.externalLinks : []
-                        ExternalLinkButton {}
                     }
                 }
             }
@@ -1015,10 +1027,10 @@ RoutePage {
     component ExternalLinkButton: T.AbstractButton {
         id: linkButton
         required property var modelData
-        // The site's mark, best first: the icon bundled in icons/sites,
-        // then the favicon the site itself serves, then its colour and
-        // letter drawn here. Each one that fails to load gives way to the
-        // next, so a badge never shows an empty or broken picture.
+        // The site's mark, all drawn here and never fetched from the site
+        // (that would tell every site which page is open): the icon bundled
+        // in icons/sites, else the site's colour and letter (AniDB), and
+        // for a site this list does not know the plain "web page" icon.
         readonly property var brand: ({
             shikimori: { icon: "icons/sites/shikimori.svg", color: "#e9ebef", ink: "#343434", mark: "S" },
             myanimelist: { icon: "icons/sites/myanimelist.svg", color: "#2e51a2", ink: "#ffffff", mark: "M" },
@@ -1027,14 +1039,10 @@ RoutePage {
             tvdb: { icon: "icons/sites/tvdb.svg", color: "#6cd491", ink: "#10301c", mark: "tv" },
             tmdb: { icon: "icons/sites/tmdb.svg", color: "#0d253f", ink: "#01b4e4", mark: "tm" },
             imdb: { icon: "icons/sites/imdb.svg", color: "#f5c518", ink: "#000000", mark: "i" }
-        })[modelData.site] || { color: Theme.textSecondary, ink: Theme.background, mark: "" }
-        readonly property url faviconUrl: {
-            const origin = /^https?:\/\/[^\/?#]+/i.exec(String(modelData.url))
-            return origin ? origin[0] + "/favicon.ico" : ""
-        }
-        // Which mark the badge is on: 0 the bundled icon, 1 the favicon,
-        // 2 the letter.
-        property int markStage: brand.icon ? 0 : faviconUrl.toString().length > 0 ? 1 : 2
+        })[modelData.site] || { color: "transparent", ink: Theme.text, mark: "" }
+        // Which mark the badge is on: 0 the bundled icon, 2 the letter,
+        // 3 the web page icon.
+        property int markStage: brand.icon ? 0 : brand.mark.length > 0 ? 2 : 3
         readonly property bool lit: hovered || visualFocus || down
         objectName: "externalLink_" + modelData.site
         leftPadding: Theme.tvMode ? 6 : 4
@@ -1065,29 +1073,19 @@ RoutePage {
                     sourceSize.width: width * 2
                     sourceSize.height: height * 2
                     smooth: true
-                    onStatusChanged: if (status === Image.Error) linkButton.markStage = linkButton.faviconUrl.toString().length > 0 ? 1 : 2
+                    onStatusChanged: if (status === Image.Error) linkButton.markStage = linkButton.brand.mark.length > 0 ? 2 : 3
                 }
-                // A favicon is often 16 or 32 pixels: loaded at its own
-                // size and scaled by the item.
-                Image {
-                    id: siteFavicon
-                    objectName: "siteFavicon"
-                    visible: linkButton.markStage === 1 && status === Image.Ready
+                Icon {
+                    objectName: "siteGlobe"
+                    visible: linkButton.markStage === 3
                     anchors.fill: parent
-                    source: linkButton.markStage === 1 ? linkButton.faviconUrl : ""
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    smooth: true
-                    mipmap: true
-                    onStatusChanged: {
-                        if (status === Image.Error || (status === Image.Ready && sourceSize.width <= 0))
-                            linkButton.markStage = 2
-                    }
+                    size: parent.height
+                    source: Icons.globe
+                    color: Theme.text
                 }
                 Rectangle {
                     objectName: "siteLetter"
-                    // Under a favicon still on its way, too.
-                    visible: !siteIcon.visible && !siteFavicon.visible
+                    visible: linkButton.markStage === 2
                     anchors.fill: parent
                     radius: Theme.tvMode ? 6 : 5
                     color: linkButton.brand.color
@@ -1127,7 +1125,9 @@ RoutePage {
     component PersonChip: T.AbstractButton {
         id: person
         required property var modelData
-        width: Theme.tvMode ? 170 : 124
+        // As wide as the photo: the first circle lines up with the
+        // section title above it.
+        width: Theme.tvMode ? 130 : 96
         height: ListView.view ? ListView.view.height : 150
         focusPolicy: Qt.StrongFocus
         Accessible.name: modelData.name

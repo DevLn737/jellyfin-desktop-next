@@ -26,6 +26,8 @@ qt_add_qml_module(jfd_ui_music
     MiniPlayer.qml
     MusicCard.qml
     MuteButton.qml
+    MuteMemory.js
+    VolumeWheel.qml
     MusicIcons.qml
     MusicKeys.qml
     MusicPage.qml
@@ -37,7 +39,6 @@ qt_add_qml_module(jfd_ui_music
     TrackListPage.qml
     TrackRow.qml
   RESOURCES
-    icons/more.svg
     icons/volumeOff.svg
     icons/volume.svg
     icons/music.svg
@@ -49,7 +50,6 @@ qt_add_qml_module(jfd_ui_music
     icons/repeat.svg
     icons/repeatOne.svg
     icons/shuffle.svg
-    icons-dark/more.svg
     icons-dark/volumeOff.svg
     icons-dark/volume.svg
     icons-dark/music.svg

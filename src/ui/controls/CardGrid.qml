@@ -63,6 +63,9 @@ FocusScope {
     Flow {
         objectName: "gridSkeleton"
         anchors.fill: parent
+        // Under a header that scrolls with the grid (a page's title).
+        anchors.topMargin: grid.headerItem ? grid.headerItem.height : 0
+        clip: true
         visible: root.loading && grid.count === 0
         Repeater {
             model: parent.visible ? grid.columns * 2 : 0

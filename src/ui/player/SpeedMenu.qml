@@ -47,8 +47,9 @@ Rectangle {
                 readonly property bool selected: Math.abs(menu.rate - modelData) < 0.001
                 objectName: "speed" + modelData
                 width: column.width
-                implicitHeight: Theme.controlHeight
-                text: modelData + "×"
+                // The settings menu's row height.
+                implicitHeight: Theme.controlHeight + Theme.spacingTiny
+                text: Theme.speedText(modelData)
                 iconSource: selected ? Icons.check : ""
                 reserveIcon: true
                 highlighted: selected

@@ -300,7 +300,7 @@ Rectangle {
                         asynchronous: true
                         opacity: card.hovered || card.visualFocus ? 1 : 0.92
                     }
-                    // The number, or Now and Next.
+                    // Now and Next (the number is in the title under it).
                     Rectangle {
                         anchors.left: parent.left
                         anchors.top: parent.top
@@ -315,7 +315,7 @@ Rectangle {
                             anchors.centerIn: parent
                             text: card.current ? qsTr("Now")
                                 : card.next ? qsTr("Next")
-                                : card.modelData.number > 0 ? card.modelData.number.toString() : ""
+                                : ""  // the number is in the title under it
                             color: card.current ? Overlay.accentText : "white"
                             font.pixelSize: Theme.fontSizeSmall
                             font.weight: Theme.fontWeightHeavy
@@ -398,7 +398,7 @@ Rectangle {
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
-                    lineHeight: 1.15
+                    lineHeight: Theme.bodyLineHeight
                 }
             }
         }

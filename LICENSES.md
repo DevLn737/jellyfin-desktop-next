@@ -8,14 +8,15 @@ The program is GPL-2.0-or-later (see LICENSE). It includes:
   Keyline Icons, with only the colour set; the table below names the source
   of each file. An icon in an `icons-dark` folder is the same drawing as its
   twin in `icons`, in a dark colour for light buttons and themes. The speed
-  dials in `src/ui/player/icons*/speed*.svg` and the "downloaded" mark are
+  dial in `src/ui/player/icons*/speed.svg` and the "downloaded" mark are
   drawn for this program in the Keyline style (24 px grid, 2 px round
   stroke).
   The Discord mark (`src/ui/controls/icons*/discord.svg`) is
-  `brand-discord` from [Tabler Icons](https://github.com/tabler/tabler-icons)
-  3.59.0, [MIT licence](src/ui/controls/LICENSE-Tabler-Icons.txt),
-  copyright 2020-2026 Paweł Kuna, in the same line style, with only the
-  colour set; the mark is a trademark of Discord Inc.
+  the filled `brand-discord` from
+  [Tabler Icons](https://github.com/tabler/tabler-icons) 3.60.0,
+  [MIT licence](src/ui/controls/LICENSE-Tabler-Icons.txt), copyright
+  2020-2026 Paweł Kuna, with only the colour set (filled, so that it never
+  reads as the gamepad beside it); the mark is a trademark of Discord Inc.
   The site icons in `src/ui/library/icons/sites` (links to a film on IMDb,
   TMDB, AniList, MyAnimeList, Shikimori) take their marks from
   [Simple Icons](https://github.com/simple-icons/simple-icons), CC0-1.0;
@@ -67,12 +68,12 @@ and only the colour set.
 |---|---|---|
 | `src/ui/controls/icons/minus.svg` | Keyline Icons `minus` | MIT |
 | `src/ui/controls/icons/grip.svg` | Keyline Icons `grip-vertical` | MIT |
-| `src/ui/controls/icons/discord.svg` | Tabler Icons `brand-discord` | MIT |
+| `src/ui/controls/icons/discord.svg` | Tabler Icons `brand-discord` (filled) | MIT |
 | `src/ui/controls/icons/add.svg` | Keyline Icons `plus` | MIT |
 | `src/ui/controls/icons/audio.svg` | Keyline Icons `volume` | MIT |
 | `src/ui/controls/icons-dark/minus.svg` | Keyline Icons `minus` (dark) | MIT |
 | `src/ui/controls/icons-dark/grip.svg` | Keyline Icons `grip-vertical` (dark) | MIT |
-| `src/ui/controls/icons-dark/discord.svg` | Tabler Icons `brand-discord` (dark) | MIT |
+| `src/ui/controls/icons-dark/discord.svg` | Tabler Icons `brand-discord` (filled, dark) | MIT |
 | `src/ui/controls/icons-dark/add.svg` | Keyline Icons `plus` (dark) | MIT |
 | `src/ui/controls/icons-dark/audio.svg` | Keyline Icons `volume` (dark) | MIT |
 | `src/ui/controls/icons/back.svg` | Keyline Icons `arrow-left` | MIT |
@@ -129,10 +130,10 @@ and only the colour set.
 | `src/ui/controls/icons-dark/music.svg` | Keyline Icons `music-note` (dark) | MIT |
 | `src/ui/controls/icons/palette.svg` | Keyline Icons `palette` | MIT |
 | `src/ui/controls/icons-dark/palette.svg` | Keyline Icons `palette` (dark) | MIT |
-| `src/ui/controls/icons/pause.svg` | Keyline Icons `pause` | MIT |
-| `src/ui/controls/icons-dark/pause.svg` | Keyline Icons `pause` (dark) | MIT |
-| `src/ui/controls/icons/play.svg` | Keyline Icons `play` | MIT |
-| `src/ui/controls/icons-dark/play.svg` | Keyline Icons `play` (dark) | MIT |
+| `src/ui/controls/icons/pause.svg` | Keyline Icons `pause-fill` | MIT |
+| `src/ui/controls/icons-dark/pause.svg` | Keyline Icons `pause-fill` (dark) | MIT |
+| `src/ui/controls/icons/play.svg` | Keyline Icons `play-fill` | MIT |
+| `src/ui/controls/icons-dark/play.svg` | Keyline Icons `play-fill` (dark) | MIT |
 | `src/ui/controls/icons/retry.svg` | Keyline Icons `refresh-cw` | MIT |
 | `src/ui/controls/icons-dark/retry.svg` | Keyline Icons `refresh-cw` (dark) | MIT |
 | `src/ui/controls/icons/right.svg` | Keyline Icons `chevron-right` | MIT |
@@ -199,10 +200,8 @@ and only the colour set.
 | `src/ui/player/icons-dark/volumeOff.svg` | Keyline Icons `volume-x` (dark) | MIT |
 | `src/ui/music/icons/volumeOff.svg` | Keyline Icons `volume-x` | MIT |
 | `src/ui/music/icons/volume.svg` | Keyline Icons `volume` | MIT |
-| `src/ui/music/icons/more.svg` | Keyline Icons `more-vertical` | MIT |
 | `src/ui/music/icons-dark/volumeOff.svg` | Keyline Icons `volume-x` (dark) | MIT |
 | `src/ui/music/icons-dark/volume.svg` | Keyline Icons `volume` (dark) | MIT |
-| `src/ui/music/icons-dark/more.svg` | Keyline Icons `more-vertical` (dark) | MIT |
 | `src/ui/music/icons/music.svg` | Keyline Icons `music-note` | MIT |
 | `src/ui/music/icons-dark/music.svg` | Keyline Icons `music-note` (dark) | MIT |
 | `src/ui/music/icons/next.svg` | Keyline Icons `skip-forward-fill` | MIT |
@@ -221,21 +220,6 @@ and only the colour set.
 | `src/ui/music/icons-dark/repeatOne.svg` | Keyline Icons `repeat-1` (dark) | MIT |
 | `src/ui/music/icons/shuffle.svg` | Keyline Icons `shuffle` | MIT |
 | `src/ui/music/icons-dark/shuffle.svg` | Keyline Icons `shuffle` (dark) | MIT |
-| `src/ui/library/icons/livetv.svg` | Keyline Icons `broadcast` | MIT |
-| `src/ui/player/icons/speed-0_5x.svg` | Part of this program: the speed dial with the speed 0.5x drawn in it, as outlines | GPL-2.0-or-later |
-| `src/ui/player/icons-dark/speed-0_5x.svg` | Part of this program: the speed dial with the speed 0.5x drawn in it, as outlines (dark) | GPL-2.0-or-later |
-| `src/ui/player/icons/speed-0_75x.svg` | Part of this program: the speed dial with the speed 0.75x drawn in it, as outlines | GPL-2.0-or-later |
-| `src/ui/player/icons-dark/speed-0_75x.svg` | Part of this program: the speed dial with the speed 0.75x drawn in it, as outlines (dark) | GPL-2.0-or-later |
-| `src/ui/player/icons/speed-1x.svg` | Part of this program: the speed dial with the speed 1x drawn in it, as outlines | GPL-2.0-or-later |
-| `src/ui/player/icons-dark/speed-1x.svg` | Part of this program: the speed dial with the speed 1x drawn in it, as outlines (dark) | GPL-2.0-or-later |
-| `src/ui/player/icons/speed-1_25x.svg` | Part of this program: the speed dial with the speed 1.25x drawn in it, as outlines | GPL-2.0-or-later |
-| `src/ui/player/icons-dark/speed-1_25x.svg` | Part of this program: the speed dial with the speed 1.25x drawn in it, as outlines (dark) | GPL-2.0-or-later |
-| `src/ui/player/icons/speed-1_5x.svg` | Part of this program: the speed dial with the speed 1.5x drawn in it, as outlines | GPL-2.0-or-later |
-| `src/ui/player/icons-dark/speed-1_5x.svg` | Part of this program: the speed dial with the speed 1.5x drawn in it, as outlines (dark) | GPL-2.0-or-later |
-| `src/ui/player/icons/speed-1_75x.svg` | Part of this program: the speed dial with the speed 1.75x drawn in it, as outlines | GPL-2.0-or-later |
-| `src/ui/player/icons-dark/speed-1_75x.svg` | Part of this program: the speed dial with the speed 1.75x drawn in it, as outlines (dark) | GPL-2.0-or-later |
-| `src/ui/player/icons/speed-2x.svg` | Part of this program: the speed dial with the speed 2x drawn in it, as outlines | GPL-2.0-or-later |
-| `src/ui/player/icons-dark/speed-2x.svg` | Part of this program: the speed dial with the speed 2x drawn in it, as outlines (dark) | GPL-2.0-or-later |
 | `src/ui/library/icons/sites/anilist.svg` | Simple Icons `anilist` (16.38.1) on a rounded tile in the site's colours | CC0-1.0 (the mark is a trademark of its owner) |
 | `src/ui/library/icons/sites/imdb.svg` | Simple Icons `imdb` (16.38.1) on a rounded tile in the site's colours | CC0-1.0 (the mark is a trademark of its owner) |
 | `src/ui/library/icons/sites/myanimelist.svg` | Simple Icons `myanimelist` (16.38.1) on a rounded tile in the site's colours | CC0-1.0 (the mark is a trademark of its owner) |
@@ -244,3 +228,31 @@ and only the colour set.
 | `src/ui/library/icons/sites/tvdb.svg` | [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) `svg/tvdb.svg`, unchanged | Apache-2.0 (the mark is a trademark of its owner) |
 | `src/ui/player/icons/speed.svg` | Part of this program: a speed dial drawn for it in the Keyline Icons style (24 px grid, 2 px round stroke) | GPL-2.0-or-later |
 | `src/ui/player/icons-dark/speed.svg` | Part of this program: the same speed dial (dark) | GPL-2.0-or-later |
+| `src/ui/controls/icons/user.svg` | Keyline Icons `user` | MIT |
+| `src/ui/controls/icons-dark/user.svg` | Keyline Icons `user` (dark) | MIT |
+| `src/ui/controls/icons/remote.svg` | Keyline Icons `remote-control` | MIT |
+| `src/ui/controls/icons-dark/remote.svg` | Keyline Icons `remote-control` (dark) | MIT |
+| `src/ui/controls/icons/update.svg` | Keyline Icons `circle-arrow-down` | MIT |
+| `src/ui/controls/icons-dark/update.svg` | Keyline Icons `circle-arrow-down` (dark) | MIT |
+| `src/ui/controls/icons/from-start.svg` | Keyline Icons `skip-back` | MIT |
+| `src/ui/controls/icons-dark/from-start.svg` | Keyline Icons `skip-back` (dark) | MIT |
+| `src/ui/controls/icons/undo.svg` | Keyline Icons `undo` | MIT |
+| `src/ui/controls/icons-dark/undo.svg` | Keyline Icons `undo` (dark) | MIT |
+| `src/ui/controls/icons/record.svg` | Keyline Icons `circle-record` | MIT |
+| `src/ui/controls/icons-dark/record.svg` | Keyline Icons `circle-record` (dark) | MIT |
+| `src/ui/controls/icons/globe.svg` | Keyline Icons `globe` | MIT |
+| `src/ui/controls/icons-dark/globe.svg` | Keyline Icons `globe` (dark) | MIT |
+| `src/ui/controls/icons/sort-ascending.svg` | Keyline Icons `arrow-up-narrow-wide` | MIT |
+| `src/ui/controls/icons-dark/sort-ascending.svg` | Keyline Icons `arrow-up-narrow-wide` (dark) | MIT |
+| `src/ui/controls/icons/sort-descending.svg` | Keyline Icons `arrow-down-wide-narrow` | MIT |
+| `src/ui/controls/icons-dark/sort-descending.svg` | Keyline Icons `arrow-down-wide-narrow` (dark) | MIT |
+| `src/ui/controls/icons/star.svg` | Keyline Icons `star-fill` | MIT |
+| `src/ui/controls/icons-dark/star.svg` | Keyline Icons `star-fill` (dark) | MIT |
+| `src/ui/controls/icons/livetv.svg` | Keyline Icons `broadcast` | MIT |
+| `src/ui/controls/icons-dark/livetv.svg` | Keyline Icons `broadcast` (dark) | MIT |
+| `src/ui/controls/icons/folder.svg` | Keyline Icons `folder-open` | MIT |
+| `src/ui/controls/icons-dark/folder.svg` | Keyline Icons `folder-open` (dark) | MIT |
+| `src/ui/controls/icons/stable-volume.svg` | Keyline Icons `waves` | MIT |
+| `src/ui/controls/icons-dark/stable-volume.svg` | Keyline Icons `waves` (dark) | MIT |
+| `src/ui/controls/icons/record-series.svg` | Keyline Icons `calendar-record` | MIT |
+| `src/ui/controls/icons-dark/record-series.svg` | Keyline Icons `calendar-record` (dark) | MIT |

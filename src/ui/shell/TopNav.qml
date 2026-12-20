@@ -376,7 +376,7 @@ FocusScope {
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
                         source: Icons.down
-                        size: 16
+                        size: Theme.iconSizeSmall - 2
                         color: Theme.textSecondary
                     }
                 }

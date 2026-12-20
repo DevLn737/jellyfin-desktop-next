@@ -18,6 +18,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
@@ -298,7 +299,7 @@ MusicPage { width: 1280; height: 720 }
     QQuickItem* count = find(item, name);
     return count ? qvariant_cast<QString>(count->property("text")) : QString();
   };
-  CHECK(waitFor([&] { return countText("musicTabsCount_1").contains(QString::number(Albums)); }));
+  CHECK(waitFor([&] { return countText("musicTabsCount_1").contains(QLocale().toString(Albums)); }));
   CHECK(countText("musicTabsCount_0").isEmpty());
 
   // Songs are a list of rows, not cards.
@@ -308,7 +309,7 @@ MusicPage { width: 1280; height: 720 }
   QQuickItem* songs = find(item, "musicSongs");
   REQUIRE(songs != nullptr);
   CHECK(waitFor([&] { return songs->isVisible() && !grid->isVisible(); }));
-  CHECK(waitFor([&] { return countText("musicTabsCount_5").contains(QString::number(Tracks)); }));
+  CHECK(waitFor([&] { return countText("musicTabsCount_5").contains(QLocale().toString(Tracks)); }));
   CHECK(countText("musicTabsCount_1").isEmpty());
 
   // Nothing queued: no strip. With a track queued it shows its title.

@@ -92,7 +92,7 @@ T.ComboBox {
             anchors.rightMargin: Theme.spacing
             anchors.verticalCenter: parent.verticalCenter
             source: Icons.check
-            size: 18
+            size: Theme.iconSizeSmall
             color: colors.text
         }
         background: Item {

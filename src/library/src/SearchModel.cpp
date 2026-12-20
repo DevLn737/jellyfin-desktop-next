@@ -131,23 +131,6 @@ namespace jfd::library {
       m_counts = counts;
       Q_EMIT countsChanged();
     }
-    QList<ItemListModel::Entry> movies, series, episodes, people, music;
-    const QSize thumbPixels =
-        cardImageSize(CardShape::Thumb, m_options.cardWidth * 16 / 9, m_options.devicePixelRatio);
-    for (const ItemListModel::Entry& entry : m_all) {
-      const QString kind = kindOf(entry.item.type);
-      if (kind == QLatin1String("movies")) movies.append(entry);
-      else if (kind == QLatin1String("series")) series.append(entry);
-      else if (kind == QLatin1String("episodes"))
-        episodes.append({entry.item, cardImageUrl(m_client, entry.item, CardShape::Thumb, thumbPixels)});
-      else if (kind == QLatin1String("people")) people.append(entry);
-      else if (kind == QLatin1String("music")) music.append(entry);
-    }
-    m_movies.setEntries(std::move(movies));
-    m_series.setEntries(std::move(series));
-    m_episodes.setEntries(std::move(episodes));
-    m_peopleResults.setEntries(std::move(people));
-    m_music.setEntries(std::move(music));
     // The best match among films, series and episodes: a name equal to the
     // text, else one starting with it; films and series first, then the
     // server's order.
@@ -168,8 +151,28 @@ namespace jfd::library {
         bestScore = score;
       }
     }
+    QList<ItemListModel::Entry> movies, series, episodes, people, music;
+    const QSize thumbPixels =
+        cardImageSize(CardShape::Thumb, m_options.cardWidth * 16 / 9, m_options.devicePixelRatio);
+    // The top result has its own block: not repeated in its row.
+    const bool bestShown = best != nullptr && m_all.size() > 1;
+    for (const ItemListModel::Entry& entry : m_all) {
+      if (bestShown && &entry == best) continue;
+      const QString kind = kindOf(entry.item.type);
+      if (kind == QLatin1String("movies")) movies.append(entry);
+      else if (kind == QLatin1String("series")) series.append(entry);
+      else if (kind == QLatin1String("episodes"))
+        episodes.append({entry.item, cardImageUrl(m_client, entry.item, CardShape::Thumb, thumbPixels)});
+      else if (kind == QLatin1String("people")) people.append(entry);
+      else if (kind == QLatin1String("music")) music.append(entry);
+    }
+    m_movies.setEntries(std::move(movies));
+    m_series.setEntries(std::move(series));
+    m_episodes.setEntries(std::move(episodes));
+    m_peopleResults.setEntries(std::move(people));
+    m_music.setEntries(std::move(music));
     QList<ItemListModel::Entry> shownBest;
-    if (best != nullptr && m_all.size() > 1) {
+    if (bestShown) {
       const QSize widePixels = cardImageSize(CardShape::Thumb, m_options.cardWidth * 16 / 9 * 3 / 2,
                                              m_options.devicePixelRatio);
       shownBest.append({best->item, cardImageUrl(m_client, best->item, CardShape::Thumb, widePixels)});

@@ -215,6 +215,10 @@ FocusScope {
                 title: qsTr("No rooms right now")
                 // Not "the server has none": rooms playing what this user
                 // may not see are not listed to them.
+                // Whoever may create one gets the button right here.
+                retryVisible: root.rooms.canCreate && !root.creating
+                actionText: qsTr("Create room")
+                onRetry: root.startCreating()
             }
 
             StateMessage {

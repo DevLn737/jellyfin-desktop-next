@@ -139,8 +139,12 @@
         <translation>Библиотеки, скрытые из Discord</translation>
     </message>
     <message>
-        <source>A newer version</source>
-        <translation>Новая версия</translation>
+        <source>Beta</source>
+        <translation>Бета</translation>
+    </message>
+    <message>
+        <source>Version %1</source>
+        <translation>Версия %1</translation>
     </message>
     <message>
         <source>Check</source>
@@ -197,10 +201,6 @@
     <message>
         <source>Update channel</source>
         <translation>Канал обновлений</translation>
-    </message>
-    <message>
-        <source>Beta (pre-release versions too)</source>
-        <translation>Бета (с предварительными версиями)</translation>
     </message>
     <message>
         <source>Stable</source>

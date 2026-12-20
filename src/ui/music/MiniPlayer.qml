@@ -199,6 +199,10 @@ Item {
                 }
                 onPressedChanged: if (!pressed) MusicSession.seek(value)
                 Accessible.name: qsTr("Position")
+                // The wheel: 5 s per notch.
+                WheelStepper {
+                    onStepped: (steps) => MusicSession.seek(Math.max(0, Math.min(MusicSession.duration, MusicSession.position + 5 * steps)))
+                }
             }
             Text {
                 id: length
@@ -220,13 +224,15 @@ Item {
 
             // The track's heart (once the server has said whether it is a
             // favourite).
-            ToggleIconButton {
+            IconButton {
                 objectName: "miniFavorite"
                 anchors.verticalCenter: parent.verticalCenter
                 visible: bar.trackItem.loaded && bar.trackItem.itemId === (MusicSession.currentTrack.id || "")
                 iconSource: bar.trackItem.favorite ? Icons.favorite : Icons.favoriteBorder
                 toolTipText: bar.trackItem.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
-                on: bar.trackItem.favorite
+                // On: the filled heart with the accent tint and dot, like
+                // Shuffle and Repeat beside it.
+                active: bar.trackItem.favorite
                 onClicked: bar.trackItem.toggleFavorite()
             }
             // A speaker before the volume, so it does not read as a second
@@ -252,6 +258,7 @@ Item {
                 }
                 onMoved: MusicSession.volume = Math.round(value)
                 Accessible.name: qsTr("Volume")
+                VolumeWheel {}
             }
             IconButton {
                 id: expand

@@ -222,10 +222,10 @@ FocusScope {
                         objectName: "heroScore"
                         visible: (slide.communityRating || 0) > 0
                         spacing: 4
-                        Text {
-                            text: "★"
-                            color: "#f5c04a"
-                            font.pixelSize: Theme.fontSizeLarge
+                        Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            source: Icons.star
+                            size: Math.round(Theme.fontSizeLarge * 1.1)
                         }
                         Text {
                             text: Number(slide.communityRating || 0).toLocaleString(Qt.locale(), "f", 1)
@@ -245,7 +245,7 @@ FocusScope {
                     color: Theme.text
                     opacity: 0.78
                     font.pixelSize: Theme.fontSizeBody
-                    lineHeight: 1.35
+                    lineHeight: Theme.bodyLineHeight
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     elide: Text.ElideRight
@@ -320,6 +320,10 @@ FocusScope {
         hoverEnabled: true
         anchors.left: parent.left
         anchors.leftMargin: -banner.sideInset + Math.max(4, (banner.sideInset - width) / 2)
+        // Narrower than a button where the page margin is tight, so it
+        // never touches the title.
+        implicitWidth: Math.max(24, Math.min(Theme.controlHeight, banner.sideInset - 2 * Theme.spacingSmall))
+        opacity: hovered ? 1 : 0.75
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: banner.topInset / 2 - banner.bottomInset / 2
         square: true
@@ -334,6 +338,10 @@ FocusScope {
         hoverEnabled: true
         anchors.right: parent.right
         anchors.rightMargin: -banner.sideInset + Math.max(4, (banner.sideInset - width) / 2)
+        // Narrower than a button where the page margin is tight, so it
+        // never touches the title.
+        implicitWidth: Math.max(24, Math.min(Theme.controlHeight, banner.sideInset - 2 * Theme.spacingSmall))
+        opacity: hovered ? 1 : 0.75
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: banner.topInset / 2 - banner.bottomInset / 2
         square: true

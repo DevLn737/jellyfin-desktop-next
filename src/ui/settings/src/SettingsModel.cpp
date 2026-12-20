@@ -182,8 +182,13 @@ namespace jfd::ui {
     case TypeRole:
       return typeName(int(setting.type));
     case LabelRole:
-    case Qt::DisplayRole:
-      return translated(context, setting.label);
+    case Qt::DisplayRole: {
+      // A label may name the running version ("Version %1").
+      QString label = translated(context, setting.label);
+      if (label.contains(QLatin1String("%1")))
+        label = label.arg(QCoreApplication::applicationVersion());
+      return label;
+    }
     case DescriptionRole:
       return translated(context, setting.description);
     case ValueRole:

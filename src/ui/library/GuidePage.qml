@@ -70,6 +70,9 @@ RoutePage {
     }
 
     readonly property var focused: guide ? guide.focusedProgram : ({})
+    // The focused programme's cell: the record menu opens beside it, not
+    // over the Record buttons above the grid.
+    property Item focusedCell: null
     readonly property bool focusedOnNow: guide !== null && focused.id !== undefined
         && focused.offset <= guide.nowMinutes && guide.nowMinutes < focused.offset + focused.length
     // Recording actions for the focused programme: not one that has ended.
@@ -105,7 +108,7 @@ RoutePage {
         case Qt.Key_PageDown: guide.pageFocus(1); break
         case Qt.Key_Home: guide.focusNow(); break
         case Qt.Key_Menu:
-            event.accepted = page.canRecordFocused && recordMenu.openFor(details)
+            event.accepted = page.canRecordFocused && recordMenu.openFor(page.focusedCell || details)
             return
         case Qt.Key_R:
             if (!page.canRecordFocused) {
@@ -225,6 +228,7 @@ RoutePage {
                     required property var modelData
                     objectName: "guideRecordAction"
                     text: modelData.text
+                    iconSource: modelData.icon
                     focusPolicy: Qt.NoFocus
                     enabled: !(Library.recorder && Library.recorder.busy)
                     onClicked: recordMenu.run(modelData.name)
@@ -422,6 +426,8 @@ RoutePage {
                     id: cell
                     required property var modelData
                     readonly property bool isFocused: row.focusedRow && page.focused.id === cell.modelData.id
+                    onIsFocusedChanged: if (isFocused) page.focusedCell = cell
+                    Component.onCompleted: if (isFocused) page.focusedCell = cell
                     readonly property bool onNow: page.guide !== null
                         && cell.modelData.offset <= page.guide.nowMinutes
                         && page.guide.nowMinutes < cell.modelData.offset + cell.modelData.length

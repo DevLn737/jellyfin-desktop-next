@@ -103,19 +103,20 @@ T.ItemDelegate {
                 progress: downloadState === "downloading"
                     ? (Downloads.progressRevision >= 0 ? Downloads.progressOf(card.model.itemId || "") : 0) : 0
             }
-            // Play, on focus or under the pointer.
+            // Play, on focus or under the pointer: the accent circle of
+            // every card's quick Play.
             Rectangle {
                 anchors.centerIn: parent
                 visible: card.hovered || card.visualFocus
                 width: Theme.tvMode ? 72 : 52
                 height: width
                 radius: width / 2
-                color: Qt.alpha(Overlay.text, 0.92)
+                color: Theme.accent
                 Icon {
                     anchors.centerIn: parent
                     source: Icons.play
-                    color: "#101010"
-                    size: parent.width * 0.45
+                    color: Theme.accentText
+                    size: Math.round(parent.width * 0.5)
                 }
             }
             Rectangle {
@@ -156,7 +157,7 @@ T.ItemDelegate {
                 text: card.model.overview || ""
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontSizeSmall
-                lineHeight: 1.25
+                lineHeight: Theme.bodyLineHeight
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight

@@ -48,4 +48,22 @@ QtObject {
     readonly property url grip: Qt.resolvedUrl("icons/grip.svg")
     readonly property url discord: Qt.resolvedUrl("icons/discord.svg")
     readonly property url minus: Qt.resolvedUrl("icons/minus.svg")
+    readonly property url user: Qt.resolvedUrl("icons/user.svg")
+    readonly property url remote: Qt.resolvedUrl("icons/remote.svg")
+    readonly property url update: Qt.resolvedUrl("icons/update.svg")
+    // "From the start": a skip back to the beginning (retry is "do again").
+    readonly property url fromStart: Qt.resolvedUrl("icons/from-start.svg")
+    // Undo a change, back to the default value.
+    readonly property url undo: Qt.resolvedUrl("icons/undo.svg")
+    readonly property url record: Qt.resolvedUrl("icons/record.svg")
+    readonly property url recordSeries: Qt.resolvedUrl("icons/record-series.svg")
+    // A web page with no icon of its own.
+    readonly property url globe: Qt.resolvedUrl("icons/globe.svg")
+    readonly property url sortAscending: Qt.resolvedUrl("icons/sort-ascending.svg")
+    readonly property url sortDescending: Qt.resolvedUrl("icons/sort-descending.svg")
+    // The rating star: filled, in gold on any theme.
+    readonly property url star: Qt.resolvedUrl("icons/star.svg")
+    readonly property url liveTv: Qt.resolvedUrl("icons/livetv.svg")
+    readonly property url folder: Qt.resolvedUrl("icons/folder.svg")
+    readonly property url stableVolume: Qt.resolvedUrl("icons/stable-volume.svg")
 }

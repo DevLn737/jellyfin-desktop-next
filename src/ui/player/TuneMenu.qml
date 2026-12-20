@@ -223,7 +223,7 @@ Rectangle {
                 SettingRow {
                     objectName: "tuneStableVolume"
                     text: qsTr("Stable volume")
-                    iconSource: PlayerIcons.volume
+                    iconSource: Icons.stableVolume
                     toggle: true
                     checked: PlayerSession.stableVolume
                     onClicked: PlayerSession.stableVolume = !PlayerSession.stableVolume
@@ -240,7 +240,7 @@ Rectangle {
                     objectName: "tuneStats"
                     text: menu.statsShown ? qsTr("Hide stats") : qsTr("Stats")
                     iconSource: PlayerIcons.stats
-                    value: "I"
+                    keyHint: "I"
                     chevron: false
                     onClicked: menu.statsToggled()
                 }
@@ -282,10 +282,10 @@ Rectangle {
                     namePrefix: "subtitleSize"
                     onPicked: (value) => PlayerSession.subtitleSize = value
                 }
-                Caption { text: qsTr("Position"); enabled: !menu.styledSubtitles }
+                // 16 px between the groups, 8 inside one.
+                Caption { text: qsTr("Position"); enabled: !menu.styledSubtitles; topPadding: Theme.spacingSmall }
                 Segmented {
                     objectName: "subtitlePlacements"
-                    width: Math.min(parent.width, 240)
                     enabled: !menu.styledSubtitles
                     options: [
                         { value: "", label: qsTr("Bottom") },
@@ -294,7 +294,7 @@ Rectangle {
                     current: PlayerSession.subtitlePlacement
                     onPicked: (value) => PlayerSession.subtitlePlacement = value
                 }
-                Caption { text: qsTr("Delay") }
+                Caption { text: qsTr("Delay"); topPadding: Theme.spacingSmall }
                 DelayRow {
                     objectName: "subtitleDelayRow"
                     value: PlayerSession.subtitleDelay
@@ -309,6 +309,8 @@ Rectangle {
     component SettingRow: T.ItemDelegate {
         id: row
         property string value
+        // The key that does the same, as a key chip.
+        property string keyHint
         property url iconSource
         property bool toggle: false
         property bool chevron: !toggle
@@ -356,6 +358,11 @@ Rectangle {
                     color: Overlay.textSecondary
                     font.pixelSize: Theme.fontSizeBody
                 }
+                KeyCap {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: row.keyHint.length > 0
+                    text: row.keyHint
+                }
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: row.chevron
@@ -380,9 +387,12 @@ Rectangle {
     }
 
     // One choice of a page, with a check on the one in use.
+    // One row height in every player menu (the settings rows, these, the
+    // speed menu).
     component ChoiceRow: ListItem {
         property bool selected: false
         width: content.width
+        implicitHeight: Theme.controlHeight + Theme.spacingTiny
         iconSource: selected ? Icons.check : ""
         reserveIcon: true
         highlighted: selected
@@ -504,7 +514,7 @@ Rectangle {
             objectName: "delayReset"
             focusPolicy: Qt.StrongFocus
             enabled: delay.value !== 0
-            iconSource: Icons.retry
+            iconSource: Icons.undo
             toolTipText: qsTr("Reset")
             onClicked: delay.adjusted(0)
         }

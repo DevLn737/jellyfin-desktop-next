@@ -99,6 +99,8 @@ namespace jfd::settings {
       safeArea.defaultValue = true;
       safeArea.label = QT_TRANSLATE_NOOP("CommonSettings", "Keep clear of the TV's edges");
       safeArea.description = QT_TRANSLATE_NOOP("CommonSettings", "In TV mode, for TVs that crop the picture");
+      // Only means something in TV mode.
+      safeArea.enabledWhen = keys::TvMode;
       section.settings.append(safeArea);
 
       SettingDescriptor focusFollowsMouse;

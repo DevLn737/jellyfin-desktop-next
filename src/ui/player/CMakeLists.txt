@@ -47,13 +47,6 @@ qt_add_qml_module(jfd_ui_player
     icons/pip.svg
     icons/play.svg
     icons/previous.svg
-    icons/speed-0_5x.svg
-    icons/speed-0_75x.svg
-    icons/speed-1_25x.svg
-    icons/speed-1_5x.svg
-    icons/speed-1_75x.svg
-    icons/speed-1x.svg
-    icons/speed-2x.svg
     icons/speed.svg
     icons/subtitles.svg
     icons/tune.svg
@@ -77,13 +70,6 @@ qt_add_qml_module(jfd_ui_player
     icons-dark/pip.svg
     icons-dark/play.svg
     icons-dark/previous.svg
-    icons-dark/speed-0_5x.svg
-    icons-dark/speed-0_75x.svg
-    icons-dark/speed-1_25x.svg
-    icons-dark/speed-1_5x.svg
-    icons-dark/speed-1_75x.svg
-    icons-dark/speed-1x.svg
-    icons-dark/speed-2x.svg
     icons-dark/speed.svg
     icons-dark/subtitles.svg
     icons-dark/tune.svg

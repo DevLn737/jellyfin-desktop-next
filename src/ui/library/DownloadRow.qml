@@ -101,8 +101,9 @@ T.ItemDelegate {
                 anchors.left: parent.left
                 anchors.margins: 4
                 size: 20
-                // Only what the status line does not say at a glance.
-                visible: row.inQueue && (row.downloadState === "paused" || row.downloadState === "failed")
+                // Only what the status line does not say at a glance: a
+                // failure ("Paused" is written beside it already).
+                visible: row.inQueue && row.downloadState === "failed"
                 downloadState: row.downloadState === "queued" && row.model.activity !== "idle" ? "downloading"
                              : row.downloadState === "queued" && row.model.activity === "idle" ? "queued"
                              : row.downloadState

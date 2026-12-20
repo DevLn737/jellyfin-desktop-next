@@ -15,7 +15,6 @@ QtObject {
     readonly property url repeat: Qt.resolvedUrl("icons/repeat.svg")
     readonly property url repeatOne: Qt.resolvedUrl("icons/repeatOne.svg")
     readonly property url queue: Qt.resolvedUrl("icons/queue.svg")
-    readonly property url more: Qt.resolvedUrl("icons/more.svg")
     readonly property url volume: Qt.resolvedUrl("icons/volume.svg")
     readonly property url volumeOff: Qt.resolvedUrl("icons/volumeOff.svg")
 }

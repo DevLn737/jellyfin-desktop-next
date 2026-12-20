@@ -111,30 +111,9 @@ RoutePage {
         onDoubleClicked: page.poke()
     }
 
-    // The mouse wheel on a value (the speed, the volume): one step per
-    // notch, up for more. A touchpad's exact scroll adds up to a step every
-    // 40 px; natural scrolling counts the way the fingers move.
-    component StepWheel: WheelHandler {
-        id: stepWheel
-        // Wheel units: 120 per notch.
-        property real pending: 0
-        signal stepped(int steps)
-        target: null
-        orientation: Qt.Vertical
-        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: (event) => {
-            event.accepted = true
-            let delta = event.pixelDelta.y !== 0 ? event.pixelDelta.y * 3 : event.angleDelta.y
-            if (event.inverted) delta = -delta
-            if (delta === 0) return
-            if (pending !== 0 && (pending > 0) !== (delta > 0)) pending = 0
-            pending += delta
-            const steps = pending > 0 ? Math.floor(pending / 120) : Math.ceil(pending / 120)
-            if (steps === 0) return
-            pending -= steps * 120
-            stepWheel.stepped(steps)
-            page.poke()
-        }
+    // The wheel on a value (WheelStepper); any step shows the bars.
+    component StepWheel: WheelStepper {
+        onStepped: page.poke()
     }
 
     component OsdButton: IconButton {
@@ -548,7 +527,7 @@ RoutePage {
         }
         if (index < 0) return
         player.setRate(speeds[index])
-        notify(qsTr("Speed %1").arg(speeds[index] + "×"))
+        notify(qsTr("Speed %1").arg(Theme.speedText(speeds[index])))
     }
 
     function toggleMute() {
@@ -691,6 +670,12 @@ RoutePage {
                 page.player.setPaused(clickToggled.wasPaused)
             }
             page.toggleFullscreen()
+        }
+        // The wheel over the video: the volume, as in most desktop players
+        // (5 % a notch, with the volume notice).
+        StepWheel {
+            objectName: "videoWheel"
+            onStepped: (steps) => page.changeVolume(5 * steps)
         }
         // In a room: the click's pause, once no double-click came.
         Timer {
@@ -1323,22 +1308,21 @@ RoutePage {
                     id: timelineHover
                 }
 
-                // Where the intro, credits and the like are: a bright band
-                // on the line, over the track and under the handle.
+                // Where the intro, credits and the like are: a thin neutral
+                // line just above the track (never a fill on it, which read
+                // as "already watched"); its name is in the hover preview.
                 Repeater {
                     model: page.player.duration > 0 ? page.player.segments : []
                     delegate: Rectangle {
                         required property var modelData
                         objectName: "segmentMark"
-                        z: -0.5
                         x: timeline.leftPadding + modelData.start / page.player.duration * timeline.availableWidth
                         width: Math.max(3, (modelData.end - modelData.start) / page.player.duration * timeline.availableWidth)
-                        y: timeline.topPadding + timeline.availableHeight / 2 - height / 2
-                        height: 8
-                        radius: 2
-                        color: modelData.type === "Intro" || modelData.type === "Recap" || modelData.type === "Preview"
-                            ? Theme.accent : Overlay.text
-                        opacity: 0.75
+                        y: timeline.topPadding + timeline.availableHeight / 2 - timeline.trackHeight / 2 - height - 3
+                        height: 2
+                        radius: 1
+                        color: Overlay.text
+                        opacity: 0.6
                     }
                 }
 
@@ -1480,7 +1464,7 @@ RoutePage {
                         OsdButton {
                             objectName: "chapterPrevious"
                             anchors.verticalCenter: parent.verticalCenter
-                            implicitWidth: Math.round(Theme.controlHeight * 0.6)
+                            implicitWidth: Math.round(Theme.controlHeight * 0.8)  // 30 px: easy to hit
                             opacity: hovered || visualFocus ? 1 : 0.6
                             iconSource: Icons.left
                             iconSize: Math.round(Theme.iconSize * 0.73)
@@ -1499,7 +1483,7 @@ RoutePage {
                         OsdButton {
                             objectName: "chapterNext"
                             anchors.verticalCenter: parent.verticalCenter
-                            implicitWidth: Math.round(Theme.controlHeight * 0.6)
+                            implicitWidth: Math.round(Theme.controlHeight * 0.8)  // 30 px: easy to hit
                             opacity: hovered || visualFocus ? 1 : 0.6
                             iconSource: Icons.right
                             iconSize: Math.round(Theme.iconSize * 0.73)
@@ -1618,9 +1602,8 @@ RoutePage {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !page.tvMode && page.speedAvailable
                         iconSource: PlayerIcons.speed
-                        valueIconSource: PlayerIcons.speedFor(page.player.baseRate)
                         changed: Math.abs(page.player.baseRate - 1) > 0.001
-                        text: changed ? page.player.baseRate + "×" : ""
+                        text: changed ? Theme.speedText(page.player.baseRate) : ""
                         toolTipText: qsTr("Speed")
                         toolTipSuppressed: page.openMenu === "speed"
                         onClicked: page.toggleMenu("speed")
@@ -1711,7 +1694,7 @@ RoutePage {
                     objectName: "tvSpeed"
                     visible: page.speedAvailable
                     focusPolicy: Qt.TabFocus
-                    text: Math.abs(page.player.baseRate - 1) > 0.001 ? qsTr("Speed %1").arg(page.player.baseRate + "×")
+                    text: Math.abs(page.player.baseRate - 1) > 0.001 ? qsTr("Speed %1").arg(Theme.speedText(page.player.baseRate))
                                                                      : qsTr("Speed")
                     onClicked: page.toggleMenu("speed")
                 }
