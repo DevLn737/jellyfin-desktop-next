@@ -674,6 +674,10 @@
         <translation>Стабильная громкость</translation>
     </message>
     <message>
+        <source>Clear dialogue</source>
+        <translation>Чёткие голоса</translation>
+    </message>
+    <message>
         <source>Skip intros</source>
         <translation>Пропуск заставок</translation>
     </message>

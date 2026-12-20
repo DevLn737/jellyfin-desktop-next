@@ -155,6 +155,14 @@
         <translation>Тихие сцены громче, громкие тише</translation>
     </message>
     <message>
+        <source>Clear dialogue</source>
+        <translation>Чёткие голоса</translation>
+    </message>
+    <message>
+        <source>Voices louder than music and effects</source>
+        <translation>Голоса громче музыки и эффектов</translation>
+    </message>
+    <message>
         <source>Even out mixed-down sound</source>
         <translation>Выравнивать сведённый звук</translation>
     </message>

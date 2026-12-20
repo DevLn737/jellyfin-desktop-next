@@ -505,3 +505,56 @@ TEST_CASE("Stable volume raises a quiet tone, and the filter comes off again") {
   // Raised by the most the filter allows, 8 times (18 dB).
   CHECK(stable == doctest::Approx(8.0 * plain).epsilon(0.1));
 }
+
+TEST_CASE("Clear dialogue raises the centre of a 5.1 mix over its sides, and stacks with stable volume") {
+  const QString path = QDir::temp().filePath(QStringLiteral("jfd-dialogue-%1.pcm").arg(QCoreApplication::applicationPid()));
+  // The loudest sample from 1 s to 2 s of what mpv wrote, as stereo.
+  const auto peak = [&](const char* channel, const QByteArray& af) {
+    QFile::remove(path);
+    MpvPlayer::Options options;
+    options.audioOutput = QStringLiteral("pcm");
+    options.extra = {{"vo", "null"}, {"ao-pcm-file", path.toUtf8()}, {"ao-pcm-waveheader", "no"},
+                     {"audio-format", "s16"}, {"audio-samplerate", "48000"}, {"audio-channels", "stereo"}};
+    {
+      Fixture f(options);
+      REQUIRE(f.player.isValid());
+      f.player.setStringProperty("af", af);
+      const MediaEpoch epoch = f.files.advance();
+      // A sine at 1/8 of full scale, 12 dB down, in one channel of a 5.1 mix.
+      f.backend.load(epoch,
+                     {std::string("av://lavfi:sine=frequency=440:duration=3,volume=-12dB,pan=5.1|") + channel + "=c0",
+                      false, true});
+      REQUIRE(f.next<backend::SourceOpened>(epoch));
+      f.backend.start(epoch, std::nullopt);
+      REQUIRE(f.next<backend::PlaybackRestarted>(epoch));
+      f.backend.setPaused(epoch, false);
+      REQUIRE(f.next<backend::Ended>(epoch, [](auto&) { return true; }, 15000));
+      // A filter that failed to build would leave af empty.
+      CHECK(f.player.property("af").toList().size() == af.count('@'));
+    }
+    QFile file(path);
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    const QByteArray raw = file.readAll();
+    file.close();
+    QFile::remove(path);
+    const auto* samples = reinterpret_cast<const std::int16_t*>(raw.constData());
+    const qsizetype count = raw.size() / 2;
+    REQUIRE(count > 2 * 2 * 48000);
+    int loudest = 0;
+    for (qsizetype i = 2 * 48000; i < 2 * 2 * 48000; ++i) loudest = std::max(loudest, std::abs(int(samples[i])));
+    return loudest;
+  };
+  const QByteArray dialogue = jfd::playback::clearDialogueFilter(true);
+  const int centre = peak("FC", {});
+  const int side = peak("FL", {});
+  const int clearCentre = peak("FC", dialogue);
+  const int clearSide = peak("FL", dialogue);
+  INFO("centre ", centre, " -> ", clearCentre, ", side ", side, " -> ", clearSide);
+  // Measured with mpv 0.42: the centre about 3.3 times (+10.5 dB) against
+  // the usual mix-down, a side about half (-6 dB).
+  CHECK(clearCentre > 2.5 * centre);
+  CHECK(clearSide < 0.7 * side);
+  CHECK(double(clearCentre) / clearSide > 4.0 * centre / side);
+  // Both filters build together; stable volume then raises the quiet tone.
+  CHECK(peak("FC", jfd::playback::videoAudioFilters(true, true)) > clearCentre);
+}
