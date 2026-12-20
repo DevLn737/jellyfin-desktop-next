@@ -213,7 +213,7 @@ RoutePage {
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 // The same measure as every other list of tracks.
-                width: Math.min(parent.width, Theme.trackListWidth)
+                width: parent.width
                 visible: page.trackList
                 focus: page.trackList
                 clip: true
@@ -292,7 +292,7 @@ RoutePage {
                         ListView {
                             id: recentTracks
                             objectName: "musicRecentRow"
-                            width: Math.min(parent.width, Theme.trackListWidth)
+                            width: parent.width
                             height: contentHeight
                             interactive: false
                             keyNavigationEnabled: true

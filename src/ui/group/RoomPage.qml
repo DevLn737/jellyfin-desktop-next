@@ -109,246 +109,263 @@ FocusScope {
                 wrapMode: Text.Wrap
             }
 
-            // The room we are in: what it does, who is in it, and the way
-            // to the player or out.
-            Rectangle {
-                objectName: "roomPanel"
+            // The room beside its queue on a wide window (the queue under it
+            // on a narrow one), so neither leaves half the page empty.
+            Flow {
+                id: roomBody
+                objectName: "roomBody"
                 width: parent.width
-                height: Math.max(panel.implicitHeight, poster.visible ? poster.height : 0) + 2 * Theme.spacingLarge
-                radius: Theme.radiusLarge + 4
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.glassBorder
+                spacing: Theme.spacingLarge
+                readonly property bool sideBySide: width >= (Theme.tvMode ? 1400 : 1000)
+                readonly property real queueWidth: sideBySide ? Math.round(Math.min(560, Math.max(360, width * 0.34))) : width
 
-                // What the room plays: its poster (through the library's
-                // image provider, "jfd", as every other poster).
+                // The room we are in: what it does, who is in it, and the way
+                // to the player or out.
                 Rectangle {
-                    id: poster
-                    objectName: "roomPoster"
-                    x: Theme.spacingLarge + 4
-                    y: Theme.spacingLarge
-                    visible: root.posterUrl.length > 0 && parent.width >= 560
-                    width: visible ? (Theme.tvMode ? 160 : 112) : 0
-                    height: Math.round(width * 1.5)
-                    radius: Theme.radius
-                    color: Theme.surfaceRaised
-                    clip: true
-                    Image {
-                        anchors.fill: parent
-                        source: root.posterUrl.length > 0 ? "image://jfd/" + encodeURIComponent(root.posterUrl) : ""
-                        sourceSize.width: parent.width
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                    }
-                }
+                    objectName: "roomPanel"
+                    width: roomBody.sideBySide ? roomBody.width - roomBody.queueWidth - roomBody.spacing : roomBody.width
+                    height: Math.max(panel.implicitHeight, poster.visible ? poster.height : 0) + 2 * Theme.spacingLarge
+                    radius: Theme.radiusLarge + 4
+                    color: Theme.surface
+                    border.width: 1
+                    border.color: Theme.glassBorder
 
-                Column {
-                    id: panel
-                    x: poster.visible ? poster.x + poster.width + Theme.spacingLarge : Theme.spacingLarge + 4
-                    y: Theme.spacingLarge
-                    width: parent.width - x - (Theme.spacingLarge + 4)
-                    spacing: Theme.spacing
-
-                    Row {
-                        spacing: Theme.spacingSmall
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 10
-                            height: 10
-                            radius: 5
-                            color: root.group.connected ? Theme.success : Theme.error
-                        }
-                        Text {
-                            objectName: "groupState"
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: (qsTr("You are in the room") + " · " + root.stateText(root.group.state)).toUpperCase()
-                            color: root.group.connected ? Theme.success : Theme.error
-                            font.pixelSize: Theme.fontSizeSmall
-                            font.weight: Theme.fontWeightHeavy
-                            font.letterSpacing: 0.8
+                    // What the room plays: its poster (through the library's
+                    // image provider, "jfd", as every other poster).
+                    Rectangle {
+                        id: poster
+                        objectName: "roomPoster"
+                        x: Theme.spacingLarge + 4
+                        y: Theme.spacingLarge
+                        visible: root.posterUrl.length > 0 && parent.width >= 560
+                        width: visible ? (Theme.tvMode ? 160 : 112) : 0
+                        height: Math.round(width * 1.5)
+                        radius: Theme.radius
+                        color: Theme.surfaceRaised
+                        clip: true
+                        Image {
+                            anchors.fill: parent
+                            source: root.posterUrl.length > 0 ? "image://jfd/" + encodeURIComponent(root.posterUrl) : ""
+                            sourceSize.width: parent.width
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
                         }
                     }
 
-                    Text {
-                        objectName: "roomName"
-                        width: parent.width
-                        text: qsTr("Room «%1»").arg(root.group.groupName)
-                        color: Theme.text
-                        font.pixelSize: Theme.fontSizeHeadline
-                        font.weight: Theme.fontWeightHeavy
-                        elide: Text.ElideRight
-                    }
+                    Column {
+                        id: panel
+                        x: poster.visible ? poster.x + poster.width + Theme.spacingLarge : Theme.spacingLarge + 4
+                        y: Theme.spacingLarge
+                        width: parent.width - x - (Theme.spacingLarge + 4)
+                        spacing: Theme.spacing
 
-                    // What plays, the speed and how well we keep up.
-                    Text {
-                        width: parent.width
-                        visible: text.length > 0
-                        text: {
-                            const parts = []
-                            for (const entry of root.group.queue)
-                                if (entry.current && entry.name.length > 0) parts.push(entry.name)
-                            const sync = root.syncText()
-                            if (sync.length > 0) parts.push(sync)
-                            return parts.join(" · ")
-                        }
-                        color: root.group.connected ? Theme.textSecondary : Theme.error
-                        font.pixelSize: Theme.fontSizeBody
-                        elide: Text.ElideRight
-                    }
-                    // The speed is changed in the player, by anyone in the
-                    // room; here it is only shown.
-                    Text {
-                        objectName: "rateText"
-                        // Only an unusual speed is worth a line.
-                        visible: root.group.rateSupported && Math.abs(root.group.rate - 1) > 0.001
-                        text: qsTr("Speed for everyone: %1").arg(Theme.speedText(root.group.rate))
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.fontSizeBody
-                    }
-
-                    // The members: initials and names. With the server's Room
-                    // Members plugin also where each one is (stock Jellyfin
-                    // shares no other member's). Delays are in the stats.
-                    Flow {
-                        width: parent.width
-                        spacing: Theme.spacingSmall
-                        Repeater {
-                            objectName: "memberList"
-                            model: root.group.members.length > 0 ? root.group.members : root.group.participants
+                        Row {
+                            spacing: Theme.spacingSmall
                             Rectangle {
-                                id: chip
-                                required property var modelData
-                                required property int index
-                                readonly property string name: typeof modelData === "string" ? modelData : modelData.name
-                                readonly property string detail: typeof modelData === "string" ? "" : root.memberDetail(modelData)
-                                readonly property real natural: chipRow.implicitWidth + 2 * 6 + 8
-                                // Never narrower than it has been: a
-                                // shorter line does not pull the chips
-                                // after it back and forth.
-                                width: Math.max(natural, root.chipWidths[name] || 0)
-                                onNaturalChanged: if (natural > (root.chipWidths[name] || 0)) root.chipWidths[name] = natural
-                                height: detail.length > 0 ? 48 : 36
-                                radius: height / 2
-                                color: Qt.alpha(Theme.text, 0.06)
-                                Accessible.role: Accessible.StaticText
-                                Accessible.name: detail.length > 0 ? name + ", " + detail : name
-                                Row {
-                                    id: chipRow
-                                    x: 4
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: Theme.spacingSmall
-                                    Rectangle {
-                                        width: 28
-                                        height: 28
-                                        radius: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 10
+                                height: 10
+                                radius: 5
+                                color: root.group.connected ? Theme.success : Theme.error
+                            }
+                            Text {
+                                objectName: "groupState"
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: (qsTr("You are in the room") + " · " + root.stateText(root.group.state)).toUpperCase()
+                                color: root.group.connected ? Theme.success : Theme.error
+                                font.pixelSize: Theme.fontSizeSmall
+                                font.weight: Theme.fontWeightHeavy
+                                font.letterSpacing: 0.8
+                            }
+                        }
+
+                        Text {
+                            objectName: "roomName"
+                            width: parent.width
+                            text: qsTr("Room «%1»").arg(root.group.groupName)
+                            color: Theme.text
+                            font.pixelSize: Theme.fontSizeHeadline
+                            font.weight: Theme.fontWeightHeavy
+                            elide: Text.ElideRight
+                        }
+
+                        // What plays, the speed and how well we keep up.
+                        Text {
+                            width: parent.width
+                            visible: text.length > 0
+                            text: {
+                                const parts = []
+                                for (const entry of root.group.queue)
+                                    if (entry.current && entry.name.length > 0) parts.push(entry.name)
+                                const sync = root.syncText()
+                                if (sync.length > 0) parts.push(sync)
+                                return parts.join(" · ")
+                            }
+                            color: root.group.connected ? Theme.textSecondary : Theme.error
+                            font.pixelSize: Theme.fontSizeBody
+                            elide: Text.ElideRight
+                        }
+                        // The speed is changed in the player, by anyone in the
+                        // room; here it is only shown.
+                        Text {
+                            objectName: "rateText"
+                            // Only an unusual speed is worth a line.
+                            visible: root.group.rateSupported && Math.abs(root.group.rate - 1) > 0.001
+                            text: qsTr("Speed for everyone: %1").arg(Theme.speedText(root.group.rate))
+                            color: Theme.textSecondary
+                            font.pixelSize: Theme.fontSizeBody
+                        }
+
+                        // The members: initials and names. With the server's Room
+                        // Members plugin also where each one is (stock Jellyfin
+                        // shares no other member's). Delays are in the stats.
+                        Flow {
+                            width: parent.width
+                            spacing: Theme.spacingSmall
+                            Repeater {
+                                objectName: "memberList"
+                                model: root.group.members.length > 0 ? root.group.members : root.group.participants
+                                Rectangle {
+                                    id: chip
+                                    required property var modelData
+                                    required property int index
+                                    readonly property string name: typeof modelData === "string" ? modelData : modelData.name
+                                    readonly property string detail: typeof modelData === "string" ? "" : root.memberDetail(modelData)
+                                    readonly property real natural: chipRow.implicitWidth + 2 * 6 + 8
+                                    // Never narrower than it has been: a
+                                    // shorter line does not pull the chips
+                                    // after it back and forth.
+                                    width: Math.max(natural, root.chipWidths[name] || 0)
+                                    onNaturalChanged: if (natural > (root.chipWidths[name] || 0)) root.chipWidths[name] = natural
+                                    height: detail.length > 0 ? 48 : 36
+                                    radius: height / 2
+                                    color: Qt.alpha(Theme.text, 0.06)
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: detail.length > 0 ? name + ", " + detail : name
+                                    Row {
+                                        id: chipRow
+                                        x: 4
                                         anchors.verticalCenter: parent.verticalCenter
-                                        color: Theme.avatarColor(chip.name)
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: chip.name.charAt(0).toUpperCase()
-                                            color: "white"
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            font.weight: Theme.fontWeightHeavy
+                                        spacing: Theme.spacingSmall
+                                        Rectangle {
+                                            width: 28
+                                            height: 28
+                                            radius: 14
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: Theme.avatarColor(chip.name)
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: chip.name.charAt(0).toUpperCase()
+                                                color: "white"
+                                                font.pixelSize: Theme.fontSizeSmall
+                                                font.weight: Theme.fontWeightHeavy
+                                            }
                                         }
-                                    }
-                                    Column {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        Text {
-                                            text: chip.name
-                                            color: Theme.text
-                                            font.pixelSize: Theme.fontSizeBody
-                                            font.weight: Theme.fontWeightBold
-                                        }
-                                        Text {
-                                            objectName: "memberDetail"
-                                            visible: chip.detail.length > 0
-                                            text: chip.detail
-                                            color: Theme.textSecondary
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            // Even digits: times tick without
-                                            // the line changing width.
-                                            font.features: { "tnum": 1 }
+                                        Column {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            Text {
+                                                text: chip.name
+                                                color: Theme.text
+                                                font.pixelSize: Theme.fontSizeBody
+                                                font.weight: Theme.fontWeightBold
+                                            }
+                                            Text {
+                                                objectName: "memberDetail"
+                                                visible: chip.detail.length > 0
+                                                text: chip.detail
+                                                color: Theme.textSecondary
+                                                font.pixelSize: Theme.fontSizeSmall
+                                                // Even digits: times tick without
+                                                // the line changing width.
+                                                font.features: { "tnum": 1 }
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                    Flow {
-                        width: parent.width
-                        spacing: Theme.spacingSmall
-                        topPadding: Theme.spacingSmall
-                        // Back to the room's film after looking around the
-                        // library: Back from the player leaves the playback
-                        // (the room plays on), this returns to it where the
-                        // room is now, without pausing anyone.
-                        ActionButton {
-                            objectName: "openPlayerButton"
-                            visible: queue.count > 0 && root.group.state !== "idle" && root.group.state !== ""
-                            // The safe default for a gamepad's A: never Leave.
-                            focus: visible
-                            primary: true
-                            iconSource: Icons.play
-                            text: qsTr("Watch")
-                            onClicked: {
-                                if (root.group.watching)
-                                    Navigator.navigate("player")
-                                else
-                                    root.group.returnToWatching()
+                        Flow {
+                            width: parent.width
+                            spacing: Theme.spacingSmall
+                            topPadding: Theme.spacingSmall
+                            // Back to the room's film after looking around the
+                            // library: Back from the player leaves the playback
+                            // (the room plays on), this returns to it where the
+                            // room is now, without pausing anyone.
+                            ActionButton {
+                                objectName: "openPlayerButton"
+                                visible: queue.count > 0 && root.group.state !== "idle" && root.group.state !== ""
+                                // The safe default for a gamepad's A: never Leave.
+                                focus: visible
+                                primary: true
+                                iconSource: Icons.play
+                                text: qsTr("Watch")
+                                onClicked: {
+                                    if (root.group.watching)
+                                        Navigator.navigate("player")
+                                    else
+                                        root.group.returnToWatching()
+                                }
+                            }
+                            // Something else for everyone: pick it in the
+                            // library, Play starts it for the whole room.
+                            ActionButton {
+                                objectName: "chooseButton"
+                                iconSource: Icons.library
+                                text: queue.count > 0 ? qsTr("Choose another") : qsTr("Choose")
+                                onClicked: Navigator.navigate("home")
+                            }
+                            ActionButton {
+                                objectName: "nextButton"
+                                text: qsTr("Next")
+                                visible: queue.count > 1
+                                onClicked: root.group.next()
+                            }
+                            ActionButton {
+                                id: leaveButton
+                                objectName: "leaveButton"
+                                text: qsTr("Leave room")
+                                enabled: !root.group.busy
+                                onClicked: root.group.leaveGroup()
                             }
                         }
-                        // Something else for everyone: pick it in the
-                        // library, Play starts it for the whole room.
-                        ActionButton {
-                            objectName: "chooseButton"
-                            iconSource: Icons.library
-                            text: queue.count > 0 ? qsTr("Choose another") : qsTr("Choose")
-                            onClicked: Navigator.navigate("home")
-                        }
-                        ActionButton {
-                            objectName: "nextButton"
-                            text: qsTr("Next")
-                            visible: queue.count > 1
-                            onClicked: root.group.next()
-                        }
-                        ActionButton {
-                            id: leaveButton
-                            objectName: "leaveButton"
-                            text: qsTr("Leave room")
-                            enabled: !root.group.busy
-                            onClicked: root.group.leaveGroup()
-                        }
                     }
                 }
-            }
 
-            SectionHeader {
-                text: qsTr("Queue")
-            }
-            Column {
-                width: Math.min(parent.width, 720)
-                Repeater {
-                    id: queue
-                    objectName: "queueList"
-                    model: root.group.queue
-                    ListItem {
-                        required property var modelData
+                Column {
+                    objectName: "roomQueue"
+                    width: roomBody.queueWidth
+                    spacing: Theme.spacingSmall
+                    SectionHeader {
                         width: parent.width
-                        iconSource: modelData.current ? Icons.play : ""
-                        text: modelData.name.length > 0 ? modelData.name : qsTr("Loading…")
-                        highlighted: modelData.current
-                        // Shown, not pressed: no hover, no focus.
-                        hoverEnabled: false
-                        focusPolicy: Qt.NoFocus
+                        text: qsTr("Queue")
                     }
-                }
-                Text {
-                    visible: queue.count === 0
-                    width: parent.width
-                    text: qsTr("Queue is empty")
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.fontSizeBody
-                    wrapMode: Text.Wrap
+                    Column {
+                        width: parent.width
+                        Repeater {
+                            id: queue
+                            objectName: "queueList"
+                            model: root.group.queue
+                            ListItem {
+                                required property var modelData
+                                width: parent.width
+                                iconSource: modelData.current ? Icons.play : ""
+                                text: modelData.name.length > 0 ? modelData.name : qsTr("Loading…")
+                                highlighted: modelData.current
+                                // Shown, not pressed: no hover, no focus.
+                                hoverEnabled: false
+                                focusPolicy: Qt.NoFocus
+                            }
+                        }
+                        Text {
+                            visible: queue.count === 0
+                            width: parent.width
+                            text: qsTr("Queue is empty")
+                            color: Theme.textSecondary
+                            font.pixelSize: Theme.fontSizeBody
+                            wrapMode: Text.Wrap
+                        }
+                    }
                 }
             }
         }

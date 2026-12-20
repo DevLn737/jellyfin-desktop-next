@@ -53,15 +53,20 @@ T.Button {
 
     // Icon and text centred: a button wider than its label (a minimum
     // width, a full-width form button) keeps the label in its middle.
+    // The row's width comes from its children and the label's width from
+    // this box, never from the row itself: a loop there laid the row out
+    // before its label had a width, so the label started at the centre.
     contentItem: Item {
-        implicitWidth: contentRow.implicitWidth
-        implicitHeight: contentRow.implicitHeight
+        id: contentBox
+        // From the natural sizes: the row's own width follows the label's
+        // width, which follows this box.
+        implicitWidth: (buttonIcon.visible ? buttonIcon.width + contentRow.spacing : 0) + buttonLabel.implicitWidth
+        implicitHeight: Math.max(buttonIcon.visible ? buttonIcon.height : 0, buttonLabel.implicitHeight)
         opacity: control.enabled ? 1 : 0.45
 
         Row {
             id: contentRow
             anchors.centerIn: parent
-            width: Math.min(implicitWidth, parent.width)
             spacing: control.spacing
 
             Icon {
@@ -73,11 +78,13 @@ T.Button {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Text {
+                id: buttonLabel
+                objectName: "buttonLabel"
                 text: control.text
                 font: control.font
                 color: control.primary && control.enabled ? control.primaryOn : control.labelColor
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, contentRow.width - (buttonIcon.visible ? buttonIcon.width + contentRow.spacing : 0))
+                width: Math.max(0, Math.min(implicitWidth, contentBox.width - (buttonIcon.visible ? buttonIcon.width + contentRow.spacing : 0)))
                 elide: Text.ElideRight
             }
         }

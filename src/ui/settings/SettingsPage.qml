@@ -22,6 +22,12 @@ RoutePage {
     // Narrow windows drop the section list; the search field stays on top.
     readonly property bool wide: width >= 900
     readonly property int sideWidth: wide ? Math.min(300, Math.round(width * 0.24)) : 0
+    // The cards stop growing at this width; on a wider window the sections
+    // and the cards sit together in the middle, not against the left edge.
+    readonly property int cardsMaxWidth: 1100
+    readonly property real groupX: wide
+        ? Math.max(Theme.pageMargin, Math.round((width - sideWidth - Theme.spacingHuge - cardsMaxWidth) / 2))
+        : Theme.pageMargin
     readonly property bool searching: searchField.text.trim().length > 0
     // The section shown; while searching, the one whose card is at the top.
     property string currentSection: ""
@@ -104,7 +110,7 @@ RoutePage {
     // The left side: search and sections.
     Item {
         id: side
-        x: Theme.pageMargin
+        x: page.groupX
         y: Theme.spacingLarge
         width: page.wide ? page.sideWidth : page.width - 2 * Theme.pageMargin
         height: page.wide ? page.height - y : searchField.height
@@ -231,7 +237,7 @@ RoutePage {
         objectName: "settingsList"
         x: page.wide ? side.x + side.width + Theme.spacingHuge : 0
         y: page.wide ? 0 : side.y + side.height + Theme.spacingSmall
-        width: page.wide ? Math.min(page.width - x - Theme.pageMargin, 1100) : page.width
+        width: page.wide ? Math.min(page.width - x - Theme.pageMargin, page.cardsMaxWidth) : page.width
         height: page.height - y
         leftMargin: page.wide ? 0 : Theme.pageMargin
         rightMargin: page.wide ? 0 : Theme.pageMargin

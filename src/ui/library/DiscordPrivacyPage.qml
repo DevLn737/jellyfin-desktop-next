@@ -102,10 +102,11 @@ RoutePage {
 
         Column {
             id: content
-            x: Theme.pageMargin
-            y: Theme.spacingLarge
-            // As wide as a settings section, not the whole window.
+            // As wide as a settings section, not the whole window, and in
+            // the middle of a wide one.
             width: Math.min(flick.width - 2 * Theme.pageMargin, 720)
+            x: Math.max(Theme.pageMargin, Math.round((flick.width - width) / 2))
+            y: Theme.spacingLarge
             spacing: Theme.spacing
 
             // The weight of the settings sections' titles.
