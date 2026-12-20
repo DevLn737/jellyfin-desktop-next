@@ -543,6 +543,8 @@ namespace jfd::desktop {
     settle.label = QT_TRANSLATE_NOOP("PlayerSettings", "Wait for the display after switching");
     settle.description = QT_TRANSLATE_NOOP("PlayerSettings", "Longer helps slow TVs");
     settle.hidden = !platform::displayModesAvailable();
+    // Only while the display follows the video.
+    settle.enabledWhen = RefreshRateSwitchKey;
     // 2.x kept seconds (3 by default).
     settle.legacyKey = QStringLiteral("video.refreshrate.delay");
     settle.fromLegacy = [](const QVariant& seconds) -> QVariant {

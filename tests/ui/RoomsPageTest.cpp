@@ -686,7 +686,7 @@ TEST_CASE("Inside a room: each member's time with the server plugin, no pings (t
   };
   collect(scene.page());
   REQUIRE(details.size() == 3);
-  CHECK(details.at(0) == QStringLiteral("you · 1:58, paused"));
-  CHECK(details.at(1) == QStringLiteral("2:01, paused · 3 s ahead"));
+  CHECK(details.at(0) == QStringLiteral("you · 1:58 · paused"));
+  CHECK(details.at(1) == QStringLiteral("2:01 · paused · 3 s ahead"));
   CHECK(details.at(2) == QStringLiteral("loading"));
 }

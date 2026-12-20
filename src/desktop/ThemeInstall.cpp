@@ -231,6 +231,10 @@ namespace jfd::desktop {
     // keeps it.
     // "theme" (the default) is the accent of the look itself.
     QColor accent = depth ? ui::depthAccent() : ui::accentPresets().first().color;
+    // The look's own accent, for the "Theme default" swatch in the settings.
+    QColor themeAccent = accent;
+    if (file != nullptr && file->ownAccent)
+      themeAccent = QColor(file->colors.value(QStringLiteral("accent")).toString());
     bool ownAccentChosen = false;
     const QString accentId = settings.value(settings::keys::Accent).toString();
     if (accentId == QLatin1String("custom")) {
@@ -271,6 +275,7 @@ namespace jfd::desktop {
 
     const QColor shownAccent(palette.value(QStringLiteral("accent")).toString());
     m_theme->setProperty("colors", palette);
+    m_theme->setProperty("themeAccent", themeAccent);
     m_theme->setProperty("radiusOverride", radius);
     m_theme->setProperty("fontFamilyOverride", font);
     // Every text takes the application font, so the theme's family (Nunito

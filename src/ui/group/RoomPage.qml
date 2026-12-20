@@ -29,20 +29,36 @@ FocusScope {
         }
     }
 
+    // Per member (by name): whether "ahead/behind" shows, and the widest
+    // their chip has been. Positions update every second; the chips must
+    // not breathe or jump with them.
+    property var offsetShown: ({})
+    property var chipWidths: ({})
+
     // One member's line under the name (Room Members plugin): where they
-    // are, how far from us, whether the room waits for them. The ping is in
-    // the player's stats, not here.
+    // are, how far from us, whether the room waits for them, with one
+    // separator ("you · 1:58 · paused"). The ping is in the player's stats,
+    // not here.
     function memberDetail(member) {
         const parts = []
         if (member.self)
             parts.push(qsTr("you"))
-        if (member.buffering)
+        if (member.buffering) {
             parts.push(qsTr("loading"))
-        else if (member.hasPosition)
-            parts.push(member.paused ? qsTr("%1, paused").arg(member.positionText) : member.positionText)
-        // Positions come from reports every few seconds: smaller gaps are noise.
-        if (member.hasOffset && Math.abs(member.offsetMs) >= 2000) {
-            const seconds = Math.round(Math.abs(member.offsetMs) / 1000)
+        } else if (member.hasPosition) {
+            parts.push(member.positionText)
+            if (member.paused)
+                parts.push(qsTr("paused"))
+        }
+        // Positions come from reports every few seconds: smaller gaps are
+        // noise. Shown from 2 s, hidden again only under 1 s, so a gap
+        // around 2 s does not flicker in and out.
+        const gap = member.hasOffset ? Math.abs(member.offsetMs) : 0
+        const key = member.name || ""
+        const shown = offsetShown[key] === true ? gap >= 1000 : gap >= 2000
+        offsetShown[key] = shown
+        if (shown) {
+            const seconds = Math.max(1, Math.round(gap / 1000))
             parts.push(member.offsetMs > 0 ? qsTr("%1 s ahead").arg(seconds) : qsTr("%1 s behind").arg(seconds))
         }
         return parts.join(" · ")
@@ -185,7 +201,7 @@ FocusScope {
                         objectName: "rateText"
                         // Only an unusual speed is worth a line.
                         visible: root.group.rateSupported && Math.abs(root.group.rate - 1) > 0.001
-                        text: qsTr("Speed for everyone: %1").arg(Number(root.group.rate).toLocaleString(Qt.locale(), "g", 3) + "×")
+                        text: qsTr("Speed for everyone: %1").arg(Theme.speedText(root.group.rate))
                         color: Theme.textSecondary
                         font.pixelSize: Theme.fontSizeBody
                     }
@@ -205,7 +221,12 @@ FocusScope {
                                 required property int index
                                 readonly property string name: typeof modelData === "string" ? modelData : modelData.name
                                 readonly property string detail: typeof modelData === "string" ? "" : root.memberDetail(modelData)
-                                width: chipRow.implicitWidth + 2 * 6 + 8
+                                readonly property real natural: chipRow.implicitWidth + 2 * 6 + 8
+                                // Never narrower than it has been: a
+                                // shorter line does not pull the chips
+                                // after it back and forth.
+                                width: Math.max(natural, root.chipWidths[name] || 0)
+                                onNaturalChanged: if (natural > (root.chipWidths[name] || 0)) root.chipWidths[name] = natural
                                 height: detail.length > 0 ? 48 : 36
                                 radius: height / 2
                                 color: Qt.alpha(Theme.text, 0.06)
@@ -244,6 +265,9 @@ FocusScope {
                                             text: chip.detail
                                             color: Theme.textSecondary
                                             font.pixelSize: Theme.fontSizeSmall
+                                            // Even digits: times tick without
+                                            // the line changing width.
+                                            font.features: { "tnum": 1 }
                                         }
                                     }
                                 }

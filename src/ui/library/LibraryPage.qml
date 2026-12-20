@@ -179,16 +179,23 @@ RoutePage {
                     if (except !== filtersPopup) page.filtersOpen = false
                 }
 
-                // Collections instead of the movies: on or off.
-                ToolbarButton {
+                // Movies or their collections: a view switch, the same
+                // control as every other set of tabs (not a button that
+                // looks like the menus beside it).
+                Segmented {
                     objectName: "libraryShow"
                     visible: page.library !== null && page.library.canShowCollections
-                    text: qsTr("Collections")
-                    showIcon: false
-                    chevron: false
-                    checkable: true
-                    checked: page.library !== null && page.library.showCollections
-                    onToggled: if (page.library) page.library.showCollections = checked
+                    model: [
+                        { value: false, label: qsTr("Movies"), name: "libraryShowMovies" },
+                        { value: true, label: qsTr("Collections"), name: "libraryShowCollections" },
+                    ]
+                    currentValue: page.library !== null && page.library.showCollections
+                    onActivated: (value) => { if (page.library) page.library.showCollections = value }
+                }
+                Item {
+                    visible: page.library !== null && page.library.canShowCollections
+                    width: Theme.spacingSmall
+                    height: 1
                 }
 
                 // Filters: with the number in use; they drop down under it.
@@ -197,7 +204,9 @@ RoutePage {
                     objectName: "libraryFiltersButton"
                     readonly property int active: page.activeFilters.length
                     iconSource: Icons.filter
-                    text: qsTr("Filters")
+                    // How many are on: in the label ("Filters · 1"); as a
+                    // badge on the icon in a narrow window.
+                    text: active > 0 ? qsTr("Filters · %1").arg(active) : qsTr("Filters")
                     chevron: false
                     iconOnly: toolbar.narrow
                     Accessible.name: active > 0 ? qsTr("Filters · %1").arg(active) : qsTr("Filters")
@@ -208,7 +217,7 @@ RoutePage {
                         page.filtersOpen = open
                     }
                     Rectangle {
-                        visible: filtersButton.active > 0
+                        visible: filtersButton.active > 0 && toolbar.narrow
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.margins: -2
@@ -447,9 +456,10 @@ RoutePage {
                 objectName: "libraryCount"
                 height: Theme.tvMode ? 40 : 28
                 verticalAlignment: Text.AlignVCenter
-                // Not "0 items" beside an error, nor while the first page loads.
+                // Not "0 items" (beside an error, while the first page loads, or
+                // over "This library is empty", which says it already).
                 visible: page.library !== null && page.library.errorText.length === 0
-                         && !(page.library.loading && page.library.count === 0)
+                         && page.library.count > 0
                 text: page.library ? qsTr("%n item(s)", "", page.library.count) : ""
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontSizeBody
@@ -500,15 +510,6 @@ RoutePage {
             }
         }
 
-        StateMessage {
-            objectName: "libraryError"
-            Layout.fillWidth: true
-            Layout.preferredHeight: visible ? 200 : 0
-            visible: page.library && page.library.errorText.length > 0
-            kind: Library.online ? "error" : "offline"
-            description: page.library ? page.library.errorText : ""
-            onRetry: if (page.library) page.library.reload()
-        }
 
         RowLayout {
             Layout.fillWidth: true
@@ -551,6 +552,17 @@ RoutePage {
                     function onLetterLocated(letter, row) { grid.showRow(row) }
                 }
 
+                // A failure in the middle of the content, where an empty
+                // result would be.
+                StateMessage {
+                    objectName: "libraryError"
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width, 420)
+                    visible: page.library && page.library.errorText.length > 0
+                    kind: Library.online ? "error" : "offline"
+                    description: page.library ? page.library.errorText : ""
+                    onRetry: if (page.library) page.library.reload()
+                }
                 // Nothing at all, or nothing left by the filters (they can
                 // all go at once).
                 StateMessage {

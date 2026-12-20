@@ -13,10 +13,14 @@ Rectangle {
     property bool pressed: false
     // The fill when not lit: hover, for example.
     property color restColor: "transparent"
+    // How strong the lit fill is, and its outline: a selected row (chosen
+    // with the mouse) is a softer version of the focused one.
+    property real litAlpha: 0.28
+    property bool outlined: true
 
     radius: Theme.radius
-    color: pressed ? Qt.alpha(colors.accent, 0.42) : lit ? Qt.alpha(colors.accent, 0.28) : restColor
-    border.width: lit ? 1 : 0
+    color: pressed ? Qt.alpha(colors.accent, 0.42) : lit ? Qt.alpha(colors.accent, litAlpha) : restColor
+    border.width: lit && outlined ? 1 : 0
     border.color: Qt.alpha(colors.accent, 0.7)
 
     Rectangle {

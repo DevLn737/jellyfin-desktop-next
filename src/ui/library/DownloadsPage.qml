@@ -36,7 +36,7 @@ RoutePage {
         confirm.mode = "one"
         confirm.title = qsTr("Delete download")
         confirm.text = qsTr("Delete the downloaded file of \"%1\"? This frees %2. It stays on the server.")
-            .arg(name).arg(Downloads.formatBytes(Downloads.bytesOf(itemId)))
+            .arg(name).arg(Downloads.formatBytes(Downloads.bytesOf(itemId)).replace(/ /g, "\u00a0"))
         confirm.open()
     }
 
@@ -191,13 +191,14 @@ RoutePage {
                 onClicked: {
                     confirm.mode = "watched"
                     confirm.title = qsTr("Delete watched downloads")
-                    confirm.text = qsTr("Delete every watched download? This frees %1.").arg(Downloads.formatBytes(Downloads.watchedBytes))
+                    confirm.text = qsTr("Delete every watched download? This frees %1.").arg(Downloads.formatBytes(Downloads.watchedBytes).replace(/ /g, "\u00a0"))
                     confirm.open()
                 }
                 KeyNavigation.right: deleteAllButton
                 KeyNavigation.down: list
             }
-            // "Delete all" stands apart, in red.
+            // "Delete all downloads" stands apart: a plain button with red
+            // text, never the loudest thing on the page.
             Item {
                 visible: deleteAllButton.visible
                 implicitWidth: Theme.spacingHuge
@@ -207,14 +208,13 @@ RoutePage {
                 objectName: "deleteAllButton"
                 visible: page.tab === "downloaded" && Downloads.hasDownloads
                 iconSource: Icons.remove
-                primary: true
                 destructive: true
-                text: qsTr("Delete all")
+                text: qsTr("Delete all downloads")
                 onClicked: {
                     confirm.mode = "all"
                     confirm.title = qsTr("Delete all downloads")
                     confirm.text = qsTr("Delete every download, the queue included? This frees %1. Everything stays on the server.")
-                        .arg(Downloads.formatBytes(Downloads.usedBytes))
+                        .arg(Downloads.formatBytes(Downloads.usedBytes).replace(/ /g, "\u00a0"))
                     confirm.open()
                 }
                 KeyNavigation.down: list

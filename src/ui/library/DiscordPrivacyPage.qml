@@ -108,8 +108,18 @@ RoutePage {
             width: Math.min(flick.width - 2 * Theme.pageMargin, 720)
             spacing: Theme.spacing
 
-            Heading { text: page.title }
+            // The weight of the settings sections' titles.
+            Heading { text: page.title; font.weight: Theme.fontWeightHeavy }
 
+            // Each card has its title: what kinds of things, then which
+            // libraries.
+            Text {
+                width: parent.width
+                text: qsTr("Content types")
+                color: Theme.text
+                font.pixelSize: Theme.fontSizeLarge
+                font.weight: Theme.fontWeightBold
+            }
             Card {
                 Repeater {
                     model: [

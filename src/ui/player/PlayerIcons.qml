@@ -23,15 +23,6 @@ QtObject {
     readonly property url pip: Qt.resolvedUrl("icons/pip.svg")
     readonly property url volume: Qt.resolvedUrl("icons/volume.svg")
     readonly property url volumeOff: Qt.resolvedUrl("icons/volumeOff.svg")
-    // The speed dial with the speed written in it, for the speeds the speed
-    // menu offers; an empty url for any other speed (the button then writes
-    // the speed beside the plain dial).
-    function speedFor(rate) {
-        const known = { "0.5": "0_5", "0.75": "0_75", "1": "1", "1.25": "1_25",
-                        "1.5": "1_5", "1.75": "1_75", "2": "2" }
-        const key = known[String(Math.round(rate * 100) / 100)]
-        return key === undefined ? "" : Qt.resolvedUrl("icons/speed-" + key + "x.svg")
-    }
     readonly property url pipExit: Qt.resolvedUrl("icons/pipExit.svg")
     readonly property url quality: Qt.resolvedUrl("icons/quality.svg")
     readonly property url subtitleStyle: Qt.resolvedUrl("icons/subtitleStyle.svg")

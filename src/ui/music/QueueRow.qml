@@ -98,13 +98,16 @@ T.ItemDelegate {
     }
 
     background: Item {
-        Rectangle {
+        // The selected row (a click selects): the accent tint with a bar.
+        RowHighlight {
+            objectName: "queueSelection"
             anchors.fill: parent
             anchors.topMargin: row.topPadding
-            radius: Theme.radius
-            color: row.dragFrom === row.index ? Qt.alpha(Theme.accent, 0.12)
-                 : row.hovered || row.visualFocus ? Theme.surfaceHover
-                 : row.activeFocus ? Qt.alpha(Theme.text, 0.05) : "transparent"
+            lit: row.activeFocus && !row.visualFocus && row.dragFrom !== row.index
+            litAlpha: 0.14
+            outlined: false
+            restColor: row.dragFrom === row.index ? Qt.alpha(Theme.accent, 0.12)
+                 : row.hovered || row.visualFocus ? Theme.surfaceHover : "transparent"
             FocusFrame { shown: row.visualFocus }
         }
         // Where a dragged row would land.
@@ -190,7 +193,7 @@ T.ItemDelegate {
 
         Text {
             id: length
-            anchors.right: more.left
+            anchors.right: grip.left
             anchors.rightMargin: Theme.spacingSmall
             anchors.verticalCenter: parent.verticalCenter
             text: Music.formatDuration(row.duration)
@@ -198,12 +201,24 @@ T.ItemDelegate {
             font.pixelSize: Theme.fontSizeBody
         }
 
+        // The handle: the row can be dragged (shown under the pointer).
+        Icon {
+            id: grip
+            objectName: "queueGrip"
+            anchors.right: more.left
+            anchors.verticalCenter: parent.verticalCenter
+            source: Icons.grip
+            size: Theme.iconSizeSmall
+            color: Theme.textSecondary
+            opacity: row.hovered || row.dragFrom === row.index ? 1 : 0
+            HoverHandler { cursorShape: Qt.OpenHandCursor }
+        }
         IconButton {
             id: more
             objectName: "queueMore"
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            iconSource: MusicIcons.more
+            iconSource: Icons.more
             toolTipText: qsTr("More")
             toolTipSuppressed: menu.visible
             onClicked: menu.open()

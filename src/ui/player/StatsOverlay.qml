@@ -101,7 +101,7 @@ Rectangle {
         if (bitrate > 0) add(qsTr("Bitrate"), megabits(bitrate))
         if (s.cacheSeconds !== undefined) add(qsTr("Buffer"), qsTr("%1 s").arg(number(s.cacheSeconds, 1)))
         if (s.cacheSpeed !== undefined) add(qsTr("Network"), megabits(s.cacheSpeed * 8))
-        if (s.speed !== undefined) add(qsTr("Speed"), "×" + number(s.speed, 2))
+        if (s.speed !== undefined) add(qsTr("Speed"), Theme.speedText(s.speed))
         const g = group
         if (g && g.inGroup) {
             add(qsTr("Viewers in the room"), String(g.participants.length)
@@ -110,14 +110,17 @@ Rectangle {
             add(qsTr("Apart from the room"), g.hasDrift ? qsTr("%1 ms").arg(g.driftMs) : "–")
             add(qsTr("Catching up"), g.correction === "speed" ? qsTr("by speed")
                 : g.correction === "skip" ? qsTr("by a jump") : qsTr("no"))
-            add(qsTr("Room speed"), "×" + number(g.rate, 2))
+            add(qsTr("Room speed"), Theme.speedText(g.rate))
             // Other members, from the server's Room Members plugin.
             for (const m of g.members) {
                 if (m.self) continue
                 const parts = []
                 if (m.buffering) parts.push(qsTr("loading"))
                 else if (m.hasPosition) parts.push(m.positionText)
-                if (m.hasOffset) parts.push((m.offsetMs >= 0 ? "+" : "−") + qsTr("%1 s").arg(number(Math.abs(m.offsetMs) / 1000, 1)))
+                if (m.hasOffset) {
+                    const gap = number(Math.abs(m.offsetMs) / 1000, 1)
+                    parts.push(m.offsetMs >= 0 ? qsTr("%1 s ahead").arg(gap) : qsTr("%1 s behind").arg(gap))
+                }
                 parts.push(qsTr("%1 ms").arg(m.pingMs))
                 add(m.name, parts.join(" · "))
             }

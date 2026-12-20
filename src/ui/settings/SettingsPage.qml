@@ -51,9 +51,9 @@ RoutePage {
         case "downloads": return Icons.download
         case "integrations": return Icons.discord
         case "links": return Icons.link
-        case "remote": return Icons.tv
-        case "updates": return Icons.retry
-        case "account": return Icons.logout
+        case "remote": return Icons.remote
+        case "updates": return Icons.update
+        case "account": return Icons.user
         case "diagnostics": return Icons.bug
         case "legacy": return Icons.history
         default: return Icons.settings
@@ -113,7 +113,7 @@ RoutePage {
             id: searchField
             objectName: "settingsSearch"
             width: parent.width
-            field.leftPadding: Theme.spacing + 30
+            field.leftPadding: Theme.spacing + Theme.iconSizeSmall + 12
             placeholderText: qsTr("Search settings")
             Accessible.name: qsTr("Search settings")
             Icon {
@@ -121,7 +121,7 @@ RoutePage {
                 anchors.leftMargin: Theme.spacing
                 anchors.verticalCenter: parent.verticalCenter
                 source: Icons.search
-                size: 18
+                size: Theme.iconSizeSmall
                 color: Theme.textSecondary
             }
             Keys.onEscapePressed: (event) => {
@@ -171,7 +171,8 @@ RoutePage {
                         readonly property bool current: page.currentSection === modelData.id
                         objectName: "settingsSection_" + modelData.id
                         width: sectionColumn.width
-                        implicitHeight: Theme.controlHeight + 6
+                        // 15 sections fit a 1280×800 window.
+                        implicitHeight: Theme.tvMode ? Theme.controlHeight + 6 : 40
                         leftPadding: Theme.spacing
                         rightPadding: Theme.spacing
                         focusPolicy: Qt.StrongFocus
@@ -199,12 +200,12 @@ RoutePage {
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter
                                 source: page.iconFor(sectionTab.modelData.id)
-                                size: 18
+                                size: Theme.iconSizeSmall
                                 color: sectionTab.current ? Theme.text : Theme.textSecondary
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: sectionTab.availableWidth - 18 - Theme.spacing
+                                width: sectionTab.availableWidth - Theme.iconSizeSmall - Theme.spacing
                                 text: sectionTab.text
                                 elide: Text.ElideRight
                                 color: sectionTab.current || sectionTab.hovered ? Theme.text : Theme.textSecondary

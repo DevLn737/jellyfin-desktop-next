@@ -29,6 +29,12 @@ T.Button {
     readonly property color primaryOn: destructive ? "#ffffff"
         : colors.primaryText !== undefined ? colors.primaryText : colors.accentText
     property url iconSource
+    // Label colour of a plain (non-primary) button: a destructive one keeps
+    // its red in the text instead of a red fill (quiet but clear).
+    readonly property color labelColor: destructive && !primary ? colors.error : colors.text
+    // A plain button's fill: a tone lighter than a text field's (which also
+    // has a border), so a form's button never reads as one more field.
+    readonly property color secondaryFill: Qt.tint(colors.surfaceRaised, Qt.alpha(colors.text, 0.07))
     // The part already watched, as a line along the bottom edge (0 to 1);
     // below 0 there is none.
     property real progress: -1
@@ -45,23 +51,35 @@ T.Button {
     Keys.onReturnPressed: control.clicked()
     Keys.onEnterPressed: control.clicked()
 
-    contentItem: Row {
-        spacing: control.spacing
+    // Icon and text centred: a button wider than its label (a minimum
+    // width, a full-width form button) keeps the label in its middle.
+    contentItem: Item {
+        implicitWidth: contentRow.implicitWidth
+        implicitHeight: contentRow.implicitHeight
         opacity: control.enabled ? 1 : 0.45
 
-        Icon {
-            visible: control.iconSource.toString().length > 0
-            source: control.iconSource
-            color: control.primary && control.enabled ? control.primaryOn : colors.text
-            size: Theme.iconSize - 2  // 20 px: thin Keyline lines blur below
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        Text {
-            text: control.text
-            font: control.font
-            color: control.primary && control.enabled ? control.primaryOn : colors.text
-            anchors.verticalCenter: parent.verticalCenter
-            elide: Text.ElideRight
+        Row {
+            id: contentRow
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width)
+            spacing: control.spacing
+
+            Icon {
+                id: buttonIcon
+                visible: control.iconSource.toString().length > 0
+                source: control.iconSource
+                color: control.primary && control.enabled ? control.primaryOn : control.labelColor
+                size: Theme.iconSize - 2  // 20 px: thin Keyline lines blur below
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Text {
+                text: control.text
+                font: control.font
+                color: control.primary && control.enabled ? control.primaryOn : control.labelColor
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(implicitWidth, contentRow.width - (buttonIcon.visible ? buttonIcon.width + contentRow.spacing : 0))
+                elide: Text.ElideRight
+            }
         }
     }
 
@@ -72,7 +90,7 @@ T.Button {
         color: control.primary && !control.enabled ? colors.surfaceRaised
             : control.primary
             ? (control.down || control.hovered ? control.primaryHoverFill : control.primaryFill)
-            : (control.down || control.hovered || control.highlighted ? colors.surfaceHover : colors.surfaceRaised)
+            : (control.down || control.hovered || control.highlighted ? Qt.tint(colors.surfaceHover, Qt.alpha(colors.text, 0.07)) : control.secondaryFill)
         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
 
         Rectangle {

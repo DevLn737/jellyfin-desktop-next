@@ -65,10 +65,6 @@
         <translation>загружается</translation>
     </message>
     <message>
-        <source>%1, paused</source>
-        <translation>%1, пауза</translation>
-    </message>
-    <message>
         <source>%1 s ahead</source>
         <translation>впереди на %1 с</translation>
     </message>
@@ -107,6 +103,10 @@
     <message>
         <source>You are in the room</source>
         <translation>Вы в комнате</translation>
+    </message>
+    <message>
+        <source>paused</source>
+        <translation>пауза</translation>
     </message>
     <message>
         <source>Room «%1»</source>

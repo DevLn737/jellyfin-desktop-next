@@ -62,6 +62,9 @@ QtObject {
     readonly property color surfaceHover: colors.surfaceHover
     readonly property color border: colors.border
     readonly property color accent: colors.accent
+    // The accent the look has of its own (set with the palette); the
+    // settings show it on the "Theme default" swatch.
+    property color themeAccent: colors.accent
     readonly property color accentHover: colors.accentHover
     readonly property color accentText: colors.accentText
     readonly property color text: colors.text
@@ -125,6 +128,10 @@ QtObject {
     readonly property string fontFamily: fontFamilyOverride.length > 0 ? fontFamilyOverride : Qt.application.font.family
     // The "Text size" setting (1, 1.15 or 1.3); set by the application.
     property real textScale: 1.0
+    // Line spacing of running text (overviews, descriptions), a factor of
+    // the font's own: Nunito's is already tall (about 1.36 of the size),
+    // so 1.1 gives about 1.5 of the size between lines.
+    readonly property real bodyLineHeight: 1.1
     readonly property int fontSizeSmall: Math.round((tvMode ? 20 : 12) * textScale)
     readonly property int fontSizeBody: Math.round((tvMode ? 24 : 14) * textScale)
     readonly property int fontSizeLarge: Math.round((tvMode ? 28 : 17) * textScale)
@@ -174,7 +181,15 @@ QtObject {
 
     // Sizes
     readonly property int controlHeight: tvMode ? 64 : 38
+    // The main buttons of a title's page (a film, a person, a collection).
+    readonly property int headerButtonHeight: tvMode ? 72 : compact ? controlHeight : 48
     readonly property int iconSize: tvMode ? 32 : 22
+    // Icons beside body text (menus, list rows, field glyphs): 18 px on the
+    // desktop, 28 px beside TV mode's larger text.
+    readonly property int iconSizeSmall: tvMode ? 28 : 18
+    // The widest a list of tracks grows (an album, Popular, Songs, recent
+    // plays): one measure for the same rows everywhere.
+    readonly property int trackListWidth: 1200
     readonly property int sidebarWidth: tvMode ? 300 : 216
     readonly property int sidebarCollapsedWidth: tvMode ? 96 : 64
     // Card widths; heights follow from the aspect ratios.
@@ -199,6 +214,11 @@ QtObject {
         return avatarColors[sum % avatarColors.length]
     }
 
+    // A playback speed as everywhere in the app: "1.25×" ("1,25×" in
+    // Russian).
+    function speedText(rate) {
+        return Number(rate).toLocaleString(Qt.locale(), "g", 3) + "×"
+    }
     function cardWidthFor(shape) {
         return shape === "thumb" ? thumbWidth : (shape === "square" || shape === "circle") ? squareWidth : posterWidth
     }

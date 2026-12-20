@@ -96,12 +96,14 @@ RoutePage {
                 }
                 // The track's heart (once the server has said whether it
                 // is a favourite).
-                ToggleIconButton {
+                IconButton {
                     objectName: "nowFavorite"
                     visible: page.trackItem.loaded && page.trackItem.itemId === (page.track.id || "")
                     iconSource: page.trackItem.favorite ? Icons.favorite : Icons.favoriteBorder
                     toolTipText: page.trackItem.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
-                    on: page.trackItem.favorite
+                    // On: the filled heart with the accent tint and dot,
+                    // like Shuffle and Repeat.
+                    active: page.trackItem.favorite
                     onClicked: page.trackItem.toggleFavorite()
                 }
             }
@@ -143,6 +145,10 @@ RoutePage {
                     }
                     onMoved: if (!pressed) MusicSession.seek(value)
                     onPressedChanged: if (!pressed) MusicSession.seek(value)
+                    // The wheel: 5 s per notch.
+                    WheelStepper {
+                        onStepped: (steps) => MusicSession.seek(Math.max(0, Math.min(MusicSession.duration, MusicSession.position + 5 * steps)))
+                    }
                     Accessible.name: qsTr("Position")
                 }
                 Text {
@@ -213,6 +219,7 @@ RoutePage {
                     }
                     onMoved: MusicSession.volume = Math.round(value)
                     Accessible.name: qsTr("Volume")
+                    VolumeWheel {}
                 }
             }
             Text {
@@ -242,10 +249,12 @@ RoutePage {
                     onActivated: (value) => page.showLyrics = value === "lyrics"
                 }
                 Item { Layout.fillWidth: true }
-                ActionButton {
+                // Rare and asks first: a quiet bin, not a loud button.
+                IconButton {
                     objectName: "nowClear"
                     visible: !page.showLyrics
-                    text: qsTr("Clear")
+                    iconSource: Icons.remove
+                    toolTipText: qsTr("Clear the queue")
                     enabled: MusicSession.queueSize > 0
                     onClicked: confirmClear.open()
                 }
@@ -270,18 +279,42 @@ RoutePage {
                 // The drag in progress: the row taken and where it would go.
                 property int dragFrom: -1
                 property int dropAt: -1
+                // Near the top or bottom edge while dragging, the list
+                // scrolls on its own: a track can go anywhere in a long
+                // queue. -1 up, 1 down, 0 still.
+                property int edgeScroll: 0
+                property real dragY: 0
+                function dropFor(listY) {
+                    const at = queue.indexAt(10, listY)
+                    queue.dropAt = at >= 0 ? at : (listY < queue.contentY + 1 ? 0 : queue.count - 1)
+                }
+                Timer {
+                    interval: 30
+                    repeat: true
+                    running: queue.dragFrom >= 0 && queue.edgeScroll !== 0
+                    onTriggered: {
+                        const max = Math.max(0, queue.contentHeight - queue.height)
+                        const before = queue.contentY
+                        queue.contentY = Math.max(0, Math.min(max, queue.contentY + 12 * queue.edgeScroll))
+                        queue.dragY += queue.contentY - before
+                        queue.dropFor(queue.dragY)
+                    }
+                }
                 delegate: QueueRow {
                     width: ListView.view.width
                     dragFrom: queue.dragFrom
                     dropAt: queue.dropAt
                     onDragMoved: (from, listY) => {
                         queue.dragFrom = from
-                        const at = queue.indexAt(10, listY)
-                        queue.dropAt = at >= 0 ? at : (listY < 0 ? 0 : queue.count - 1)
+                        queue.dragY = listY
+                        const inView = listY - queue.contentY
+                        queue.edgeScroll = inView < 48 ? -1 : inView > queue.height - 48 ? 1 : 0
+                        queue.dropFor(listY)
                     }
                     onDragEnded: {
                         const from = queue.dragFrom
                         const to = queue.dropAt
+                        queue.edgeScroll = 0
                         queue.dragFrom = -1
                         queue.dropAt = -1
                         if (from >= 0 && to >= 0 && from !== to)
@@ -341,6 +374,22 @@ RoutePage {
                             font.weight: line.isCurrent ? Theme.fontWeightBold : Theme.fontWeightNormal
                             lineHeight: 1.2
                         }
+                        // A synced line under the pointer: a hand and a
+                        // faint band, since a click jumps there.
+                        Rectangle {
+                            z: -1
+                            anchors.fill: parent
+                            anchors.leftMargin: -Theme.spacingSmall
+                            anchors.rightMargin: -Theme.spacingSmall
+                            radius: Theme.radiusSmall
+                            color: Qt.alpha(Theme.text, 0.06)
+                            visible: lineHover.hovered && line.start >= 0
+                        }
+                        HoverHandler {
+                            id: lineHover
+                            enabled: line.start >= 0
+                            cursorShape: Qt.PointingHandCursor
+                        }
                         TapHandler {
                             enabled: line.start >= 0
                             onTapped: MusicSession.seek(line.start)
@@ -391,6 +440,13 @@ RoutePage {
             enabled: link.target.length > 0
             onTapped: Navigator.navigate(link.target)
         }
+        // Reachable by keys and a gamepad too.
+        activeFocusOnTab: target.length > 0
+        Accessible.role: Accessible.Link
+        Accessible.name: text
+        Keys.onReturnPressed: Navigator.navigate(link.target)
+        Keys.onEnterPressed: Navigator.navigate(link.target)
+        FocusFrame { shown: link.activeFocus && link.target.length > 0 }
     }
 
     AppDialog {

@@ -17,6 +17,8 @@ PopupMenu {
     objectName: "recordMenu"
     minimumWidth: 280
     entries: menu.actions.map((a) => a.text)
+    // Like every other menu: an icon per action.
+    icons: menu.actions.map((a) => a.icon)
     onActivated: (index) => menu.run(menu.actions[index].name)
 
     // The actions for programme `p`: names and texts.
@@ -24,12 +26,12 @@ PopupMenu {
         if (!menu.available || !p || !p.id) return []
         const list = []
         if (p.timerId) {
-            list.push({ name: "cancel", text: qsTr("Cancel recording") })
+            list.push({ name: "cancel", text: qsTr("Cancel recording"), icon: Icons.close })
         } else {
-            list.push({ name: "record", text: qsTr("Record") })
-            if (p.isSeries && !p.seriesTimerId) list.push({ name: "recordSeries", text: qsTr("Record series") })
+            list.push({ name: "record", text: qsTr("Record"), icon: Icons.record })
+            if (p.isSeries && !p.seriesTimerId) list.push({ name: "recordSeries", text: qsTr("Record series"), icon: Icons.recordSeries })
         }
-        if (p.seriesTimerId) list.push({ name: "cancelSeries", text: qsTr("Cancel series recording") })
+        if (p.seriesTimerId) list.push({ name: "cancelSeries", text: qsTr("Cancel series recording"), icon: Icons.close })
         return list
     }
 

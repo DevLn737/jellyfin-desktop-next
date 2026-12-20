@@ -540,6 +540,14 @@
         <translation>загружается</translation>
     </message>
     <message>
+        <source>%1 s ahead</source>
+        <translation>впереди на %1 с</translation>
+    </message>
+    <message>
+        <source>%1 s behind</source>
+        <translation>отстаёт на %1 с</translation>
+    </message>
+    <message>
         <source>Hide statistics</source>
         <translation>Скрыть статистику</translation>
     </message>

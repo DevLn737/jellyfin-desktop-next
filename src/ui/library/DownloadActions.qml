@@ -128,7 +128,7 @@ Row {
         objectName: "confirmDeleteDownload"
         title: actions.deleteText
         text: qsTr("Delete the downloaded files of \"%1\"? This frees %2. It stays on the server.")
-            .arg(actions.itemName).arg(Downloads.formatBytes(Downloads.revision >= 0 ? Downloads.bytesOf(actions.itemId) : 0))
+            .arg(actions.itemName).arg(Downloads.formatBytes(Downloads.revision >= 0 ? Downloads.bytesOf(actions.itemId) : 0).replace(/ /g, "\u00a0"))
         acceptText: qsTr("Delete")
         destructive: true
         onAccepted: Downloads.remove(actions.itemId)

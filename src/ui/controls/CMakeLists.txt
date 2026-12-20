@@ -24,6 +24,7 @@ qt_add_qml_module(jfd_ui_controls
     IconButton.qml
     Icons.qml
     InputField.qml
+    KeyCap.qml
     ListItem.qml
     LoadingIndicator.qml
     PopupMenu.qml
@@ -41,8 +42,23 @@ qt_add_qml_module(jfd_ui_controls
     ToolTipLabel.qml
     ToolTips.js
     ValueSlider.qml
+    WheelStepper.qml
   RESOURCES
     icons/back.svg
+    icons/record-series.svg
+    icons/stable-volume.svg
+    icons/folder.svg
+    icons/livetv.svg
+    icons/star.svg
+    icons/sort-descending.svg
+    icons/sort-ascending.svg
+    icons/globe.svg
+    icons/record.svg
+    icons/undo.svg
+    icons/from-start.svg
+    icons/update.svg
+    icons/remote.svg
+    icons/user.svg
     icons/minus.svg
     icons/grip.svg
     icons/add.svg
@@ -88,6 +104,20 @@ qt_add_qml_module(jfd_ui_controls
     icons/palette.svg
     icons/grid-view.svg
     icons-dark/favorite.svg
+    icons-dark/record-series.svg
+    icons-dark/stable-volume.svg
+    icons-dark/folder.svg
+    icons-dark/livetv.svg
+    icons-dark/star.svg
+    icons-dark/sort-descending.svg
+    icons-dark/sort-ascending.svg
+    icons-dark/globe.svg
+    icons-dark/record.svg
+    icons-dark/undo.svg
+    icons-dark/from-start.svg
+    icons-dark/update.svg
+    icons-dark/remote.svg
+    icons-dark/user.svg
     icons-dark/minus.svg
     icons-dark/grip.svg
     icons-dark/add.svg

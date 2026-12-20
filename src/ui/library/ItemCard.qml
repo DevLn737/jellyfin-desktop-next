@@ -109,7 +109,7 @@ PosterCard {
                 if (card.isVideo) {
                     out.push([card.resumable ? qsTr("Resume") : qsTr("Play"), () => card.play(false), Icons.play])
                     if (card.resumable)
-                        out.push([qsTr("Play from the start"), () => card.play(true), Icons.retry])
+                        out.push([qsTr("Play from the start"), () => card.play(true), Icons.fromStart])
                 } else {
                     out.push([qsTr("Open"), () => card.clicked(), Icons.right])
                 }

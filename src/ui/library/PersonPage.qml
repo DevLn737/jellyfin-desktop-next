@@ -127,18 +127,13 @@ RoutePage {
                     spacing: Theme.spacing
                     ToggleIconButton {
                         objectName: "personFavorite"
+                        implicitWidth: Theme.headerButtonHeight
+                        implicitHeight: Theme.headerButtonHeight
                         visible: page.details !== null && page.details.loaded
                         on: page.details !== null && page.details.favorite
                         iconSource: on ? Icons.favorite : Icons.favoriteBorder
                         toolTipText: on ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                         onClicked: page.details.toggleFavorite()
-                    }
-                    Text {
-                        objectName: "personCount"
-                        visible: page.errorText.length === 0 && !page.loading
-                        text: qsTr("%n title(s)", "", page.movieCount + page.seriesCount)
-                        color: Theme.textSecondary
-                        font.pixelSize: Theme.fontSizeBody
                     }
                 }
 
@@ -150,7 +145,7 @@ RoutePage {
                     text: page.details ? page.details.overview : ""
                     color: Theme.textSecondary
                     font.pixelSize: Theme.fontSizeBody
-                    lineHeight: 1.25
+                    lineHeight: Theme.bodyLineHeight
                     wrapMode: Text.Wrap
                     elide: Text.ElideRight
                 }

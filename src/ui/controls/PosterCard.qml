@@ -149,11 +149,20 @@ T.AbstractButton {
             antialiasing: true
         }
 
+        // Watched so far, along the bottom; with keyboard focus it moves
+        // inside the focus ring (drawn inside the edge), never under it.
         Rectangle {
+            objectName: "cardProgress"
             visible: card.progress > 0 && card.progress < 1
+            readonly property int ringInset: card.visualFocus ? 2 * Theme.focusRingWidth : 0
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
+            anchors.leftMargin: ringInset + (ringInset > 0 ? frame.radius / 2 : 0)
+            anchors.rightMargin: anchors.leftMargin
+            anchors.bottomMargin: ringInset + (ringInset > 0 ? 2 : 0)
+            radius: ringInset > 0 ? height / 2 : 0
+            clip: true
             height: 4
             color: colors.scrim
             Rectangle {

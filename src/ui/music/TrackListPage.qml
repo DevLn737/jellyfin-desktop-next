@@ -98,6 +98,13 @@ RoutePage {
                         enabled: page.item.artistId.length > 0
                         onTapped: Navigator.navigate("artist/" + page.item.artistId)
                     }
+                    // Reachable by keys and a gamepad too.
+                    activeFocusOnTab: page.item.artistId.length > 0
+                    Accessible.role: Accessible.Link
+                    Accessible.name: text
+                    Keys.onReturnPressed: Navigator.navigate("artist/" + page.item.artistId)
+                    Keys.onEnterPressed: Navigator.navigate("artist/" + page.item.artistId)
+                    FocusFrame { shown: artist.activeFocus && page.item.artistId.length > 0 }
                 }
                 Text {
                     objectName: "musicFacts"
@@ -147,7 +154,7 @@ RoutePage {
                         id: moreButton
                         objectName: "musicMore"
                         square: true
-                        iconSource: MusicIcons.more
+                        iconSource: Icons.more
                         toolTipText: qsTr("More")
                         toolTipSuppressed: moreMenu.visible
                         onClicked: moreMenu.open()
@@ -243,7 +250,12 @@ RoutePage {
                 listArtist: page.trackKind === "albumTracks" ? page.item.artistName : ""
                 numbered: page.trackKind === "playlistTracks"
                 removable: page.trackKind === "playlistTracks"
-                onRemoveRequested: page.list.removeEntry(index)
+                // The server has no undo for this: asked first.
+                onRemoveRequested: {
+                    confirmRemove.row = index
+                    confirmRemove.text = qsTr("\"%1\" leaves this playlist.").arg(model.name || "")
+                    confirmRemove.open()
+                }
             }
             LoadingIndicator {
                 objectName: "musicLoading"
@@ -261,5 +273,15 @@ RoutePage {
                                                            : qsTr("No tracks on this album.")
             }
         }
+    }
+
+    AppDialog {
+        id: confirmRemove
+        objectName: "confirmRemoveFromPlaylist"
+        property int row: -1
+        title: qsTr("Remove from playlist?")
+        acceptText: qsTr("Remove")
+        destructive: true
+        onAccepted: if (row >= 0) page.list.removeEntry(row)
     }
 }

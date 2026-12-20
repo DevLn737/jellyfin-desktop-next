@@ -141,6 +141,15 @@ namespace jfd::desktop {
       }
     }
 
+    // A message with a link (the toast's "Show").
+    void showLink(QQuickWindow& window, const QString& text, const QString& linkText, const QUrl& url) {
+      QObject* shell = window.findChild<QObject*>(QStringLiteral("shell"));
+      if (shell != nullptr) {
+        QMetaObject::invokeMethod(shell, "showLink", Q_ARG(QVariant, QVariant(text)), Q_ARG(QVariant, QVariant(linkText)),
+                                  Q_ARG(QVariant, QVariant(url)));
+      }
+    }
+
     void dropOldReports(const QDir& directory) {
       const QStringList reports =
           directory.entryList({QStringLiteral("jfd-report-*.zip")}, QDir::Files, QDir::Name | QDir::Reversed);
@@ -338,8 +347,10 @@ namespace jfd::desktop {
               return;
             }
             qCInfo(lcDiagnostics).noquote() << "report saved:" << path;
-            showMessage(window, QCoreApplication::translate("Diagnostics", "Report saved: %1").arg(QFileInfo(path).fileName()),
-                        false);
+            // "Show" opens the folder again, after the window that opened
+            // by itself was closed.
+            showLink(window, QCoreApplication::translate("Diagnostics", "Report saved: %1").arg(QFileInfo(path).fileName()),
+                     QCoreApplication::translate("Diagnostics", "Show"), QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
             if (!services.isolatedProfile) {
               QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
             }

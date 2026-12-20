@@ -158,6 +158,7 @@ Rectangle {
             objectName: "subtitleTune"
             width: footer.width
             text: qsTr("Subtitle style")
+            iconSource: PlayerIcons.subtitleStyle
             onClicked: menu.tuneRequested()
             Icon {
                 anchors.right: parent.right
@@ -177,8 +178,6 @@ Rectangle {
         color: Overlay.textSecondary
         font.pixelSize: Theme.fontSizeSmall
         font.weight: Theme.fontWeightBold
-        font.letterSpacing: 1.2
-        font.capitalization: Font.AllUppercase
     }
 
     component Rule: Rectangle {

@@ -191,6 +191,9 @@ FocusScope {
         ChoiceBox {
             objectName: "editor"
             focus: true
+            // One width for every list in the settings: their edges line up
+            // down the column (a long choice is cut short).
+            implicitWidth: Theme.tvMode ? 360 : 260
             model: row.choices
             Accessible.name: row.label
             Component.onCompleted: currentIndex = indexOfValue(row.value)
@@ -278,12 +281,15 @@ FocusScope {
                             width: parent.width - 8
                             height: width
                             radius: width / 2
-                            color: swatch.colored ? swatch.modelData.swatch : Theme.surfaceRaised
-                            border.width: swatch.colored ? 0 : 1
+                            // "Theme default" in the theme's own accent.
+                            readonly property bool themeOwn: swatch.modelData.value === "theme"
+                            color: swatch.colored ? swatch.modelData.swatch
+                                 : themeOwn ? Theme.themeAccent : Theme.surfaceRaised
+                            border.width: swatch.colored || themeOwn ? 0 : 1
                             border.color: Theme.border
                             Icon {
                                 anchors.centerIn: parent
-                                visible: !swatch.colored
+                                visible: !swatch.colored && !parent.themeOwn
                                 source: swatch.modelData.value === "custom" ? Icons.add : Icons.palette
                                 size: Math.round(parent.width * 0.6)
                                 color: Theme.textSecondary

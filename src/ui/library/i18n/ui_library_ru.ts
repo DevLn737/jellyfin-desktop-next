@@ -136,6 +136,10 @@
         <translation>Что показывать в Discord</translation>
     </message>
     <message>
+        <source>Content types</source>
+        <translation>Типы контента</translation>
+    </message>
+    <message>
         <source>Movies</source>
         <translation>Фильмы</translation>
     </message>
@@ -378,10 +382,6 @@
     <message>
         <source>Delete every watched download? This frees %1.</source>
         <translation>Удалить все просмотренные загрузки? Освободится %1.</translation>
-    </message>
-    <message>
-        <source>Delete all</source>
-        <translation>Удалить всё</translation>
     </message>
     <message>
         <source>Delete all downloads</source>
@@ -694,10 +694,6 @@
         <translation>Отметить просмотренным</translation>
     </message>
     <message>
-        <source>From the beginning</source>
-        <translation>С начала</translation>
-    </message>
-    <message>
         <source>Trailer</source>
         <translation>Трейлер</translation>
     </message>
@@ -744,6 +740,10 @@
     <message>
         <source>More actions</source>
         <translation>Другие действия</translation>
+    </message>
+    <message>
+        <source>Play from the start</source>
+        <translation>Смотреть с начала</translation>
     </message>
     <message>
         <source>Mark season unwatched</source>
@@ -803,6 +803,10 @@
     <message>
         <source>Name</source>
         <translation>Название</translation>
+    </message>
+    <message>
+        <source>Movies</source>
+        <translation>Фильмы</translation>
     </message>
     <message>
         <source>Filters · %1</source>
@@ -1040,14 +1044,6 @@
         <source>Add to favorites</source>
         <translation>В избранное</translation>
     </message>
-    <message numerus="yes">
-        <source>%n title(s)</source>
-        <translation>
-            <numerusform>%n фильм или сериал</numerusform>
-            <numerusform>%n фильма или сериала</numerusform>
-            <numerusform>%n фильмов или сериалов</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Movies</source>
         <translation>Фильмы</translation>
@@ -1219,6 +1215,22 @@
     <message>
         <source>Top result</source>
         <translation>Лучшее совпадение</translation>
+    </message>
+    <message>
+        <source>Movie</source>
+        <translation>Фильм</translation>
+    </message>
+    <message>
+        <source>Episode</source>
+        <translation>Эпизод</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Смотреть</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Подробнее</translation>
     </message>
     <message>
         <source>Nothing found</source>

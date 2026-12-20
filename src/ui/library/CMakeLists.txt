@@ -48,7 +48,6 @@ qt_add_qml_module(jfd_ui_library
     RecordMenu.qml
     SearchPage.qml
   RESOURCES
-    icons/livetv.svg
     icons/sites/anilist.svg
     icons/sites/imdb.svg
     icons/sites/myanimelist.svg

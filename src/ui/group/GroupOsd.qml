@@ -109,6 +109,9 @@ Rectangle {
     }
 
     HoverHandler { id: hover }
+    // The player keeps its bars while the pointer is here (it looks for a
+    // `hovered` control), so the member list does not fade under it.
+    readonly property bool hovered: hover.hovered
     ToolTipLabel {
         objectName: "roomMembersTip"
         text: osd.group.participants.join(", ")

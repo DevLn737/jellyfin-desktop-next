@@ -338,26 +338,26 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
   REQUIRE(waitFor([&] { return std::abs(f.player->position() - 300) < 1; }, 3000));
   QMetaObject::invokeMethod(f.page, "stepChapter", Q_ARG(QVariant, -1));
   REQUIRE(waitFor([&] { return std::abs(f.player->position() - 180) < 1; }, 3000));
-  // The speed shows on the speed button: drawn in the dial for the speeds
-  // the menu offers, the button as narrow as the icons beside it.
+  // The speed shows on the speed button: the plain dial at 1x, as narrow
+  // as the icons beside it; any other speed written beside the dial in the
+  // bar's type size, the button wider.
   QQuickItem* speed = find(f.page, "speedButton");
   REQUIRE(speed != nullptr);
   const auto dial = [&] { return find(speed, "speedIcon")->property("source").toUrl().toString(); };
   CHECK(speed->property("text").toString().isEmpty());
   CHECK_FALSE(find(speed, "speedValue")->isVisible());
-  CHECK(dial().endsWith(QStringLiteral("/icons/speed-1x.svg")));
+  CHECK(dial().endsWith(QStringLiteral("/icons/speed.svg")));
   CHECK(speed->width() == doctest::Approx(speed->height()));
   f.player->setRate(1.5);
   REQUIRE(waitFor([&] { return speed->property("text").toString() == QStringLiteral("1.5×"); }, 3000));
-  CHECK(dial().endsWith(QStringLiteral("/icons/speed-1_5x.svg")));
-  CHECK_FALSE(find(speed, "speedValue")->isVisible());
-  CHECK(speed->width() == doctest::Approx(speed->height()));
+  CHECK(dial().endsWith(QStringLiteral("/icons/speed.svg")));
+  CHECK(find(speed, "speedValue")->isVisible());
+  CHECK(waitFor([&] { return speed->width() > speed->height() + 10; }, 1000));
   shoot("player-1280-chapter");
   f.player->setRate(1.25);
-  REQUIRE(waitFor([&] { return dial().endsWith(QStringLiteral("/icons/speed-1_25x.svg")); }, 3000));
+  REQUIRE(waitFor([&] { return speed->property("text").toString() == QStringLiteral("1.25×"); }, 3000));
   shoot("player-1280-speed-125");
-  // A speed with no drawing (one a room set) is written beside the plain
-  // dial in the bar's type size, the button wider.
+  // A speed a room set (not in the menu) the same way.
   f.player->setRate(1.1);
   REQUIRE(waitFor([&] { return speed->property("text").toString() == QStringLiteral("1.1×"); }, 3000));
   {
@@ -366,7 +366,6 @@ TEST_CASE("Chapters mark the seek bar and name the part; one menu holds audio an
     CHECK(value->property("text").toString() == QStringLiteral("1.1×"));
     CHECK(value->property("font").value<QFont>().pixelSize() >= 14);
     CHECK(dial().endsWith(QStringLiteral("/icons/speed.svg")));
-    CHECK(waitFor([&] { return speed->width() > speed->height() + 10; }, 1000));
   }
   f.player->setRate(1);
   REQUIRE(waitFor([&] { return speed->property("text").toString().isEmpty(); }, 3000));
@@ -1675,6 +1674,9 @@ TEST_CASE("The wheel on the speed button steps the speed, on the volume the volu
   REQUIRE(waitFor([&] { return f.player->paused(); }, 2000));
   const double position = f.player->position();
   const auto wheel = [&](QQuickItem* item, QPoint angle, QPoint pixels = {}) {
+    // The speed button widens with a speed written beside the dial: let
+    // the bar lay itself out before aiming at it again.
+    QTest::qWait(50);
     const QPointF at = item->mapToScene(QPointF(item->width() / 2, item->height() / 2));
     QTest::mouseMove(&f.window, at.toPoint());
     QWheelEvent event(at, f.window.mapToGlobal(at), pixels, angle, Qt::NoButton, Qt::NoModifier,
@@ -1724,6 +1726,9 @@ TEST_CASE("The wheel on the speed button steps the speed, on the volume the volu
   CHECK(f.player->volume() == 90);
   wheel(volume, QPoint(0, -20), QPoint(0, -20));
   CHECK(f.player->volume() == 85);
+  // Over the video too, as in most desktop players.
+  wheel(find(f.page, "videoArea"), QPoint(0, 120));
+  CHECK(f.player->volume() == 90);
 
   QTest::qWait(200);
   CHECK(std::abs(f.player->position() - position) < 0.5);
