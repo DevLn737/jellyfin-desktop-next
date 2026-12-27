@@ -22,7 +22,6 @@ RoutePage {
     }
 
     title: details && details.loaded ? details.name : qsTr("Collection")
-    hasTopBar: true
 
     // Back from a lost connection: what failed loads again.
     Connections {

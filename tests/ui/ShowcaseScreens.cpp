@@ -721,6 +721,8 @@ namespace {
                 anchors.fill: parent
                 accountName: "Анна"
                 accountDetail: "Дом · jellyfin.local"
+                libraries: Library.home ? Library.home.libraries : null
+                libraryRoute: (itemId, collectionType) => Library.routeFor(itemId, "CollectionFolder")
                 onPaletteRequested: palette.toggle()
             }
             CommandPalette { id: palette; objectName: "palette"; anchors.fill: parent }
@@ -820,8 +822,12 @@ TEST_CASE("Home: the banner features what is being watched, then the newest, wit
   REQUIRE(waitFor([&] { return show.find("homeHero") != nullptr && show.find("homeHero")->property("count").toInt() == 5; }, Timeout));
   QObject* hero = show.find("homeHero");
   CHECK(hero->property("current").toInt() == 0);
-  // The page draws from the window's top, under a bar without a fill.
-  CHECK((show.find("topNav") == nullptr || show.find("topNav")->property("transparent").toBool()));
+  // The rail on the left, the libraries in it.
+  CHECK(findItem(show.window->contentItem(), QStringLiteral("navRail")) != nullptr);
+  CHECK(waitFor([&] {
+    QQuickItem* tv = findItem(show.window->contentItem(), QStringLiteral("lib_tv"));
+    return tv != nullptr && tv->isVisible();
+  }, Timeout));
   CHECK(waitFor([&] {
     QQuickItem* logo = findItem(findItem(qobject_cast<QQuickItem*>(hero), QStringLiteral("heroSlide_0")),
                                 QStringLiteral("titleLogoImage"));
@@ -1347,7 +1353,11 @@ TEST_CASE("Settings: the search leaves the matching rows and marks the words") {
     const double margin = wheelAt(QPointF(4, settingsPage->height() / 2));
     CHECK(margin > top + 50);
     const double underSections = wheelAt(QPointF(60, settingsPage->height() - 20));
-    CHECK(underSections > margin + 50);
+    // Further down, or already at the end of the page.
+    const double end = list->property("contentHeight").toDouble() - list->property("height").toDouble()
+                       + list->property("originY").toDouble();
+    CAPTURE(end);
+    CHECK((underSections > margin + 50 || underSections >= end - 1));
     list->setProperty("contentY", top);
     Showcase::settle(200);
   }
@@ -1459,7 +1469,7 @@ TEST_CASE("Menus by gamepad: the account menu and a drop-down list, lit entries 
 
   // The account button, reached by the d-pad; A opens its menu with the
   // first entry lit and focused.
-  auto* account = show.window->findChild<QQuickItem*>(QStringLiteral("topNavAccount"));
+  auto* account = show.window->findChild<QQuickItem*>(QStringLiteral("railAccount"));
   REQUIRE(account != nullptr);
   account->forceActiveFocus(Qt::TabFocusReason);
   auto* menu = show.window->findChild<QObject*>(QStringLiteral("accountMenu"));

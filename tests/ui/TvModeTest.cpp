@@ -1113,17 +1113,17 @@ TEST_CASE("The shell in TV mode: safe area, every item reachable, Menu goes to t
   scene.setSafeArea(true);
   pump(50);
 
-  // From the first button: Up to the bar, at the current page's entry
-  // whichever is nearest; Down back to the page where the focus was.
+  // From the first button: Left to the rail, at the current page's entry
+  // whichever is nearest; Right back to the page where the focus was.
   QQuickItem* first = scene.item(QStringLiteral("button0"));
   REQUIRE(first != nullptr);
   SpatialNavigation::focusItem(first);
-  tap(window, Qt::Key_Up);
+  tap(window, Qt::Key_Left);
   CHECK(focusName(window) == QStringLiteral("nav_home"));
-  tap(window, Qt::Key_Down);
+  tap(window, Qt::Key_Right);
   CHECK(focusName(window) == QStringLiteral("button0"));
 
-  // Menu: the bar's entry of the current page; Menu again: the page.
+  // Menu: the rail's entry of the current page; Menu again: the page.
   SpatialNavigation::focusItem(scene.item(QStringLiteral("button5")));
   tap(window, Qt::Key_Menu);
   CHECK(focusName(window) == QStringLiteral("nav_home"));

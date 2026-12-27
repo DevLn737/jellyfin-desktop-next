@@ -188,6 +188,8 @@ QtObject {
     // desktop, 28 px beside TV mode's larger text.
     readonly property int iconSizeSmall: tvMode ? 28 : 18
     readonly property int sidebarWidth: tvMode ? 300 : 216
+    // The navigation rail on the left: icons with short names under them.
+    readonly property int railWidth: tvMode ? 132 : compact ? 80 : 92
     readonly property int sidebarCollapsedWidth: tvMode ? 96 : 64
     // Card widths; heights follow from the aspect ratios.
     // Poster-shaped cards are 110 to 220 px wide in every size class.

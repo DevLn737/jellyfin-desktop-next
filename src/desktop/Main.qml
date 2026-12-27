@@ -69,6 +69,9 @@ Window {
                 const host = Library.signIn.serverAddress.replace(/^[a-z]+:\/\//i, "").replace(/[:\/].*$/, "")
                 return [Library.signIn.serverName, host].filter((part) => part.length > 0).join(" · ")
             }
+            // The libraries in the rail, opening as their cards do.
+            libraries: Library.home ? Library.home.libraries : null
+            libraryRoute: (itemId, collectionType) => Library.routeFor(itemId, "CollectionFolder")
             onPaletteRequested: palette.toggle()
             // The same action as Sign out on the settings page.
             onSignOutRequested: AppSettings.trigger("account/signOut")

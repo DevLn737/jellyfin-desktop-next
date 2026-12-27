@@ -67,9 +67,6 @@ RoutePage {
     readonly property string displayName: !loaded ? ""
         : details.type === "Season" ? seasonLabel(details.indexNumber, details.name) : details.name
     title: displayName
-    hasTopBar: true
-    underTopBar: true
-    topBarTransparent: flick.contentY < Theme.spacingLarge
 
     Component.onCompleted: details = Library.createDetails(routeArgument, page)
 
@@ -107,7 +104,7 @@ RoutePage {
     Column {
         objectName: "itemSkeleton"
         x: Theme.pageMargin
-        y: Math.max(page.topInset + Theme.spacingHuge, Math.round(backdrop.height * 0.86) - implicitHeight)
+        y: Math.max(Theme.spacingHuge, Math.round(backdrop.height * 0.86) - implicitHeight)
         spacing: Theme.spacing
         visible: page.details && page.details.loading && !page.details.loaded
         SkeletonBox { width: 120; height: 12 }
@@ -250,7 +247,7 @@ RoutePage {
             id: info
             x: Theme.pageMargin
             // Its bottom near the backdrop's, below the bar.
-            y: Math.max(page.topInset + Theme.spacingHuge, Math.round(backdrop.height * 0.86) - implicitHeight)
+            y: Math.max(Theme.spacingHuge, Math.round(backdrop.height * 0.86) - implicitHeight)
             width: Math.min(flick.width - 2 * Theme.pageMargin, Theme.tvMode ? 1200 : 860)
             spacing: Theme.spacing
 

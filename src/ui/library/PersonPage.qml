@@ -37,7 +37,6 @@ RoutePage {
     onLoadingChanged: if (!loading && movieCount === 0 && seriesCount > 0) kind = "series"
 
     title: details && details.loaded ? details.name : qsTr("Person")
-    hasTopBar: true
 
     // Back from a lost connection: what failed loads again.
     function reload() {

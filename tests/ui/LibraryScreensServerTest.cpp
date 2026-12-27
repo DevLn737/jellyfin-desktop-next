@@ -183,7 +183,7 @@ TEST_CASE("Sign in, open a series from the library, an episode from its season, 
   CHECK(screens.find("homeError")->property("text").toString().isEmpty());
   screens.screenshot(QStringLiteral("home"));
 
-  // The shows library from its tab on the Library page.
+  // The shows library (the rail opens it by its route).
   const library::ItemListModel* libraries = screens.screens->home().libraries();
   int shows = -1;
   for (int row = 0; row < libraries->count(); ++row)
@@ -192,7 +192,7 @@ TEST_CASE("Sign in, open a series from the library, an episode from its season, 
   const QString showsId = libraries->entry(shows)->item.id;
   REQUIRE(screens.navigator->navigate(QStringLiteral("library/") + showsId));
   REQUIRE(screens.waitShowing(QStringLiteral("library/") + showsId));
-  REQUIRE(screens.waitCount("libraryTabs", 2));
+  REQUIRE(waitFor([&] { return screens.find("libraryTitle") != nullptr; }, Timeout));
 
   // The grid, then the first series.
   REQUIRE(screens.waitCount("libraryGrid", 1));

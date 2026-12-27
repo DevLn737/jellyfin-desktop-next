@@ -75,45 +75,52 @@ TEST_CASE("The mini player strip shows under the pages wherever the shell shows 
   QQuickItem* pages = find(shell, "pageStack");
   REQUIRE(slot != nullptr);
   REQUIRE(pages != nullptr);
-  QQuickItem* nav = find(shell, "topNav");
+  QQuickItem* nav = find(shell, "navRail");
   REQUIRE(nav != nullptr);
-  const double navHeight = nav->height();
-  CHECK(navHeight > 0);
-  // Nothing in it: no strip, the pages use the height under the bar.
+  const double navWidth = nav->width();
+  CHECK(navWidth > 0);
+  CHECK(nav->height() == doctest::Approx(700.0));
+  // Nothing in it: no strip, the pages use the whole height beside the rail.
   CHECK_FALSE(slot->isVisible());
-  CHECK(pages->y() == doctest::Approx(navHeight));
-  CHECK(pages->height() == doctest::Approx(700.0 - navHeight));
+  CHECK(pages->x() == doctest::Approx(navWidth));
+  CHECK(pages->y() == doctest::Approx(0.0));
+  CHECK(pages->height() == doctest::Approx(700.0));
 
   auto bar = create(engine, "import QtQuick\nRectangle { width: 400; height: 64 }");
   auto* barItem = qobject_cast<QQuickItem*>(bar.get());
   barItem->setParentItem(slot);
   CHECK(slot->isVisible());
   CHECK(slot->height() == doctest::Approx(64.0));
-  CHECK(pages->height() == doctest::Approx(636.0 - navHeight));
+  CHECK(pages->height() == doctest::Approx(636.0));
   CHECK(slot->y() + slot->height() == doctest::Approx(700.0));
+  // The strip starts right of the rail, which keeps its account at the bottom.
+  CHECK(slot->x() == doctest::Approx(navWidth));
 
-  // The player and the sign-in page have no shell chrome: no strip, no bar.
+  // The player and the sign-in page have no shell chrome: no strip, no rail.
   navigator->navigate(QStringLiteral("player"));
   CHECK_FALSE(slot->isVisible());
-  CHECK(pages->y() == doctest::Approx(0.0));
+  CHECK(pages->x() == doctest::Approx(0.0));
+  CHECK(pages->width() == doctest::Approx(1000.0));
   CHECK(pages->height() == doctest::Approx(700.0));
   navigator->reset(QStringLiteral("home"));
   CHECK(slot->isVisible());
 
-  // The bar lists the registered routes; Settings is in the account menu.
-  ui::RouteSpec music;
-  music.name = QStringLiteral("music");
-  music.hasSidebarEntry = true;
-  music.sidebar = {QStringLiteral("library"), QStringLiteral("Music"), nullptr, 400};
-  navigator->registerRoute(music);
-  // The bar's list makes its delegates at the next polish.
+  // The rail lists the primary routes (Search on its own, the libraries
+  // separately); Settings is in the account menu.
+  ui::RouteSpec rooms;
+  rooms.name = QStringLiteral("extra");
+  rooms.hasSidebarEntry = true;
+  rooms.sidebar = {QStringLiteral("group"), QStringLiteral("Extra"), nullptr, 400};
+  navigator->registerRoute(rooms);
   QCoreApplication::processEvents();
-  CHECK(find(shell, "nav_music") != nullptr);
-  navigator->setRouteAvailable(QStringLiteral("music"), false);
+  CHECK(find(shell, "nav_extra") != nullptr);
+  navigator->setRouteAvailable(QStringLiteral("extra"), false);
   // The Repeater removes its delegate once the model change is processed.
   QCoreApplication::processEvents();
-  CHECK(find(shell, "nav_music") == nullptr);
+  CHECK(find(shell, "nav_extra") == nullptr);
   CHECK(find(shell, "nav_home") != nullptr);
+  CHECK(find(shell, "nav_search") != nullptr);
+  CHECK(find(shell, "nav_library") == nullptr);
   CHECK(find(shell, "nav_settings") == nullptr);
   bool settingsInMenu = false;
   for (const QVariant& entry : nav->property("accountEntries").toList())
@@ -385,7 +392,7 @@ TEST_CASE("The account menu signs out after a confirmation") {
   QQmlEngine engine;
   QQuickWindow window;
   window.resize(1000, 700);
-  auto object = create(engine, "import QtQuick\nimport Jfd.Ui.Shell\nTopNav { width: 1000; accountName: \"Server\" }");
+  auto object = create(engine, "import QtQuick\nimport Jfd.Ui.Shell\nNavRail { width: 92; height: 700; accountName: \"Server\" }");
   auto* bar = qobject_cast<QQuickItem*>(object.get());
   REQUIRE(bar != nullptr);
   bar->setParentItem(window.contentItem());
@@ -424,16 +431,24 @@ TEST_CASE("The account menu signs out after a confirmation") {
   CHECK(signOut.count() == 1);
 }
 
-TEST_CASE("Downloads running: a ring in the top bar, gone when none run") {
+TEST_CASE("Downloads running: an entry with a ring in the rail, gone when none run") {
   QQmlEngine engine;
+  auto* navigator = engine.singletonInstance<ui::Navigator*>("Jfd.Ui.Shell", "Navigator");
+  REQUIRE(navigator != nullptr);
+  ui::RouteSpec downloads;
+  downloads.name = QStringLiteral("downloads");
+  downloads.hasSidebarEntry = true;
+  downloads.sidebar = {QStringLiteral("download"), QStringLiteral("Downloads"), nullptr, 930,
+                       ui::RouteSpec::Placement::AccountMenu};
+  navigator->registerRoute(downloads);
   QQuickWindow window;
   window.resize(1000, 700);
-  auto object = create(engine, "import QtQuick\nimport Jfd.Ui.Shell\nTopNav { width: 1000; accountName: \"Server\" }");
+  auto object = create(engine, "import QtQuick\nimport Jfd.Ui.Shell\nNavRail { width: 92; height: 700; accountName: \"Server\" }");
   auto* bar = qobject_cast<QQuickItem*>(object.get());
   REQUIRE(bar != nullptr);
   bar->setParentItem(window.contentItem());
   window.show();
-  auto* button = bar->findChild<QQuickItem*>(QStringLiteral("topNavDownloads"));
+  auto* button = bar->findChild<QQuickItem*>(QStringLiteral("nav_downloads"));
   REQUIRE(button != nullptr);
   CHECK_FALSE(button->isVisible());
   bar->setProperty("downloadProgress", 0.4);
@@ -539,7 +554,7 @@ TEST_CASE("Layout at window sizes from 640x420 to 4K, in logical pixels") {
                         {1280, 720, "normal"},   {1600, 900, "normal"},  {1920, 1080, "spacious"},
                         {2560, 1440, "spacious"}, {3840, 2160, "spacious"}};
   QQuickItem* stack = find(shell, "pageStack");
-  QQuickItem* nav = find(shell, "topNav");
+  QQuickItem* nav = find(shell, "navRail");
   REQUIRE(stack != nullptr);
   REQUIRE(nav != nullptr);
   for (const Size& size : sizes) {
@@ -548,10 +563,10 @@ TEST_CASE("Layout at window sizes from 640x420 to 4K, in logical pixels") {
     shell->setSize(QSizeF(size.width, size.height));
     QCoreApplication::processEvents();
     CHECK(theme->property("sizeClass").toString() == QLatin1String(size.sizeClass));
-    // The bar on top; the pages get the whole width under it.
-    CHECK(stack->x() == doctest::Approx(0.0));
-    CHECK(stack->width() == doctest::Approx(size.width));
-    CHECK(stack->height() == doctest::Approx(size.height - nav->height()));
+    // The rail on the left; the pages get the rest of the width, all the height.
+    CHECK(stack->x() == doctest::Approx(nav->width()));
+    CHECK(stack->width() == doctest::Approx(size.width - nav->width()));
+    CHECK(stack->height() == doctest::Approx(size.height));
     // Cards are 110 to 220 px wide, and at least one fits beside the margins.
     const int poster = theme->property("posterWidth").toInt();
     CHECK(poster >= 110);
@@ -563,64 +578,72 @@ TEST_CASE("Layout at window sizes from 640x420 to 4K, in logical pixels") {
   }
 }
 
-TEST_CASE("The navigation bar narrows to icons, then to one menu") {
+TEST_CASE("The rail lists the libraries, scrolls when low, and keys go in and out of it") {
   QQmlEngine engine;
   auto* navigator = engine.singletonInstance<ui::Navigator*>("Jfd.Ui.Shell", "Navigator");
   navigator->setPlaceholderPage(QUrl(QStringLiteral("qrc:/qt/qml/Jfd/Ui/Shell/PlaceholderPage.qml")));
   navigator->reset(QStringLiteral("home"));
   QQuickWindow window;
-  window.resize(500, 500);
-  auto object = create(engine, "import QtQuick\nimport Jfd.Ui.Shell\nAppShell { width: 500; height: 500; accountName: \"Anna\" }");
+  window.resize(640, 420);
+  auto object = create(engine, R"(
+import QtQuick
+import Jfd.Ui.Shell
+AppShell {
+  width: 640; height: 420; accountName: "Anna"
+  libraries: ListModel {
+    ListElement { itemId: "a"; name: "Anime"; collectionType: "tvshows" }
+    ListElement { itemId: "m"; name: "Movies"; collectionType: "movies" }
+    ListElement { itemId: "p"; name: "Playlists"; collectionType: "playlists" }
+    ListElement { itemId: "c"; name: "Collections"; collectionType: "boxsets" }
+    ListElement { itemId: "s"; name: "A very long library name here"; collectionType: "tvshows" }
+    ListElement { itemId: "y"; name: "YouTube"; collectionType: "" }
+  }
+})");
   auto* shell = qobject_cast<QQuickItem*>(object.get());
   shell->setParentItem(window.contentItem());
   window.show();
+  REQUIRE(QTest::qWaitForWindowExposed(&window));
   QCoreApplication::processEvents();
 
-  QQuickItem* nav = find(shell, "topNav");
-  QQuickItem* pill = find(shell, "topNavPill");
-  QQuickItem* menuButton = find(shell, "menuButton");
-  auto* all = nav->findChild<QObject*>(QStringLiteral("allDestinationsMenu"));
+  QQuickItem* nav = find(shell, "navRail");
   REQUIRE(nav != nullptr);
-  REQUIRE(pill != nullptr);
-  REQUIRE(menuButton != nullptr);
-  REQUIRE(all != nullptr);
-  // Very narrow: one menu with every destination, and Sign out.
-  CHECK(menuButton->isVisible());
-  CHECK_FALSE(pill->isVisible());
-  const QStringList entries = all->property("entries").toStringList();
-  CHECK(entries.contains(QStringLiteral("Home")));
-  CHECK(entries.contains(QStringLiteral("Settings")));
-  CHECK(entries.last() == QStringLiteral("Sign out"));
-  // Choosing one goes there.
-  QMetaObject::invokeMethod(all, "activated", Q_ARG(int, int(entries.indexOf(QStringLiteral("Search")))));
-  CHECK(navigator->currentRoute() == QStringLiteral("search"));
-  // The menu opens from the keyboard too (Menu key: the button).
-  QMetaObject::invokeMethod(shell, "toggleNavFocus");
-  CHECK(menuButton->hasActiveFocus());
+  // In server order; playlists are left out.
+  REQUIRE(find(shell, "lib_a") != nullptr);
+  CHECK(find(shell, "lib_a")->isVisible());
+  CHECK(find(shell, "lib_m")->isVisible());
+  CHECK_FALSE(find(shell, "lib_p")->isVisible());
+  CHECK(find(shell, "lib_a")->y() < find(shell, "lib_m")->y());
+  // A long name wraps to two lines at most, inside the rail.
+  QQuickItem* longLabel = find(find(shell, "lib_s"), "railLabel");
+  REQUIRE(longLabel != nullptr);
+  CHECK(longLabel->property("lineCount").toInt() <= 2);
+  CHECK(longLabel->width() <= nav->width());
+  // 420 px is too low for all of it: the rail scrolls, the account stays reachable.
+  QQuickItem* flick = find(shell, "navRailFlick");
+  REQUIRE(flick != nullptr);
+  CHECK(flick->property("interactive").toBool());
 
-  // Narrow: the pill with icons only.
-  window.resize(700, 500);
-  shell->setSize(QSizeF(700, 500));
+  // Opening a library lights its entry.
+  QMetaObject::invokeMethod(find(shell, "lib_m"), "clicked");
+  CHECK(navigator->currentRoute() == QStringLiteral("library/m"));
+  CHECK(find(shell, "lib_m")->property("current").toBool());
+  CHECK_FALSE(find(shell, "lib_a")->property("current").toBool());
+
+  // The Menu key: the current entry; again: back to the page.
+  QMetaObject::invokeMethod(shell, "toggleNavFocus");
+  CHECK(find(shell, "lib_m")->hasActiveFocus());
+  QTest::keyClick(&window, Qt::Key_Down);
+  CHECK(find(shell, "lib_c")->hasActiveFocus());
+  QTest::keyClick(&window, Qt::Key_Right);
+  CHECK_FALSE(nav->hasActiveFocus());
+  // Back on a root page: the rail.
+  navigator->reset(QStringLiteral("home"));
   QCoreApplication::processEvents();
-  CHECK(pill->isVisible());
-  CHECK_FALSE(menuButton->isVisible());
-  CHECK(nav->property("iconsOnly").toBool());
-  // Wide: names too, and the pill inside the window.
-  window.resize(1600, 700);
-  shell->setSize(QSizeF(1600, 700));
-  QCoreApplication::processEvents();
-  CHECK_FALSE(nav->property("iconsOnly").toBool());
-  // At any width the pill stays inside the window: the names go first
-  // when they would not fit (wider fonts, longer words).
-  for (int width : {1600, 1200, 1000, 900, 860}) {
-    window.resize(width, 700);
-    shell->setSize(QSizeF(width, 700));
-    QCoreApplication::processEvents();
-    const QPointF pillLeft = pill->mapToItem(shell, QPointF(0, 0));
-    CAPTURE(width);
-    CHECK(pillLeft.x() >= 0);
-    CHECK(pillLeft.x() + pill->width() <= width);
-  }
+  QMetaObject::invokeMethod(shell, "goBack");
+  CHECK(find(shell, "nav_home")->hasActiveFocus());
+  // Offline: the libraries cannot open.
+  shell->setProperty("offline", true);
+  CHECK_FALSE(find(shell, "lib_a")->isEnabled());
 }
 
 TEST_CASE("The plain wheel over a card row scrolls the page; Shift + wheel scrolls the row") {

@@ -6,14 +6,14 @@ import Jfd.Ui.Controls
 // Its own module, for the attached SpatialNavigation.
 import Jfd.Ui.Shell
 
-// The window's content: the navigation bar at the top (TopNav), the page
-// stack driven by Navigator under it, and the toast. Back: Esc, Backspace
+// The window's content: the navigation rail on the left (NavRail), the page
+// stack driven by Navigator beside it, and the toast. Back: Esc, Backspace
 // outside text fields, Alt+Left and the mouse back button; on a page with
-// nowhere to go back to, Back moves the focus to the bar. F11 toggles full
+// nowhere to go back to, Back moves the focus to the rail. F11 toggles full
 // screen; Esc leaves it first. Arrows nobody else takes move the focus to
 // the nearest item in that direction, PageUp and PageDown by a page
 // (SpatialNavigation); the Menu key, when the focused item has no menu of
-// its own, goes to the bar and back. In TV mode the pages keep 5 % away from the screen's edges
+// its own, goes to the rail and back. In TV mode the pages keep 5 % away from the screen's edges
 // (Theme.safeMargin). In TV mode, or while a gamepad is in use
 // (Theme.focusDriven), a text field reached by keys, or Select on it, opens
 // the on-screen keyboard over everything (TextEntry).
@@ -25,24 +25,23 @@ FocusScope {
     // The strip under the pages for the mini player and the room's Return
     // bar. A module puts its item in it (`parent: shell.miniPlayerSlot`);
     // the strip is as tall as its content and shows wherever the shell shows
-    // its bar, so not on the sign-in page and not in the video player.
+    // its rail, so not on the sign-in page and not in the video player.
     readonly property alias miniPlayerSlot: miniPlayerSlot
+    // A module's item at the bottom of the rail, above the account.
+    readonly property alias railSlot: navRail.roomSlot
     readonly property Item currentPage: stack.currentItem
-    // The current page draws under the navigation bar.
-    readonly property bool pageUnderBar: currentPage !== null && currentPage.underTopBar === true
-    Binding {
-        target: shell.currentPage
-        property: "topInset"
-        value: Navigator.chromeVisible ? topNav.height : 0
-        when: shell.pageUnderBar
-    }
     readonly property string title: currentPage && currentPage.title ? currentPage.title : ""
-    // The account in the bar (optional), and whether the server is out of
-    // reach (Downloads then come into the bar).
-    property alias accountName: topNav.accountName
-    property alias accountDetail: topNav.accountDetail
-    property alias offline: topNav.offline
-    property alias downloadProgress: topNav.downloadProgress
+    // The account in the rail (optional), and whether the server is out of
+    // reach (Downloads then come into the rail).
+    property alias accountName: navRail.accountName
+    property alias accountDetail: navRail.accountDetail
+    property alias offline: navRail.offline
+    property alias downloadProgress: navRail.downloadProgress
+    // The server's libraries for the rail (HomeModel.libraries) and the
+    // route each opens; the application gives them, since the shell does
+    // not know the library module.
+    property alias libraries: navRail.libraries
+    property alias libraryRoute: navRail.libraryRoute
     // The account menu's Sign out, confirmed.
     signal signOutRequested()
     // Off while something under the shell must show through (the video with
@@ -79,15 +78,15 @@ FocusScope {
         WindowMode.toggleFullScreen(window)
     }
 
-    // The Menu key: the bar's current entry, or back to the page.
+    // The Menu key: the rail's current entry, or back to the page.
     function toggleNavFocus() {
-        if (!topNav.visible)
+        if (!navRail.visible)
             return false
-        if (topNav.activeFocus) {
+        if (navRail.activeFocus) {
             stack.forceActiveFocus(Qt.TabFocusReason)
             return true
         }
-        topNav.focusCurrentEntry()
+        navRail.focusCurrentEntry()
         return true
     }
 
@@ -99,9 +98,9 @@ FocusScope {
         }
         if (Navigator.back())
             return true
-        // A root page: Back goes up to the bar (and from there nowhere).
-        if (topNav.visible && !topNav.activeFocus) {
-            topNav.focusCurrentEntry()
+        // A root page: Back goes to the rail (and from there nowhere).
+        if (navRail.visible && !navRail.activeFocus) {
+            navRail.focusCurrentEntry()
             return true
         }
         return false
@@ -134,25 +133,27 @@ FocusScope {
         anchors.topMargin: Math.round(shell.height * share)
         anchors.bottomMargin: Math.round(shell.height * share)
 
-        TopNav {
-            id: topNav
-            objectName: "topNav"
-            anchors.left: parent.left
-            anchors.right: parent.right
-            y: Navigator.chromeVisible ? 0 : -height
-            visible: y > -height
+        NavRail {
+            id: navRail
+            objectName: "navRail"
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            // Slides out to the left where the page takes the whole window.
+            x: Navigator.chromeVisible ? 0 : -width - frame.anchors.leftMargin
+            visible: x > -width - frame.anchors.leftMargin
             z: 2
-            transparent: shell.currentPage !== null && shell.currentPage.underTopBar === true
-                         && shell.currentPage.topBarTransparent === true
+            // The library a bare "library" route shows (the last one used).
+            currentLibraryId: shell.currentPage && shell.currentPage.libraryId !== undefined
+                              ? String(shell.currentPage.libraryId) : ""
             onSignOutRequested: shell.signOutRequested()
-            onLeaveDown: stack.forceActiveFocus(Qt.TabFocusReason)
-            Behavior on y { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easing } }
+            onLeaveRight: stack.forceActiveFocus(Qt.TabFocusReason)
+            Behavior on x { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easing } }
         }
 
         Item {
             id: miniPlayerSlot
             objectName: "miniPlayerSlot"
-            anchors.left: parent.left
+            anchors.left: stack.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             // The children's heights added up: childrenRect would loop, since it
@@ -174,12 +175,12 @@ FocusScope {
             id: stack
             objectName: "pageStack"
             anchors.top: parent.top
-            // At once, not with the bar's slide: the player and sign-in
-            // page take the whole window from their first frame.
-            anchors.topMargin: Navigator.chromeVisible && !shell.pageUnderBar ? topNav.height : 0
             anchors.bottom: miniPlayerSlot.top
             anchors.right: parent.right
             anchors.left: parent.left
+            // At once, not with the rail's slide: the player and sign-in
+            // page take the whole window from their first frame.
+            anchors.leftMargin: Navigator.chromeVisible ? navRail.width : 0
             focus: true
             clip: true
 
@@ -234,6 +235,11 @@ FocusScope {
             event.accepted = true
         } else if (event.key === Qt.Key_Menu && event.modifiers === Qt.NoModifier) {
             event.accepted = shell.toggleNavFocus()
+        } else if (event.key === Qt.Key_Left && event.modifiers === Qt.NoModifier
+                   && navRail.visible && !navRail.activeFocus) {
+            // Left at the page's edge: the rail, at its current entry.
+            navRail.focusCurrentEntry()
+            event.accepted = true
         } else if (event.key === Qt.Key_F11) {
             shell.toggleFullScreen()
             event.accepted = true
