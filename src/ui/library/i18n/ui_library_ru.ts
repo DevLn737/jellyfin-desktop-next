@@ -505,22 +505,6 @@
         <translation>Смотреть</translation>
     </message>
     <message>
-        <source>Mark as not watched</source>
-        <translation>Снять отметку просмотра</translation>
-    </message>
-    <message>
-        <source>Mark as watched</source>
-        <translation>Отметить просмотренным</translation>
-    </message>
-    <message>
-        <source>Previous</source>
-        <translation>Предыдущий</translation>
-    </message>
-    <message>
-        <source>Next</source>
-        <translation>Следующий</translation>
-    </message>
-    <message>
         <source>Remove from favorites</source>
         <translation>Убрать из избранного</translation>
     </message>
@@ -578,6 +562,10 @@
 </context>
 <context>
     <name>ItemCard</name>
+    <message>
+        <source>%1 left</source>
+        <translation>осталось %1</translation>
+    </message>
     <message>
         <source>Resume</source>
         <translation>Продолжить</translation>

@@ -4,7 +4,8 @@ import Jfd.Ui.Theme
 
 // A round button with only an icon. `toolTipText` is also the accessible name.
 // `square` draws it as a square with a hairline edge instead (a page's top
-// bar).
+// bar); `filled` keeps it round but gives it that fill and edge (beside a
+// pill button).
 T.Button {
     id: control
     // Colours of the nearest colour scope (the video player has its own).
@@ -15,6 +16,7 @@ T.Button {
     // Hides the tooltip, for example while the menu the button opened shows.
     property bool toolTipSuppressed: false
     property bool square: false
+    property bool filled: false
     // A mode that is on (shuffle, repeat): a tint of the accent behind the
     // icon and a dot under it, so the state does not rest on brightness alone.
     property bool active: false
@@ -57,9 +59,9 @@ T.Button {
         color: control.primary ? (control.down ? Qt.darker(colors.text, 1.12) : control.hovered ? Qt.lighter(colors.text, 1.06) : colors.text)
              : control.active ? Qt.alpha(colors.accent, control.hovered ? 0.34 : 0.24)
              : control.down || control.hovered || control.highlighted ? colors.surfaceHover
-             : control.square ? colors.surfaceRaised : "transparent"
+             : control.square || control.filled ? colors.surfaceRaised : "transparent"
         opacity: control.primary && !control.enabled ? 0.4 : 1
-        border.width: control.square ? 1 : 0
+        border.width: control.square || control.filled ? 1 : 0
         border.color: colors.glassBorder !== undefined ? colors.glassBorder : colors.border
         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
 

@@ -9,9 +9,9 @@ import Jfd.Ui.Shell
 import Jfd.Ui.Library
 
 // Home: the featured banner from the window's top, then Continue watching,
-// Next up and the latest items of each library ("My media", the libraries
-// as cards, when turned on in Customize home). Up and Down move between rows, Left and
-// Right along a row. Coming back to the page refreshes the rows in place.
+// Next up and the latest items of each library (the libraries themselves are
+// in the navigation rail). Up and Down move between rows, Left and Right
+// along a row. Coming back to the page refreshes the rows in place.
 // Without the server, when there are downloads, the page shows them
 // instead: a "No connection to the server" banner and rows of what is
 // downloaded (continue watching, films, episodes, music, other), which
@@ -182,7 +182,7 @@ RoutePage {
             focus: ListView.isCurrentItem
             model: items
             cardHeight: Math.round(Theme.cardWidthFor(cardShape) / Theme.cardAspectFor(cardShape)) + Theme.cardCaptionHeight
-            delegate: ItemCard { shape: row.cardShape }
+            delegate: ItemCard { shape: row.cardShape; timeLeft: row.kind === "resume" }
         }
 
         footer: Item { width: 1; height: Theme.spacingHuge }

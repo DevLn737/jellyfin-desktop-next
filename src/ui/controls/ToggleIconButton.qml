@@ -4,7 +4,8 @@ import Jfd.Ui.Theme
 
 // A square button with only an icon that shows an on/off state (favorite,
 // watched): a hairline edge when off, filled with the accent when on (as the
-// quick buttons on the cards).
+// quick buttons on the cards). `round` makes it a circle (beside a pill
+// button).
 // `toolTipText` is also the accessible name; `on` is the state to show (the
 // owner flips it when the action has been done).
 T.Button {
@@ -14,6 +15,7 @@ T.Button {
     property url iconSource
     property string toolTipText
     property bool on: false
+    property bool round: false
 
     implicitWidth: Theme.controlHeight
     implicitHeight: Theme.controlHeight
@@ -37,14 +39,14 @@ T.Button {
     }
 
     background: Rectangle {
-        radius: Theme.radius
+        radius: control.round ? width / 2 : Theme.radius
         color: control.on ? (control.down || control.hovered ? colors.accentHover : colors.accent)
              : control.down || control.hovered ? colors.surfaceHover : colors.surfaceRaised
         border.width: control.on ? 0 : 1
         border.color: colors.glassBorder !== undefined ? colors.glassBorder : colors.border
         Behavior on color { ColorAnimation { duration: Theme.durationFast } }
 
-        FocusFrame { shown: control.visualFocus }
+        FocusFrame { shown: control.visualFocus; radius: control.round ? width / 2 + Theme.focusRingWidth : Theme.radius + Theme.focusRingWidth }
     }
 
     ToolTipLabel {

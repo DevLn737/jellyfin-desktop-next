@@ -11,7 +11,8 @@ import Jfd.Ui.Library
 // library or collection; a track plays (in the
 // music player, its album as the queue) and a Live TV channel ("On now",
 // on this device only). An episode shows its series as the title and
-// "S1:E2 · Name" below, as Jellyfin Web does.
+// "S1:E2 · Name" below, as Jellyfin Web does. With `timeLeft` (Continue
+// watching) a started item says what is left instead: "S1:E3 · 35 min left".
 //
 // Films, series and episodes have quick actions on the image (Play,
 // Watched, Favorite) and a menu by right click or the Menu key: Play, Play
@@ -27,6 +28,8 @@ PosterCard {
     // The offline home's cards: a film plays too (there is no item page
     // without the server).
     property bool playOnClick: false
+    // A started item's second line is the time left to watch.
+    property bool timeLeft: false
 
     readonly property string itemId: model.itemId || ""
     round: model.type === "Person"
@@ -43,7 +46,12 @@ PosterCard {
     }
 
     title: isEpisode ? model.seriesName : (model.name || "")
-    subtitle: isEpisode
+    readonly property string leftText: timeLeft && resumable && (model.runTimeTicks || 0) > model.playbackPositionTicks
+        ? Library.formatRunTime(model.runTimeTicks - model.playbackPositionTicks) : ""
+    subtitle: leftText.length > 0
+        ? [isEpisode ? (model.subtitle || "") : "", qsTr("%1 left").arg(leftText)]
+            .filter((part) => part.length > 0).join(" · ")
+        : isEpisode
         ? ((model.subtitle || "").length > 0 ? model.subtitle + " · " + model.name : model.name)
         : (model.subtitle || "")
     // A downloaded item's own image is a file; others come from the server.
