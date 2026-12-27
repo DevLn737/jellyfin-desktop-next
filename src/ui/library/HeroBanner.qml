@@ -268,9 +268,9 @@ FocusScope {
                         font.pixelSize: Theme.fontSizeLarge
                         iconSource: Icons.play
                         progress: slide.progress > 0 ? slide.progress : -1
-                        text: slide.resumable
-                            ? qsTr("Resume from %1").arg(slide.clock(slide.playbackPositionTicks))
-                            : qsTr("Play")
+                        // The verb, then quieter where it resumes: "Resume  12:40".
+                        text: slide.resumable ? qsTr("Resume") : qsTr("Play")
+                        detail: slide.resumable ? slide.clock(slide.playbackPositionTicks) : ""
                         onClicked: {
                             // A series plays from its own page's choice (next up).
                             if (slide.type === "Series")

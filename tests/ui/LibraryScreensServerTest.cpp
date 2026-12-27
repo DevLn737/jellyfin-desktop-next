@@ -214,8 +214,9 @@ TEST_CASE("Sign in, open a series from the library, an episode from its season, 
   REQUIRE(screens.waitCount("seasonTabs", 1));
   REQUIRE(screens.waitCount("episodes", 2));
   CHECK(screens.find("playButton")->property("visible").toBool());
-  // Play names the episode it starts: "S1:E1 · Play".
-  CHECK(screens.find("playButton")->property("text").toString().contains(QStringLiteral(" · ")));
+  // Play leads, then the episode it starts, quieter: "Play  S1:E1".
+  CHECK(screens.find("playButton")->property("text").toString() == QStringLiteral("Play"));
+  CHECK(screens.find("playButton")->property("detail").toString() == QStringLiteral("S1:E1"));
   screens.screenshot(QStringLiteral("series"));
 
   // Rooms are made and joined on the watch-together page only: an item

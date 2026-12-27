@@ -830,7 +830,7 @@ TEST_CASE("Home: the banner features what is being watched, then the newest, wit
   QQuickItem* slide = findItem(qobject_cast<QQuickItem*>(hero), QStringLiteral("heroSlide_0"));
   QQuickItem* play = findItem(slide, QStringLiteral("heroPlay"));
   REQUIRE(play != nullptr);
-  CHECK(play->property("text").toString().contains(QStringLiteral("12:40")));
+  CHECK(play->property("detail").toString() == QStringLiteral("12:40"));
 
   show.screenshot(QStringLiteral("home-1280"));
   show.resize(1600, 900);
@@ -943,7 +943,9 @@ TEST_CASE("Series, film and library pages on the demo catalogue") {
   {
     QQuickItem* play = findItem(show.page(), QStringLiteral("playButton"));
     REQUIRE(play != nullptr);
-    CHECK(play->property("text").toString().contains(QStringLiteral(" · ")));
+    // The verb, then the episode and where it resumes: "Resume  S1:E3 · 12:40".
+    CHECK(play->property("detail").toString().contains(QStringLiteral(" · ")));
+    CHECK(play->property("detail").toString().endsWith(QStringLiteral("12:40")));
     for (const char* gone : {"playFromStartButton", "versionButton", "trailerButton", "playTarget", "itemKind"})
       CHECK(findItem(show.page(), QLatin1String(gone)) == nullptr);
     QQuickItem* watched = findItem(show.page(), QStringLiteral("playedButton"));

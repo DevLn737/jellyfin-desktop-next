@@ -473,6 +473,10 @@
 <context>
     <name>HeroBanner</name>
     <message>
+        <source>Resume</source>
+        <translation>Продолжить</translation>
+    </message>
+    <message>
         <source>Featured</source>
         <translation>Рекомендуем</translation>
     </message>
@@ -495,10 +499,6 @@
             <numerusform>%n сезона</numerusform>
             <numerusform>%n сезонов</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Resume from %1</source>
-        <translation>Продолжить с %1</translation>
     </message>
     <message>
         <source>Play</source>
@@ -618,6 +618,10 @@
 <context>
     <name>ItemPage</name>
     <message>
+        <source>Resume</source>
+        <translation>Продолжить</translation>
+    </message>
+    <message>
         <source>Continuing</source>
         <translation>Продолжается</translation>
     </message>
@@ -676,10 +680,6 @@
     <message>
         <source>More</source>
         <translation>Ещё</translation>
-    </message>
-    <message>
-        <source>Resume from %1</source>
-        <translation>Продолжить с %1</translation>
     </message>
     <message>
         <source>Play</source>
