@@ -29,6 +29,10 @@ T.Button {
     readonly property color primaryOn: destructive ? "#ffffff"
         : colors.primaryText !== undefined ? colors.primaryText : colors.accentText
     property url iconSource
+    // A quieter second part after the label ("Play  S1:E3"): what the
+    // action applies to, in the label's colour but lighter and dimmer, so
+    // the verb leads and the details follow.
+    property string detail: ""
     // Label colour of a plain (non-primary) button: a destructive one keeps
     // its red in the text instead of a red fill (quiet but clear).
     readonly property color labelColor: destructive && !primary ? colors.error : colors.text
@@ -61,6 +65,9 @@ T.Button {
         // From the natural sizes: the row's own width follows the label's
         // width, which follows this box.
         implicitWidth: (buttonIcon.visible ? buttonIcon.width + contentRow.spacing : 0) + buttonLabel.implicitWidth
+            + detailWidth
+        // The room the detail takes, its gap included (0 without one).
+        readonly property real detailWidth: buttonDetail.visible ? buttonDetail.implicitWidth + contentRow.spacing : 0
         implicitHeight: Math.max(buttonIcon.visible ? buttonIcon.height : 0, buttonLabel.implicitHeight)
         opacity: control.enabled ? 1 : 0.45
 
@@ -84,8 +91,20 @@ T.Button {
                 font: control.font
                 color: control.primary && control.enabled ? control.primaryOn : control.labelColor
                 anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(0, Math.min(implicitWidth, contentBox.width - (buttonIcon.visible ? buttonIcon.width + contentRow.spacing : 0)))
+                width: Math.max(0, Math.min(implicitWidth, contentBox.width - contentBox.detailWidth - (buttonIcon.visible ? buttonIcon.width + contentRow.spacing : 0)))
                 elide: Text.ElideRight
+            }
+            Text {
+                id: buttonDetail
+                objectName: "buttonDetail"
+                visible: control.detail.length > 0
+                text: control.detail
+                font.family: control.font.family
+                font.pixelSize: control.font.pixelSize
+                font.weight: Theme.fontWeightNormal
+                color: buttonLabel.color
+                opacity: 0.72
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
     }

@@ -469,13 +469,13 @@ RoutePage {
                     iconSource: Icons.play
                     visible: page.details && page.details.playTargetId.length > 0
                     progress: page.details && page.details.resumePositionTicks > 0 ? page.details.playTargetProgress : -1
-                    // A series names the episode it plays: "S1:E3 · Resume
-                    // from 12:40".
+                    // The verb first, then quieter what it plays: "Play  S1:E3",
+                    // "Resume  S1:E3 · 12:40" (a film: "Resume  12:40").
                     readonly property string episode: page.isSeries ? page.details.playTargetSubtitle : ""
-                    text: (episode.length > 0 ? episode + " · " : "")
-                        + (page.details && page.details.resumePositionTicks > 0
-                           ? qsTr("Resume from %1").arg(page.clock(page.details.resumePositionTicks))
-                           : qsTr("Play"))
+                    readonly property bool resumes: page.details !== null && page.details.resumePositionTicks > 0
+                    text: resumes ? qsTr("Resume") : qsTr("Play")
+                    detail: [episode, resumes ? page.clock(page.details.resumePositionTicks) : ""]
+                        .filter((part) => part.length > 0).join(" · ")
                     onClicked: page.details.resumePositionTicks > 0 ? page.details.resume() : page.details.play()
                 }
                 ToggleIconButton {
