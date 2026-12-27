@@ -45,6 +45,7 @@ namespace jfd::desktop {
     const QString ShowClockKey = QStringLiteral("playback/showClock");
     const QString SeekStepKey = QStringLiteral("playback/seekStep");
     const QString ClickToPauseKey = QStringLiteral("playback/clickToPause");
+    const QString PipWindowKey = QStringLiteral("playback/pipWindow");
     const QString ChapterFramesKey = QStringLiteral("playback/chapterFramesFromVideo");
     const QString HwdecKey = QStringLiteral("playback/hardwareDecoding");
     const QString RefreshRateSwitchKey = QStringLiteral("playback/refreshRateSwitch");
@@ -482,6 +483,18 @@ namespace jfd::desktop {
     };
     section.settings.append(clickToPause);
 
+    settings::SettingDescriptor pipWindow;
+    pipWindow.key = QStringLiteral("pipWindow");
+    pipWindow.type = settings::SettingType::Choice;
+    pipWindow.defaultValue = QStringLiteral("app");
+    pipWindow.label = QT_TRANSLATE_NOOP("PlayerSettings", "Picture in picture window");
+    pipWindow.description = QT_TRANSLATE_NOOP("PlayerSettings", "Simple: mpv's own window, no buttons");
+    pipWindow.choices = {
+        {QStringLiteral("app"), QT_TRANSLATE_NOOP("PlayerSettings", "With buttons")},
+        {QStringLiteral("simple"), QT_TRANSLATE_NOOP("PlayerSettings", "Simple")},
+    };
+    section.settings.append(pipWindow);
+
     settings::SettingDescriptor chapterFrames;
     chapterFrames.key = QStringLiteral("chapterFramesFromVideo");
     chapterFrames.type = settings::SettingType::Bool;
@@ -692,6 +705,7 @@ namespace jfd::desktop {
     model.setShowClock(settings.value(ShowClockKey).toBool());
     model.setSeekStep(settings.value(SeekStepKey).toInt());
     model.setClickToPause(settings.value(ClickToPauseKey).toString());
+    model.setSimplePip(settings.value(PipWindowKey).toString() == QLatin1String("simple"));
     {
       auto* frames = new media::ChapterFrames(
           QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/chapter-frames"), &model);
@@ -745,6 +759,7 @@ namespace jfd::desktop {
                        else if (key == ShowClockKey) model.setShowClock(value.toBool());
                        else if (key == SeekStepKey) model.setSeekStep(value.toInt());
                        else if (key == ClickToPauseKey) model.setClickToPause(value.toString());
+                       else if (key == PipWindowKey) model.setSimplePip(value.toString() == QLatin1String("simple"));
                        else if (key == ChapterFramesKey) model.setChapterFramesFromVideo(value.toBool());
                        else if (key == RefreshRateSwitchKey) model.setRefreshRateSwitch(value.toBool());
                        else if (key == StableVolumeKey) model.setStableVolume(value.toBool());

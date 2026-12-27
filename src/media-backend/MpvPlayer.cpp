@@ -140,6 +140,19 @@ void MpvPlayer::command(std::initializer_list<const char*> arguments)
     emit error(QString::fromUtf8(mpv_error_string(result)));
 }
 
+void MpvPlayer::commandAsync(const QList<QByteArray>& arguments)
+{
+  if (!m_mpv)
+    return;
+  std::vector<const char*> list;
+  for (const QByteArray& argument : arguments)
+    list.push_back(argument.constData());
+  list.push_back(nullptr);
+  // mpv copies the arguments before returning.
+  if (const int result = mpv_command_async(m_mpv.get(), 0, list.data()); result < 0)
+    emit error(QString::fromUtf8(mpv_error_string(result)));
+}
+
 void MpvPlayer::load(const QString& url)
 {
   const QByteArray bytes = url.toUtf8();

@@ -56,6 +56,8 @@ public:
   // Sets each property from its string form, skipping ones this libmpv
   // does not have (newer options on an older system libmpv).
   void setProperties(const QList<QPair<QByteArray, QByteArray>>& properties);
+  // Runs an mpv command without waiting (keybind for mpv's own window).
+  void commandAsync(const QList<QByteArray>& arguments);
   // Stops playback; the core stays alive until destruction.
   void stop();
   // The frame on screen with its subtitles, as a PNG or JPEG by the

@@ -181,8 +181,10 @@ namespace jfd::ui {
     connect(&runtime, &session::SessionRuntime::queueStepRequested, this, &PlayerModel::step);
     m_subscription = runtime.hub().subscribe(
         [this](const core::SessionSnapshot& snapshot) { onSnapshot(snapshot); });
-    if (m_player)
+    if (m_player) {
       connect(m_player, &media::MpvPlayer::cachedSecondsChanged, this, &PlayerModel::bufferedChanged);
+      connect(m_player, &media::MpvPlayer::clientMessage, this, &PlayerModel::onClientMessage);
+    }
     // A file opened or closed (bufferedSeconds reads the current one).
     connect(this, &PlayerModel::stateChanged, this, &PlayerModel::bufferedChanged);
   }
@@ -781,8 +783,17 @@ namespace jfd::ui {
 
   void PlayerModel::setPip(bool on) {
     if (m_pip == on) return;
+    // Playback leaving picture in picture any way (back, stop, another
+    // file) closes mpv's own window first.
+    if (!on && m_pipInMpvWindow) closeMpvPipWindow();
     m_pip = on;
     Q_EMIT pipChanged();
+  }
+
+  void PlayerModel::setSimplePip(bool on) {
+    if (on == m_simplePip) return;
+    m_simplePip = on;
+    Q_EMIT simplePipChanged();
   }
 
   void PlayerModel::enterPip() {
@@ -790,14 +801,101 @@ namespace jfd::ui {
     // The small window plays on the desktop's own rate.
     restoreDisplay();
     suspendVideo();
+    if (m_simplePip && m_player) openMpvPipWindow();
     setPip(true);
   }
 
   void PlayerModel::leavePip() {
     if (!m_pip) return;
-    suspendVideo();
+    if (!m_pipInMpvWindow) suspendVideo();
     setPip(false);
     Q_EMIT leftPip();
+  }
+
+  namespace {
+    // The title a compositor rule matches, the same as the application's
+    // picture-in-picture window.
+    constexpr const char* PipTitle = "Jellyfin Desktop Next - Picture in picture";
+  } // namespace
+
+  void PlayerModel::openMpvPipWindow() {
+    // The render context went with the video item (suspendVideo, vid=no).
+    // mpv applies these in order on its core: the window options, then its
+    // own video output instead of the render API, then the video again.
+    m_videoSuspended = false;
+    if (!m_mpvPipBound) {
+      m_mpvPipBound = true;
+      // mpv's own keys stay off (input-default-bindings=no); only these work
+      // in its window. Everything goes through this model, so in a room a
+      // pause or a seek reaches the room as from the player page.
+      const QList<QPair<QByteArray, QByteArray>> keys{
+          {"SPACE", "script-message jfd-pip pause"},
+          {"k", "script-message jfd-pip pause"},
+          {"MBTN_LEFT", "script-message jfd-pip pause"},
+          {"LEFT", "script-message jfd-pip seek -1"},
+          {"RIGHT", "script-message jfd-pip seek 1"},
+          {"ESC", "script-message jfd-pip back"},
+          {"ENTER", "script-message jfd-pip back"},
+          {"MBTN_LEFT_DBL", "script-message jfd-pip back"},
+          // Closing the window from the desktop: back to the player, as with
+          // the application's window (without a binding mpv would quit).
+          {"CLOSE_WIN", "script-message jfd-pip back"},
+          {"q", "script-message jfd-pip stop"},
+          {"WHEEL_UP", "add current-window-scale 0.1"},
+          {"WHEEL_DOWN", "add current-window-scale -0.1"},
+      };
+      for (const auto& [key, command] : keys) m_player->commandAsync({"keybind", key, command});
+    }
+    m_player->setProperties({
+        {"input-vo-keyboard", "yes"},
+        {"title", PipTitle},
+        {"ontop", "yes"},
+        {"border", "no"},
+        {"autofit", "480x270"},
+        {"geometry", "-24-24"},
+        {"keepaspect-window", "yes"},
+        {"snap-window", "yes"},
+        {"wayland-app-id", "io.github.devln737.JellyfinDesktopNext"},
+        {"force-window", "no"},
+    });
+    m_player->setStringProperty("vo", "gpu-next,gpu");
+    m_player->setStringProperty("vid", "auto");
+    m_pipInMpvWindow = true;
+    qCInfo(lcPlayer) << "picture in picture: mpv's own window";
+    // A video output that cannot start (no GPU context) switches the video
+    // off; the application's window takes over then.
+    QTimer::singleShot(2000, this, &PlayerModel::checkMpvPipWindow);
+  }
+
+  void PlayerModel::checkMpvPipWindow() {
+    if (!m_pip || !m_pipInMpvWindow || !m_player) return;
+    if (!m_player->property("current-vo").toString().isEmpty()) return;
+    qCWarning(lcPlayer) << "mpv could not open its own window; picture in picture uses the application's";
+    closeMpvPipWindow();
+    Q_EMIT pipChanged();
+  }
+
+  void PlayerModel::closeMpvPipWindow() {
+    // Video off first, so the render API output waits for the next item's
+    // render context (videoReady turns it on again).
+    m_player->setStringProperty("vid", "no");
+    m_player->setStringProperty("vo", "libmpv");
+    m_player->setStringProperty("input-vo-keyboard", "no");
+    m_videoSuspended = true;
+    m_pipInMpvWindow = false;
+  }
+
+  void PlayerModel::onClientMessage(const QStringList& arguments) {
+    if (arguments.value(0) != QLatin1String("jfd-pip") || !m_pip) return;
+    const QString what = arguments.value(1);
+    if (what == QLatin1String("pause"))
+      togglePause();
+    else if (what == QLatin1String("back"))
+      leavePip();
+    else if (what == QLatin1String("stop"))
+      stop();
+    else if (what == QLatin1String("seek"))
+      seekBy(arguments.value(2).toDouble() * m_seekStep);
   }
 
   void PlayerModel::suspendVideo() {
