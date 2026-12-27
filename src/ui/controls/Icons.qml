@@ -64,6 +64,10 @@ QtObject {
     // The rating star: filled, in gold on any theme.
     readonly property url star: Qt.resolvedUrl("icons/star.svg")
     readonly property url liveTv: Qt.resolvedUrl("icons/livetv.svg")
+    // Library kinds in the navigation rail.
+    readonly property url movie: Qt.resolvedUrl("icons/movie.svg")
+    readonly property url sparkles: Qt.resolvedUrl("icons/sparkles.svg")
+    readonly property url collections: Qt.resolvedUrl("icons/collections.svg")
     readonly property url folder: Qt.resolvedUrl("icons/folder.svg")
     readonly property url stableVolume: Qt.resolvedUrl("icons/stable-volume.svg")
 }

@@ -153,22 +153,10 @@
     </message>
 </context>
 <context>
-    <name>TopNav</name>
+    <name>NavRail</name>
     <message>
         <source>Back</source>
         <translation>Назад</translation>
-    </message>
-    <message>
-        <source>Ctrl K</source>
-        <translation>Ctrl K</translation>
-    </message>
-    <message>
-        <source>Downloads</source>
-        <translation>Загрузки</translation>
-    </message>
-    <message>
-        <source>Menu</source>
-        <translation>Меню</translation>
     </message>
     <message>
         <source>Sign out</source>

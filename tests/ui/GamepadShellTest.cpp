@@ -238,8 +238,8 @@ namespace {
     scene.tap(pad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
     CHECK(scene.focused().mid(3).toInt() < paged);
 
-    // View (Menu): to the bar's entry of the page and back to the page;
-    // Down from the bar returns to the page too.
+    // View (Menu): to the rail's entry of the page and back to the page;
+    // Right from the rail returns to the page too.
     const QString before = scene.focused();
     scene.tap(pad, SDL_GAMEPAD_BUTTON_BACK);
     CHECK(scene.focused() == QStringLiteral("nav_home"));
@@ -247,7 +247,7 @@ namespace {
     CHECK(scene.focused() == before);
     scene.tap(pad, SDL_GAMEPAD_BUTTON_BACK);
     CHECK(scene.focused() == QStringLiteral("nav_home"));
-    scene.tap(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    scene.tap(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
     const QString onPage = scene.focused();
     CHECK(onPage == before);
 

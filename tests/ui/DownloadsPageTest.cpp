@@ -275,9 +275,9 @@ TEST_CASE("The Downloads page is in the account menu and works with the keyboard
 
   scene.loadShell();
   scene.navigator->reset(QStringLiteral("home"));
-  // In the account menu of the navigation bar (online).
+  // In the account menu of the navigation rail (online).
   REQUIRE(waitFor([&] {
-    QQuickItem* nav = find(scene.window->contentItem(), QStringLiteral("topNav"));
+    QQuickItem* nav = find(scene.window->contentItem(), QStringLiteral("navRail"));
     if (nav == nullptr) return false;
     for (const QVariant& entry : nav->property("accountEntries").toList())
       if (entry.toMap().value(QStringLiteral("route")).toString() == QStringLiteral("downloads")) return true;

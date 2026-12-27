@@ -394,6 +394,16 @@ namespace jfd::ui {
     if (!scope) return false;
     QQuickItem* next = findNext(scope, window->activeFocusItem(), direction);
     if (!next) return false;
+    // An area entered at an item of its own (the navigation rail: at the
+    // current page's entry), whichever item of it was nearest.
+    for (QQuickItem* node = next->parentItem(); node; node = node->parentItem()) {
+      const QVariant entry = node->property("entryItem");
+      if (!entry.isValid()) continue;
+      if (node->isAncestorOf(window->activeFocusItem())) break;
+      auto* target = qvariant_cast<QQuickItem*>(entry);
+      if (target && target->isVisible() && target->isEnabled()) next = target;
+      break;
+    }
     focusItem(next);
     return true;
   }

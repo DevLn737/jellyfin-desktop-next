@@ -49,6 +49,9 @@ qt_add_qml_module(jfd_ui_controls
     icons/stable-volume.svg
     icons/folder.svg
     icons/livetv.svg
+    icons/movie.svg
+    icons/sparkles.svg
+    icons/collections.svg
     icons/star.svg
     icons/sort-descending.svg
     icons/sort-ascending.svg
@@ -108,6 +111,9 @@ qt_add_qml_module(jfd_ui_controls
     icons-dark/stable-volume.svg
     icons-dark/folder.svg
     icons-dark/livetv.svg
+    icons-dark/movie.svg
+    icons-dark/sparkles.svg
+    icons-dark/collections.svg
     icons-dark/star.svg
     icons-dark/sort-descending.svg
     icons-dark/sort-ascending.svg

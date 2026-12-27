@@ -150,6 +150,12 @@ and only the colour set.
 | `src/ui/controls/icons-dark/tune.svg` | Keyline Icons `sliders-horizontal` (dark) | MIT |
 | `src/ui/controls/icons/tv.svg` | Keyline Icons `tv` | MIT |
 | `src/ui/controls/icons-dark/tv.svg` | Keyline Icons `tv` (dark) | MIT |
+| `src/ui/controls/icons/movie.svg` | Keyline Icons `film` | MIT |
+| `src/ui/controls/icons-dark/movie.svg` | Keyline Icons `film` (dark) | MIT |
+| `src/ui/controls/icons/sparkles.svg` | Keyline Icons `sparkles` | MIT |
+| `src/ui/controls/icons-dark/sparkles.svg` | Keyline Icons `sparkles` (dark) | MIT |
+| `src/ui/controls/icons/collections.svg` | Keyline Icons `layers` | MIT |
+| `src/ui/controls/icons-dark/collections.svg` | Keyline Icons `layers` (dark) | MIT |
 | `src/ui/controls/icons/up.svg` | Keyline Icons `chevron-up` | MIT |
 | `src/ui/controls/icons-dark/up.svg` | Keyline Icons `chevron-up` (dark) | MIT |
 | `src/ui/controls/icons/window.svg` | Keyline Icons `app-window` | MIT |

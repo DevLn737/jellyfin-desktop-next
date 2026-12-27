@@ -68,7 +68,6 @@ RoutePage {
     }
 
     title: Library.libraryName(libraryId) || (library ? library.name : "") || qsTr("Library")
-    hasTopBar: true
 
     ColumnLayout {
         anchors.fill: parent
@@ -77,88 +76,21 @@ RoutePage {
         anchors.topMargin: Theme.spacingLarge
         spacing: Theme.spacingLarge
 
-        // The libraries as tabs, then Filters, sort and order.
+        // The library's name, then Filters, sort and order.
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing
 
-            Rectangle {
-                id: tabsFrame
-                objectName: "libraryTabsFrame"
-                readonly property int padding: 5
-                // As wide as the tabs, narrower when the toolbar needs the
-                // room; the list takes its width from the frame (sizing the
-                // frame from the list made the row lay itself out again).
+            // The library's name: the rail on the left chooses the library.
+            Text {
+                objectName: "libraryTitle"
                 Layout.fillWidth: true
-                Layout.minimumWidth: 2 * padding
-                Layout.preferredWidth: tabs.contentWidth + 2 * padding
-                Layout.maximumWidth: tabs.contentWidth + 2 * padding
-                Layout.preferredHeight: tabs.height + 2 * padding
-                radius: Theme.radiusLarge + 2
-                color: Qt.alpha(Theme.text, 0.04)
-                border.width: 1
-                border.color: Theme.glassBorder
-
-                ListView {
-                    id: tabs
-                    objectName: "libraryTabs"
-                    readonly property bool enterAtCurrent: true
-                    anchors.verticalCenter: parent.verticalCenter
-                    x: tabsFrame.padding
-                    width: Math.max(0, tabsFrame.width - 2 * tabsFrame.padding)
-                    height: Theme.controlHeight + 4
-                    orientation: ListView.Horizontal
-                    spacing: 2
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: Library.home ? Library.home.libraries : null
-                    keyNavigationEnabled: true
-                    activeFocusOnTab: true
-                    highlightFollowsCurrentItem: false
-                    currentIndex: Library.home ? Math.max(0, Library.home.libraries.rowOf(page.libraryId)) : 0
-                    delegate: T.ItemDelegate {
-                        id: tab
-                        required property var model
-                        required property int index
-                        readonly property string libraryId: model.itemId || ""
-                        readonly property bool current: libraryId === page.libraryId
-                        objectName: "library_" + libraryId
-                        implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset, implicitContentWidth + leftPadding + rightPadding)
-                        height: tabs.height
-                        leftPadding: 14
-                        rightPadding: 14
-                        focusPolicy: Qt.StrongFocus
-                        hoverEnabled: true
-                        Accessible.name: model.name || ""
-                        Keys.onReturnPressed: tab.clicked()
-                        Keys.onEnterPressed: tab.clicked()
-                        onClicked: if (!current) Navigator.navigate(Library.routeFor(libraryId, model.type || ""))
-                        contentItem: Row {
-                            spacing: Theme.spacingSmall
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: tab.model.name || ""
-                                color: tab.current || tab.hovered ? Theme.text : Theme.textSecondary
-                                font.pixelSize: Theme.fontSizeBody
-                                font.weight: Theme.fontWeightBold
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: tab.model.childCount > 0
-                                text: String(tab.model.childCount)
-                                color: Theme.textDisabled
-                                font.pixelSize: Theme.fontSizeSmall
-                                font.weight: Theme.fontWeightBold
-                            }
-                        }
-                        background: Rectangle {
-                            radius: Theme.radius + 3
-                            color: tab.current ? Qt.alpha(Theme.text, 0.12)
-                                 : tab.hovered ? Qt.alpha(Theme.text, 0.05) : "transparent"
-                            FocusFrame { shown: tab.visualFocus; inset: 0 }
-                        }
-                    }
-                }
+                Layout.minimumWidth: 0
+                text: page.title
+                color: Theme.text
+                font.pixelSize: Theme.fontSizeHeadline
+                font.weight: Theme.fontWeightHeavy
+                elide: Text.ElideRight
             }
 
             Item { Layout.fillWidth: true }

@@ -26,12 +26,6 @@ RoutePage {
         && (!Library.online || (home !== null && home.errorText.length > 0 && home.count === 0))
 
     title: qsTr("Home")
-    hasTopBar: true
-    // The banner reaches the window's top, under a bar without a fill while
-    // the page is at its top.
-    underTopBar: true
-    topBarTransparent: !offlineHome && heroBanner !== null && heroBanner.visible
-                       && rows.contentY - rows.originY < Theme.spacingLarge
 
     // How far the first row reaches up into the banner.
     readonly property int rowOverlap: Theme.compact || Theme.tvMode ? 0 : 118
@@ -97,7 +91,7 @@ RoutePage {
         boundsBehavior: Flickable.StopAtBounds
         highlightMoveDuration: Theme.durationNormal
         highlightRangeMode: ListView.ApplyRange
-        preferredHighlightBegin: page.topInset + Theme.spacingHuge
+        preferredHighlightBegin: Theme.spacingHuge
         preferredHighlightEnd: height - Theme.spacingHuge
         // Rows are tall; keep one more on each side ready.
         cacheBuffer: 600
@@ -108,7 +102,7 @@ RoutePage {
         header: Column {
             readonly property alias heroBanner: hero
             width: rows.width
-            topPadding: hero.visible ? 0 : page.topInset + Theme.spacingLarge
+            topPadding: hero.visible ? 0 : Theme.spacingLarge
             // The first row reaches up into the banner.
             bottomPadding: hero.visible ? -page.rowOverlap : Theme.spacingLarge
             spacing: Theme.spacingLarge
@@ -132,7 +126,6 @@ RoutePage {
                 height: visible ? Math.max(Theme.compact ? 380 : 440,
                                            Math.min(Math.round(page.height * (Theme.tvMode ? 0.78 : 0.86)),
                                                     page.height - page.firstRowPeek)) : 0
-                topInset: page.topInset
                 bottomInset: page.rowOverlap + Theme.spacingHuge
                 sideInset: Theme.pageMargin
                 model: page.home ? page.home.featured : null
@@ -233,7 +226,7 @@ RoutePage {
 
         header: Column {
             width: offlineRows.width
-            topPadding: page.topInset + Theme.spacingLarge
+            topPadding: Theme.spacingLarge
             bottomPadding: Theme.spacingLarge
             spacing: Theme.spacing
 
