@@ -135,12 +135,13 @@ namespace jfd::desktop {
     if (app == nullptr || app->rootObjects().isEmpty()) return;
     QObject* shell = app->rootObjects().first()->findChild<QObject*>(QStringLiteral("shell"));
     if (shell == nullptr) return;
-    auto* slot = shell->property("miniPlayerSlot").value<QQuickItem*>();
+    // The room's entry sits in the navigation rail, above the account.
+    auto* slot = shell->property("railSlot").value<QQuickItem*>();
     if (slot == nullptr) return;
     QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/qt/qml/Jfd/Ui/Group/RoomBar.qml")));
     auto* bar = qobject_cast<QQuickItem*>(component.create());
     if (bar == nullptr) {
-      qCWarning(lcGroupInstall) << "The room bar did not load:" << component.errorString();
+      qCWarning(lcGroupInstall) << "The room entry did not load:" << component.errorString();
       return;
     }
     bar->setParent(slot);

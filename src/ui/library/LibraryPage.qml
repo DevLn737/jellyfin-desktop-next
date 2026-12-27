@@ -106,7 +106,6 @@ RoutePage {
                 // One drop-down at a time.
                 function closeAll(except) {
                     if (except !== sortMenu) sortMenu.close()
-                    if (except !== orderMenu) orderMenu.close()
                     if (except !== densityMenu) densityMenu.close()
                     if (except !== filtersPopup) page.filtersOpen = false
                 }
@@ -211,30 +210,22 @@ RoutePage {
                         }
                     }
                 }
-                // The order, Ascending or Descending.
+                // The order: one press turns it round (its arrow says which).
                 ToolbarButton {
                     id: orderButton
                     objectName: "libraryOrder"
                     readonly property bool descending: page.library !== null && page.library.descending
-                    iconSource: descending ? Icons.down : Icons.up
-                    showIcon: iconOnly
+                    iconSource: descending ? Icons.sortDescending : Icons.sortAscending
                     text: descending ? qsTr("Descending") : qsTr("Ascending")
-                    iconOnly: toolbar.narrow
+                    iconOnly: true
                     Accessible.name: text
-                    highlighted: orderMenu.visible
                     onClicked: {
-                        const open = !orderMenu.visible
                         toolbar.closeAll(null)
-                        if (open) orderMenu.open()
+                        if (page.library) page.library.descending = !descending
                     }
-                    PopupMenu {
-                        id: orderMenu
-                        objectName: "libraryOrderMenu"
-                        anchorItem: orderButton
-                        alignRight: true
-                        entries: [qsTr("Ascending"), qsTr("Descending")]
-                        currentIndex: orderButton.descending ? 1 : 0
-                        onActivated: (index) => { if (page.library) page.library.descending = index === 1 }
+                    ToolTipLabel {
+                        text: orderButton.text
+                        shown: orderButton.hovered && !orderButton.down
                     }
                 }
                 // The size of the cards.

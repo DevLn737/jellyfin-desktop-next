@@ -173,22 +173,24 @@ T.AbstractButton {
         }
 
         // Under the pointer's Watched and Favorite buttons the badge makes
-        // room (Watched shows the same).
+        // room (Watched shows the same). Watched is the accent's check; the
+        // number of episodes left is quieter: dark, small, plain text.
         Rectangle {
+            objectName: "cardBadge"
             visible: (card.played || card.unplayedCount > 0) && !card.pointerActions
             anchors.top: parent.top
             anchors.right: parent.right
             anchors.margins: Theme.spacingSmall
             width: Math.max(height, badgeText.implicitWidth + Theme.spacingSmall * 2)
-            height: 24
+            height: card.played ? 24 : 20
             radius: height / 2
-            color: colors.accent
+            color: card.played ? colors.accent : Qt.alpha(colors.background, 0.82)
             Text {
                 id: badgeText
                 anchors.centerIn: parent
                 visible: !card.played
                 text: card.unplayedCount
-                color: colors.accentText
+                color: colors.text
                 font.pixelSize: Theme.fontSizeSmall
                 font.weight: Theme.fontWeightBold
             }

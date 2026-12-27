@@ -37,6 +37,10 @@
         <source>Watch</source>
         <translation>Смотреть</translation>
     </message>
+    <message>
+        <source>Open room</source>
+        <translation>Открыть комнату</translation>
+    </message>
 </context>
 <context>
     <name>RoomPage</name>
