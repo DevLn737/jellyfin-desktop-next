@@ -24,6 +24,8 @@ Row {
     property int buttonHeight: Theme.controlHeight
     property int buttonFontSize: Theme.fontSizeBody
     property bool compact: false
+    // The compact icon as a circle (beside a pill button).
+    property bool round: false
 
     // `var` lists: a literal string list compiles to a QStringList, whose
     // indexOf (qsizetype) does not convert to int under -Wconversion.
@@ -92,6 +94,7 @@ Row {
         implicitWidth: actions.buttonHeight
         implicitHeight: actions.buttonHeight
         visible: actions.showMain && actions.compact
+        round: actions.round
         iconSource: actions.stateIcon
         on: actions.downloadState === "complete"
         toolTipText: actions.stateText
@@ -101,9 +104,10 @@ Row {
             visible: actions.progress > 0 && actions.downloadState !== "complete"
             anchors.left: parent.left
             anchors.bottom: parent.bottom
-            anchors.leftMargin: Theme.radius / 2
-            anchors.bottomMargin: 2
-            width: (parent.width - Theme.radius) * Math.max(0, Math.min(1, actions.progress))
+            readonly property real edge: actions.round ? parent.width / 2 : Theme.radius
+            anchors.leftMargin: edge / 2
+            anchors.bottomMargin: actions.round ? parent.height * 0.18 : 2
+            width: (parent.width - edge) * Math.max(0, Math.min(1, actions.progress))
             height: 3
             radius: 1.5
             color: Theme.progress

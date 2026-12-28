@@ -196,9 +196,8 @@ namespace jfd::library {
       CardShape shape;
       int order;
     };
-    // "My media", the libraries as cards: off unless the user turns it on.
-    QList<Spec> specs{{QStringLiteral("libraries"), QStringLiteral("libraries"), {}, tr("My media"), CardShape::Thumb, 5},
-                      {QStringLiteral("resume"), QStringLiteral("resume"), {}, tr("Continue watching"), CardShape::Thumb, 10},
+    // The libraries themselves are in the navigation rail, not a row.
+    QList<Spec> specs{{QStringLiteral("resume"), QStringLiteral("resume"), {}, tr("Continue watching"), CardShape::Thumb, 10},
                       {QStringLiteral("nextUp"), QStringLiteral("nextUp"), {}, tr("Next up"), CardShape::Thumb, 20}};
     int latestOrder = 100;
     for (int i = 0; i < m_libraries.count(); ++i) {
@@ -225,14 +224,8 @@ namespace jfd::library {
         row->kind = spec.kind;
         row->libraryId = spec.libraryId;
         row->shape = shapeName(spec.shape);
-        if (spec.kind == QLatin1String("libraries")) {
-          // The libraries the model already has.
-          row->model = &m_libraries;
-          row->loaded = true;
-        } else {
-          row->items = std::make_unique<ItemListModel>();
-          row->model = row->items.get();
-        }
+        row->items = std::make_unique<ItemListModel>();
+        row->model = row->items.get();
       }
       row->title = spec.title;
       rows.push_back(std::move(row));
@@ -293,7 +286,6 @@ namespace jfd::library {
     section.cardShape = row.shape;
     section.defaultOrder = order;
     section.model = row.model;
-    section.hiddenByDefault = row.kind == QLatin1String("libraries");
     m_sections.add(std::move(section));
   }
 

@@ -100,7 +100,7 @@ RoutePage {
 
     // While the item loads: the outline of its header (title, a line of
     // facts, the buttons) where and as they will appear: the same bottom
-    // line over the backdrop, the main button and three square ones.
+    // line over the backdrop, the main button as a pill and round ones.
     Column {
         objectName: "itemSkeleton"
         x: Theme.pageMargin
@@ -458,6 +458,7 @@ RoutePage {
                     id: playButton
                     objectName: "playButton"
                     primary: true
+                    pill: true
                     focus: true
                     implicitHeight: parent.buttonHeight
                     leftPadding: Theme.spacingHuge - 4
@@ -477,6 +478,7 @@ RoutePage {
                 }
                 ToggleIconButton {
                     objectName: "favoriteButton"
+                    round: true
                     implicitWidth: parent.buttonHeight
                     implicitHeight: parent.buttonHeight
                     on: page.details !== null && page.details.favorite
@@ -486,6 +488,7 @@ RoutePage {
                 }
                 ToggleIconButton {
                     objectName: "playedButton"
+                    round: true
                     implicitWidth: parent.buttonHeight
                     implicitHeight: parent.buttonHeight
                     on: page.details !== null && page.details.played
@@ -497,6 +500,7 @@ RoutePage {
                     id: downloadActions
                     objectName: "downloadActions"
                     compact: true
+                    round: true
                     buttonHeight: parent.buttonHeight
                     itemId: page.details ? page.details.itemId : ""
                     itemType: page.loaded ? page.details.type : ""
@@ -505,7 +509,7 @@ RoutePage {
                 IconButton {
                     id: moreButton
                     objectName: "itemMoreButton"
-                    square: true
+                    filled: true
                     implicitWidth: parent.buttonHeight
                     implicitHeight: parent.buttonHeight
                     iconSource: Icons.more

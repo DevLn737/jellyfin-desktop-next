@@ -33,6 +33,8 @@ T.Button {
     // action applies to, in the label's colour but lighter and dimmer, so
     // the verb leads and the details follow.
     property string detail: ""
+    // Fully rounded ends (the main action of a page's header).
+    property bool pill: false
     // Label colour of a plain (non-primary) button: a destructive one keeps
     // its red in the text instead of a red fill (quiet but clear).
     readonly property color labelColor: destructive && !primary ? colors.error : colors.text
@@ -111,7 +113,7 @@ T.Button {
 
     background: Rectangle {
         implicitWidth: 96
-        radius: Theme.radius
+        radius: control.pill ? height / 2 : Theme.radius
         // A main action that cannot be done yet is plain, not the accent.
         color: control.primary && !control.enabled ? colors.surfaceRaised
             : control.primary
@@ -124,13 +126,15 @@ T.Button {
             visible: control.progress >= 0
             anchors.left: parent.left
             anchors.bottom: parent.bottom
-            anchors.leftMargin: parent.radius / 2
-            width: (parent.width - parent.radius) * Math.max(0, Math.min(1, control.progress))
+            // A pill's bar stays clear of its round ends.
+            anchors.bottomMargin: control.pill ? 4 : 0
+            anchors.leftMargin: control.pill ? parent.radius : parent.radius / 2
+            width: (parent.width - 2 * anchors.leftMargin) * Math.max(0, Math.min(1, control.progress))
             height: 3
             radius: 1.5
             color: colors.progress
         }
 
-        FocusFrame { shown: control.visualFocus }
+        FocusFrame { shown: control.visualFocus; radius: parent.radius + Theme.focusRingWidth }
     }
 }

@@ -10,14 +10,15 @@ import Jfd.Ui.Library
 // The banner at the top of the home page: one featured film or series at a
 // time (HomeModel.featured: the last few things the user started, then a
 // couple of new ones nobody started). A line saying why it is here
-// ("Continue watching", "Next episode", "New"), the logo or the title, year,
-// genres, length and age rating, two lines of the description, then Play or
-// Resume, the favorite and watched toggles and Details, with the part left
-// to watch. The next item comes by itself every few seconds, also in TV
-// mode and with simplified effects; it stays put while the pointer is over
-// the banner or the focus is on it (the user is reading or choosing), and a
-// press starts the wait again. The dots below choose one, also by focusing
-// them, so Left and Right along the dots go through the items.
+// ("Continue watching", "Next episode", "New"), the logo or the title, one
+// line of score, year, genres, length and age rating, two lines of the
+// description, then Play or Resume as a pill (with the part left to watch)
+// and round favorite and Details buttons (watched is on the item's page).
+// The next item comes by itself every few seconds, also in TV mode and with
+// simplified effects; it stays put while the pointer is over the banner or
+// the focus is on it (the user is reading or choosing), and a press starts
+// the wait again. The thin bars at the right choose one, also
+// by focusing them, so Left and Right along them go through the items.
 //
 // The backdrop is not drawn here: the page draws it behind its rows
 // (HeroBackdrop), wider than the margins, from `current`.
@@ -29,8 +30,8 @@ FocusScope {
     readonly property int count: slides.count
     // Seconds per item when it changes by itself.
     property int interval: 8000
-    // Room kept free: the bar over the banner's top, the row that overlaps
-    // its bottom, and the page margin beside it (the arrows sit in it).
+    // Room kept free: above the banner's top, the row that overlaps its
+    // bottom, and the page margin beside it.
     property real topInset: 0
     property real bottomInset: Theme.spacingHuge
     property real sideInset: 0
@@ -62,12 +63,9 @@ FocusScope {
         }
     }
 
-    // Shows the arrows and holds the next item back while the pointer is
-    // over the banner. The arrows sit in the page margins, so the area
-    // reaches out to them.
+    // Holds the next item back while the pointer is over the banner.
     HoverHandler {
         id: hover
-        margin: banner.sideInset
     }
     // A press anywhere on the banner, buttons included (a passive grab):
     // the next change waits a full interval.
@@ -148,7 +146,7 @@ FocusScope {
                 width: Math.min(parent.width - Theme.spacingHuge * 3, Theme.tvMode ? 1000 : 760)
                 spacing: Theme.spacing
 
-                // Why it is here: "CONTINUE · S1 E3 «NAME»".
+                // Why it is here: "Continue watching · S1:E3 «Name»".
                 Text {
                     objectName: "heroEyebrow"
                     width: parent.width
@@ -158,12 +156,11 @@ FocusScope {
                                    : qsTr("New")
                         if (slide.isEpisode && slide.subtitle.length > 0)
                             reason += " · " + slide.subtitle + (slide.name.length > 0 ? " «" + slide.name + "»" : "")
-                        return reason.toUpperCase()
+                        return reason
                     }
                     color: Theme.link
-                    font.pixelSize: Theme.fontSizeSmall
-                    font.weight: Theme.fontWeightHeavy
-                    font.letterSpacing: 1.6
+                    font.pixelSize: Theme.fontSizeBody
+                    font.weight: Theme.fontWeightBold
                     elide: Text.ElideRight
                 }
 
@@ -173,31 +170,22 @@ FocusScope {
                     text: slide.title
                     source: String(slide.logoUrl || "").length > 0 ? Library.image(slide.logoUrl) : ""
                     maxWidth: Math.min(parent.width, Theme.tvMode ? 760 : 600)
-                    // A shorter banner (a laptop) gets a smaller title.
-                    maxHeight: Theme.compact ? 96 : Theme.tvMode ? 220 : banner.height < 640 ? 120 : 180
+                    // A logo stays a mark, not a wall: at most 120 px (TV 180).
+                    maxHeight: Theme.compact ? 96 : Theme.tvMode ? 180 : 120
                     fontSize: Theme.compact || banner.height < 640 ? Theme.fontSizeDisplay : Theme.fontSizeHero
                     fontWeight: Theme.fontWeightHeavy
                 }
 
-                // Genres.
-                Flow {
-                    objectName: "heroGenres"
-                    width: parent.width
-                    spacing: Theme.spacingSmall
-                    visible: slide.genres && slide.genres.length > 0 && !Theme.compact
-                    Repeater {
-                        model: slide.genres ? slide.genres.slice(0, 3) : []
-                        Chip { required property string modelData; text: modelData }
-                    }
-                }
-
-                // Year, seasons or length, age rating, score.
+                // One quiet line: "★ 7.9 · 2023 · Drama, Mystery · 48 min · 16+".
                 Row {
                     objectName: "heroMeta"
-                    spacing: Theme.spacingLarge
+                    width: parent.width
+                    spacing: Theme.spacingSmall
                     readonly property var parts: {
                         const out = []
                         if (slide.year) out.push(String(slide.year))
+                        if (slide.genres && slide.genres.length > 0 && !Theme.compact)
+                            out.push(slide.genres.slice(0, 2).join(", "))
                         if (slide.type === "Series") {
                             if (slide.childCount > 0) out.push(qsTr("%n season(s)", "", slide.childCount))
                         } else {
@@ -207,33 +195,36 @@ FocusScope {
                         if (slide.officialRating.length > 0) out.push(slide.officialRating)
                         return out
                     }
-                    Repeater {
-                        model: parent.parts
-                        Text {
-                            required property string modelData
-                            text: modelData
-                            color: Theme.text
-                            opacity: 0.86
-                            font.pixelSize: Theme.fontSizeLarge
-                            font.weight: Theme.fontWeightBold
-                        }
-                    }
                     Row {
+                        id: heroScore
                         objectName: "heroScore"
                         visible: (slide.communityRating || 0) > 0
+                        anchors.verticalCenter: parent.verticalCenter
                         spacing: 4
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             source: Icons.star
-                            size: Math.round(Theme.fontSizeLarge * 1.1)
+                            size: Math.round(Theme.fontSizeBody * 1.1)
                         }
                         Text {
                             text: Number(slide.communityRating || 0).toLocaleString(Qt.locale(), "f", 1)
+                                  + (heroMetaText.text.length > 0 ? "  ·" : "")
                             color: Theme.text
                             opacity: 0.86
-                            font.pixelSize: Theme.fontSizeLarge
+                            font.pixelSize: Theme.fontSizeBody
                             font.weight: Theme.fontWeightBold
                         }
+                    }
+                    Text {
+                        id: heroMetaText
+                        objectName: "heroMetaText"
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, parent.width - (heroScore.visible ? heroScore.width + parent.spacing : 0))
+                        text: parent.parts.join("  ·  ")
+                        color: Theme.text
+                        opacity: 0.86
+                        font.pixelSize: Theme.fontSizeBody
+                        elide: Text.ElideRight
                     }
                 }
 
@@ -261,6 +252,7 @@ FocusScope {
                         id: playButton
                         objectName: "heroPlay"
                         primary: true
+                        pill: true
                         focus: true
                         implicitHeight: parent.buttonHeight
                         leftPadding: Theme.spacingHuge - 4
@@ -281,6 +273,7 @@ FocusScope {
                     }
                     ToggleIconButton {
                         objectName: "heroFavorite"
+                        round: true
                         implicitWidth: parent.buttonHeight
                         implicitHeight: parent.buttonHeight
                         iconSource: slide.favorite ? Icons.favorite : Icons.favoriteBorder
@@ -288,21 +281,13 @@ FocusScope {
                         toolTipText: slide.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                         onClicked: Library.setFavorite(slide.itemId, !slide.favorite)
                     }
-                    ToggleIconButton {
-                        objectName: "heroPlayed"
+                    IconButton {
+                        objectName: "heroMore"
+                        filled: true
                         implicitWidth: parent.buttonHeight
                         implicitHeight: parent.buttonHeight
-                        iconSource: Icons.check
-                        on: slide.played
-                        toolTipText: slide.played ? qsTr("Mark as not watched") : qsTr("Mark as watched")
-                        onClicked: Library.setPlayed(slide.itemId, !slide.played, slide.favorite)
-                    }
-                    ActionButton {
-                        objectName: "heroMore"
-                        implicitHeight: parent.buttonHeight
-                        font.pixelSize: Theme.fontSizeLarge
                         iconSource: Icons.info
-                        text: qsTr("Details")
+                        toolTipText: qsTr("Details")
                         onClicked: Navigator.navigate(slide.isEpisode && slide.seriesId.length > 0
                             ? Library.routeFor(slide.seriesId, "Series")
                             : Library.routeFor(slide.itemId, slide.type))
@@ -312,46 +297,8 @@ FocusScope {
         }
     }
 
-    // Previous and next, for the pointer (keys go along the dots).
-    IconButton {
-        objectName: "heroPrevious"
-        visible: banner.count > 1 && !Theme.tvMode && (hover.hovered || hovered)
-        focusPolicy: Qt.NoFocus
-        hoverEnabled: true
-        anchors.left: parent.left
-        anchors.leftMargin: -banner.sideInset + Math.max(4, (banner.sideInset - width) / 2)
-        // Narrower than a button where the page margin is tight, so it
-        // never touches the title.
-        implicitWidth: Math.max(24, Math.min(Theme.controlHeight, banner.sideInset - 2 * Theme.spacingSmall))
-        opacity: hovered ? 1 : 0.75
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: banner.topInset / 2 - banner.bottomInset / 2
-        square: true
-        iconSource: Icons.left
-        toolTipText: qsTr("Previous")
-        onClicked: banner.show(banner.current - 1)
-    }
-    IconButton {
-        objectName: "heroNext"
-        visible: banner.count > 1 && !Theme.tvMode && (hover.hovered || hovered)
-        focusPolicy: Qt.NoFocus
-        hoverEnabled: true
-        anchors.right: parent.right
-        anchors.rightMargin: -banner.sideInset + Math.max(4, (banner.sideInset - width) / 2)
-        // Narrower than a button where the page margin is tight, so it
-        // never touches the title.
-        implicitWidth: Math.max(24, Math.min(Theme.controlHeight, banner.sideInset - 2 * Theme.spacingSmall))
-        opacity: hovered ? 1 : 0.75
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: banner.topInset / 2 - banner.bottomInset / 2
-        square: true
-        iconSource: Icons.right
-        toolTipText: qsTr("Next")
-        onClicked: banner.show(banner.current + 1)
-    }
-
-    // One dot per item; the current one is longer and fills while the item
-    // waits for the next.
+    // One thin bar per item; the current one is longer and fills while the
+    // item waits for the next.
     Row {
         objectName: "heroDots"
         anchors.right: parent.right
@@ -365,7 +312,7 @@ FocusScope {
                 id: dot
                 required property int index
                 readonly property bool active: index === banner.current
-                width: active ? (Theme.tvMode ? 64 : 44) : (Theme.tvMode ? 28 : 18)
+                width: active ? (Theme.tvMode ? 72 : 48) : (Theme.tvMode ? 36 : 24)
                 height: Theme.tvMode ? 32 : 20
                 focusPolicy: Qt.StrongFocus
                 activeFocusOnTab: true
@@ -377,10 +324,10 @@ FocusScope {
                 Behavior on width { NumberAnimation { duration: Theme.durationNormal } }
                 Rectangle {
                     anchors.centerIn: parent
-                    width: dot.active ? parent.width - 4 : (Theme.tvMode ? 10 : 7)
-                    height: Theme.tvMode ? 10 : 7
+                    width: parent.width - 4
+                    height: Theme.tvMode ? 5 : 3
                     radius: height / 2
-                    color: Qt.alpha(Theme.text, dot.active ? 0.3 : dot.hovered ? 0.6 : 0.35)
+                    color: Qt.alpha(Theme.text, dot.active ? 0.3 : dot.hovered ? 0.6 : 0.3)
                     Rectangle {
                         objectName: "heroDotFill"
                         visible: dot.active
