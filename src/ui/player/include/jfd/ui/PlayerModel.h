@@ -418,6 +418,7 @@ namespace jfd::ui {
     // tracks and the room go on) and closes it again.
     void openMpvPipWindow();
     void closeMpvPipWindow();
+    void startMpvPipOutput();
     void checkMpvPipWindow();
     void onClientMessage(const QStringList& arguments);
     // Puts the display's original mode back; drops an open still waiting
@@ -503,6 +504,8 @@ namespace jfd::ui {
     bool m_simplePip = false;
     bool m_pipInMpvWindow = false;
     bool m_mpvPipBound = false;
+    // Waiting for the render API output to end before mpv's own starts.
+    bool m_mpvPipWaiting = false;
     bool m_videoSuspended = false;
     QPointer<QQuickItem> m_video;
     struct WaitingPlay {

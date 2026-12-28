@@ -105,7 +105,10 @@ int main(int argc, char* argv[])
   pause(500);
   check(isBlue(), "video shows in the Qt window");
 
+  // The keys PlayerModel binds in mpv's window reach the application.
+  player->commandAsync({"keybind", "SPACE", "script-message jfd-pip pause"});
   player->commandAsync({"keybind", "CLOSE_WIN", "script-message jfd-pip back"});
+  const int holdMs = qEnvironmentVariableIntValue("JFD_PIP_TEST_HOLD_MS");
   for (int round = 1; round <= 3; ++round)
   {
     std::printf("     round %d\n", round);
@@ -114,21 +117,31 @@ int main(int argc, char* argv[])
     delete video.data();
     player->setProperties({{"title", "pip-mpv-window-test"}, {"ontop", "yes"}, {"border", "no"},
                            {"autofit", "480x270"}, {"geometry", "-24-24"}, {"input-vo-keyboard", "yes"}});
+    // mpv's own output only once the render API one has ended: the render
+    // context freed while that still ran would make mpv kill the next output.
+    check(waitFor([&] { return player->currentVo().isEmpty(); }, 5000), "the render API output ends");
     player->setStringProperty("vo", "gpu-next,gpu");
     player->setStringProperty("vid", "auto");
-    const bool opened = waitFor([&] { return !player->property("current-vo").toString().isEmpty(); }, 5000);
-    std::printf("     current-vo %s\n", qPrintable(player->property("current-vo").toString()));
+    const bool opened = waitFor([&] { return player->currentVo().startsWith(QLatin1String("gpu")); }, 5000);
+    std::printf("     current-vo %s\n", qPrintable(player->currentVo()));
     check(opened, "mpv opens its own window on the same core");
     const double before = player->position();
     pause(1500);
     check(player->position() > before, "playback goes on in mpv's window");
+    pause(holdMs);
+    messages.clear();
+    player->commandAsync({"keypress", "SPACE"});
+    player->commandAsync({"keypress", "CLOSE_WIN"});
+    check(waitFor([&] { return messages.size() >= 2; }, 3000) &&
+              messages == QStringList{QStringLiteral("jfd-pip pause"), QStringLiteral("jfd-pip back")},
+          "space and closing the window reach the application");
+    messages.clear();
 
     // Back to the Qt window.
     player->setStringProperty("vid", "no");
     player->setStringProperty("vo", "libmpv");
     player->setStringProperty("input-vo-keyboard", "no");
-    check(waitFor([&] { return player->property("current-vo").toString().isEmpty(); }, 5000),
-          "mpv's window closes");
+    check(waitFor([&] { return player->currentVo().isEmpty(); }, 5000), "mpv's window closes");
     attach();
     const bool created = waitFor([&] { return ready || !error.isEmpty(); }, 10000);
     player->setStringProperty("vid", "auto");
@@ -139,5 +152,6 @@ int main(int argc, char* argv[])
     check(player->position() > back, "playback goes on after coming back");
   }
   check(messages.isEmpty(), "no stray messages from mpv's window");
+  check(player->property("core-idle").isValid(), "the core is still alive");
   return failures ? 1 : 0;
 }

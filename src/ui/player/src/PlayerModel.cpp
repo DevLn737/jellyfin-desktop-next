@@ -184,6 +184,9 @@ namespace jfd::ui {
     if (m_player) {
       connect(m_player, &media::MpvPlayer::cachedSecondsChanged, this, &PlayerModel::bufferedChanged);
       connect(m_player, &media::MpvPlayer::clientMessage, this, &PlayerModel::onClientMessage);
+      connect(m_player, &media::MpvPlayer::currentVoChanged, this, [this] {
+        if (m_mpvPipWaiting && m_player->currentVo().isEmpty()) startMpvPipOutput();
+      });
     }
     // A file opened or closed (bufferedSeconds reads the current one).
     connect(this, &PlayerModel::stateChanged, this, &PlayerModel::bufferedChanged);
@@ -819,9 +822,8 @@ namespace jfd::ui {
   } // namespace
 
   void PlayerModel::openMpvPipWindow() {
-    // The render context went with the video item (suspendVideo, vid=no).
-    // mpv applies these in order on its core: the window options, then its
-    // own video output instead of the render API, then the video again.
+    // The video item went away (suspendVideo, vid=no). The window options
+    // first; mpv's own output once the render API one has ended.
     m_videoSuspended = false;
     if (!m_mpvPipBound) {
       m_mpvPipBound = true;
@@ -858,18 +860,30 @@ namespace jfd::ui {
         {"wayland-app-id", "io.github.devln737.JellyfinDesktopNext"},
         {"force-window", "no"},
     });
-    m_player->setStringProperty("vo", "gpu-next,gpu");
-    m_player->setStringProperty("vid", "auto");
     m_pipInMpvWindow = true;
     qCInfo(lcPlayer) << "picture in picture: mpv's own window";
+    // The render API output must be gone before mpv's own starts: a render
+    // context freed while its output still runs makes mpv kill the video
+    // output in use a moment later (mpv_render_context_free), which would
+    // be the new window's. vid=no (suspendVideo) ends it; current-vo says
+    // when.
+    m_mpvPipWaiting = true;
+    if (m_player->currentVo().isEmpty()) startMpvPipOutput();
+  }
+
+  void PlayerModel::startMpvPipOutput() {
+    m_mpvPipWaiting = false;
+    if (!m_pipInMpvWindow) return;
+    m_player->setStringProperty("vo", "gpu-next,gpu");
+    m_player->setStringProperty("vid", "auto");
     // A video output that cannot start (no GPU context) switches the video
     // off; the application's window takes over then.
-    QTimer::singleShot(2000, this, &PlayerModel::checkMpvPipWindow);
+    QTimer::singleShot(3000, this, &PlayerModel::checkMpvPipWindow);
   }
 
   void PlayerModel::checkMpvPipWindow() {
     if (!m_pip || !m_pipInMpvWindow || !m_player) return;
-    if (!m_player->property("current-vo").toString().isEmpty()) return;
+    if (m_mpvPipWaiting || !m_player->currentVo().isEmpty()) return;
     qCWarning(lcPlayer) << "mpv could not open its own window; picture in picture uses the application's";
     closeMpvPipWindow();
     Q_EMIT pipChanged();
@@ -883,6 +897,7 @@ namespace jfd::ui {
     m_player->setStringProperty("input-vo-keyboard", "no");
     m_videoSuspended = true;
     m_pipInMpvWindow = false;
+    m_mpvPipWaiting = false;
   }
 
   void PlayerModel::onClientMessage(const QStringList& arguments) {

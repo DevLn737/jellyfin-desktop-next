@@ -20,6 +20,7 @@ enum PropertyId : std::uint64_t {
   MediaTitle,
   Avsync,
   CacheDuration,
+  CurrentVo,
 };
 
 // Reply ids of watched properties: WatchBase + their index.
@@ -106,6 +107,7 @@ MpvPlayer::MpvPlayer(const Options& options, QObject* parent)
   mpv_observe_property(mpv, MediaTitle, "media-title", MPV_FORMAT_STRING);
   mpv_observe_property(mpv, Avsync, "avsync", MPV_FORMAT_DOUBLE);
   mpv_observe_property(mpv, CacheDuration, "demuxer-cache-duration", MPV_FORMAT_DOUBLE);
+  mpv_observe_property(mpv, CurrentVo, "current-vo", MPV_FORMAT_STRING);
 
   auto* wakeup = new Wakeup {this};
   mpv_set_wakeup_callback(mpv, [](void* context) {
@@ -435,6 +437,18 @@ void MpvPlayer::handleProperty(std::uint64_t id, const mpv_event_property& prope
   case Avsync:
     m_avsync = present && property.format == MPV_FORMAT_DOUBLE ? *static_cast<double*>(property.data) : 0;
     break;
+  case CurrentVo:
+  {
+    const QString value = present && property.format == MPV_FORMAT_STRING
+                              ? QString::fromUtf8(*static_cast<const char* const*>(property.data))
+                              : QString();
+    if (value != m_currentVo)
+    {
+      m_currentVo = value;
+      emit currentVoChanged();
+    }
+    break;
+  }
   case CacheDuration:
   {
     const double value =
