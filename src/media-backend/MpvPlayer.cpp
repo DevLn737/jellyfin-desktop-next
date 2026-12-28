@@ -20,6 +20,7 @@ enum PropertyId : std::uint64_t {
   MediaTitle,
   Avsync,
   CacheDuration,
+  CurrentVo,
 };
 
 // Reply ids of watched properties: WatchBase + their index.
@@ -106,6 +107,7 @@ MpvPlayer::MpvPlayer(const Options& options, QObject* parent)
   mpv_observe_property(mpv, MediaTitle, "media-title", MPV_FORMAT_STRING);
   mpv_observe_property(mpv, Avsync, "avsync", MPV_FORMAT_DOUBLE);
   mpv_observe_property(mpv, CacheDuration, "demuxer-cache-duration", MPV_FORMAT_DOUBLE);
+  mpv_observe_property(mpv, CurrentVo, "current-vo", MPV_FORMAT_STRING);
 
   auto* wakeup = new Wakeup {this};
   mpv_set_wakeup_callback(mpv, [](void* context) {
@@ -136,6 +138,19 @@ void MpvPlayer::command(std::initializer_list<const char*> arguments)
     return;
   std::vector<const char*> list(arguments);
   list.push_back(nullptr);
+  if (const int result = mpv_command_async(m_mpv.get(), 0, list.data()); result < 0)
+    emit error(QString::fromUtf8(mpv_error_string(result)));
+}
+
+void MpvPlayer::commandAsync(const QList<QByteArray>& arguments)
+{
+  if (!m_mpv)
+    return;
+  std::vector<const char*> list;
+  for (const QByteArray& argument : arguments)
+    list.push_back(argument.constData());
+  list.push_back(nullptr);
+  // mpv copies the arguments before returning.
   if (const int result = mpv_command_async(m_mpv.get(), 0, list.data()); result < 0)
     emit error(QString::fromUtf8(mpv_error_string(result)));
 }
@@ -422,6 +437,18 @@ void MpvPlayer::handleProperty(std::uint64_t id, const mpv_event_property& prope
   case Avsync:
     m_avsync = present && property.format == MPV_FORMAT_DOUBLE ? *static_cast<double*>(property.data) : 0;
     break;
+  case CurrentVo:
+  {
+    const QString value = present && property.format == MPV_FORMAT_STRING
+                              ? QString::fromUtf8(*static_cast<const char* const*>(property.data))
+                              : QString();
+    if (value != m_currentVo)
+    {
+      m_currentVo = value;
+      emit currentVoChanged();
+    }
+    break;
+  }
   case CacheDuration:
   {
     const double value =

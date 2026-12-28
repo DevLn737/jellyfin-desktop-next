@@ -32,3 +32,13 @@ if(WIN32 AND "JFD_HAVE_D3D11_VIDEO=1" IN_LIST _jfd_media_definitions)
   add_test(NAME jfd_pip_move_test_d3d11 COMMAND jfd_pip_move_test d3d11)
   set_tests_properties(jfd_pip_move_test_d3d11 PROPERTIES TIMEOUT 90)
 endif()
+
+# The simple picture in picture: mpv's own window on the same core and back
+# to the Qt window. Linux only for now: on Windows CI mpv's own window would
+# have to start Direct3D 11 on WARP, which nobody has tried yet.
+if(NOT WIN32)
+  qt_add_executable(jfd_pip_mpv_window_test PipMpvWindowTest.cpp)
+  target_link_libraries(jfd_pip_mpv_window_test PRIVATE Qt6::Gui Qt6::Quick jfd::media_backend jfd::playback)
+  add_test(NAME jfd_pip_mpv_window_test COMMAND jfd_pip_mpv_window_test)
+  set_tests_properties(jfd_pip_mpv_window_test PROPERTIES TIMEOUT 90)
+endif()

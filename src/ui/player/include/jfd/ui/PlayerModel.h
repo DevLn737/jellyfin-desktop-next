@@ -142,6 +142,14 @@ namespace jfd::ui {
     // The video is in the small picture-in-picture window; the player page
     // is not shown and must not stop the playback.
     Q_PROPERTY(bool pip READ pip NOTIFY pipChanged)
+    // Picture in picture opens mpv's own window instead of the application's
+    // (playback/pipWindow "simple"): the video never moves between Qt
+    // windows, at the cost of the window's buttons (keys and mouse only).
+    Q_PROPERTY(bool simplePip READ simplePip WRITE setSimplePip NOTIFY simplePipChanged)
+    // The video is in mpv's own window now; the application's window stays
+    // hidden. False again when mpv could not open its window (the
+    // application's window takes over).
+    Q_PROPERTY(bool pipInMpvWindow READ pipInMpvWindow NOTIFY pipChanged)
     // The server has thumbnails for the seek bar (trickplayFrame).
     Q_PROPERTY(bool hasTrickplay READ hasTrickplay NOTIFY trickplayChanged)
     // The item's chapters, [{start (seconds), name, imageSource}] in order;
@@ -257,6 +265,9 @@ namespace jfd::ui {
     bool hasPrevious() const { return !m_previousId.isEmpty(); }
     QVariantList episodes() const { return m_episodes; }
     bool pip() const { return m_pip; }
+    bool simplePip() const { return m_simplePip; }
+    void setSimplePip(bool on);
+    bool pipInMpvWindow() const { return m_pipInMpvWindow; }
     bool hasTrickplay() const { return m_trickplayInfo.has_value(); }
 
     // Plays an item alone. Waits for the video renderer when the page has
@@ -361,6 +372,7 @@ namespace jfd::ui {
     void delaysChanged();
     void queueChanged();
     void pipChanged();
+    void simplePipChanged();
     void leftPip();
     void trickplayChanged();
     void chaptersChanged();
@@ -401,6 +413,14 @@ namespace jfd::ui {
     // a playing video would end the file).
     void suspendVideo();
     void setPip(bool on);
+    // mpv's own window: opens it (mpv's video output switches from the
+    // render API to its own window on the same core, so the file, its
+    // tracks and the room go on) and closes it again.
+    void openMpvPipWindow();
+    void closeMpvPipWindow();
+    void startMpvPipOutput();
+    void checkMpvPipWindow();
+    void onClientMessage(const QStringList& arguments);
     // Puts the display's original mode back; drops an open still waiting
     // for the display.
     void restoreDisplay();
@@ -481,6 +501,11 @@ namespace jfd::ui {
     void clearChapterFrames();
     bool m_videoReady = false;
     bool m_pip = false;
+    bool m_simplePip = false;
+    bool m_pipInMpvWindow = false;
+    bool m_mpvPipBound = false;
+    // Waiting for the render API output to end before mpv's own starts.
+    bool m_mpvPipWaiting = false;
     bool m_videoSuspended = false;
     QPointer<QQuickItem> m_video;
     struct WaitingPlay {

@@ -32,7 +32,8 @@ Window {
     minimumWidth: 240
     minimumHeight: 135
     color: "black"
-    visible: player.pip
+    // With the simple window mpv shows the video in a window of its own.
+    visible: player.pip && !player.pipInMpvWindow
 
     onVisibleChanged: {
         if (!visible) return

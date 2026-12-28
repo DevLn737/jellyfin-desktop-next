@@ -568,6 +568,22 @@
         <translation>Кроме комнат</translation>
     </message>
     <message>
+        <source>Picture in picture window</source>
+        <translation>Окно «картинка в картинке»</translation>
+    </message>
+    <message>
+        <source>Simple: mpv&apos;s own window, no buttons</source>
+        <translation>Простое: окно самого mpv, без кнопок</translation>
+    </message>
+    <message>
+        <source>With buttons</source>
+        <translation>С кнопками</translation>
+    </message>
+    <message>
+        <source>Simple</source>
+        <translation>Простое</translation>
+    </message>
+    <message>
         <source>Chapter pictures from the video</source>
         <translation>Картинки глав из кадров видео</translation>
     </message>

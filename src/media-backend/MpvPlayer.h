@@ -56,6 +56,8 @@ public:
   // Sets each property from its string form, skipping ones this libmpv
   // does not have (newer options on an older system libmpv).
   void setProperties(const QList<QPair<QByteArray, QByteArray>>& properties);
+  // Runs an mpv command without waiting (keybind for mpv's own window).
+  void commandAsync(const QList<QByteArray>& arguments);
   // Stops playback; the core stays alive until destruction.
   void stop();
   // The frame on screen with its subtitles, as a PNG or JPEG by the
@@ -81,6 +83,9 @@ public:
   // (mpv's demuxer-cache-duration); 0 when mpv does not say. Changes of
   // less than a quarter second are not announced.
   double cachedSeconds() const { return m_cachedSeconds; }
+  // The video output in use ("libmpv", "gpu-next"), empty while there is
+  // none (no video, or between two outputs).
+  QString currentVo() const { return m_currentVo; }
 
   // Reads any mpv property synchronously (diagnostics only).
   QVariant property(const char* name) const;
@@ -116,6 +121,7 @@ Q_SIGNALS:
   void hwdecCurrentChanged();
   void titleChanged();
   void cachedSecondsChanged();
+  void currentVoChanged();
   // Time from loadfile to the first playback-restart (first frame ready).
   void firstFrame(double milliseconds);
   // Time from a seek command to its playback-restart.
@@ -143,6 +149,7 @@ private:
   double m_avsync = 0;
   double m_cachedSeconds = 0;
   QString m_hwdecCurrent;
+  QString m_currentVo;
   QString m_title;
   QElapsedTimer m_loadTimer;
   QElapsedTimer m_seekTimer;
