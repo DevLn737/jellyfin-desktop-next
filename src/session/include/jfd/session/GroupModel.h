@@ -168,6 +168,9 @@ namespace jfd::session {
     void onReplied(const QString& path, int status);
     void announce(const core::SessionSnapshot& snapshot);
     void resolveNames();
+    // SetNewQueue for Watch together: the item, and after an episode the
+    // rest of its series.
+    void startQueue(const QString& itemId, qint64 startTicks);
     void setError(const QString& text);
     void setRateSupported(bool supported);
     void startBusy();

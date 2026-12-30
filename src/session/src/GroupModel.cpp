@@ -380,9 +380,7 @@ namespace jfd::session {
     if (m_group && m_pendingQueue) {
       const auto [itemId, startTicks] = *m_pendingQueue;
       m_pendingQueue.reset();
-      m_api->setNewQueue({itemId}, 0, startTicks, this, [this](api::Result<api::Empty> result) {
-        if (!result) setError(tr("Could not start the item in the group."));
-      });
+      startQueue(itemId, startTicks);
     }
     updateMembersTimer(!wasInGroup && m_group.has_value());
     if (changedGroup) Q_EMIT changed();
@@ -508,6 +506,34 @@ namespace jfd::session {
     m_queueIndex = data.value(QLatin1String("PlayingItemIndex")).toInt(-1);
     Q_EMIT queueChanged();
     resolveNames();
+  }
+
+  void GroupModel::startQueue(const QString& itemId, qint64 startTicks) {
+    const auto send = [this, startTicks](const QStringList& itemIds, int index) {
+      m_api->setNewQueue(itemIds, index, startTicks, this, [this](api::Result<api::Empty> result) {
+        if (!result) setError(tr("Could not start the item in the group."));
+      });
+    };
+    // An episode brings the rest of its series, as Jellyfin Web does: the
+    // room has a next episode for Next and for the end of this one.
+    // Anything else, or an unanswered request, plays alone.
+    m_client.item(itemId, this, [this, itemId, send](api::Result<api::Item> item) {
+      if (!item || item->type != QLatin1String("Episode") || item->seriesId.isEmpty()) {
+        send({itemId}, 0);
+        return;
+      }
+      m_client.episodes(item->seriesId, QString(), this, [itemId, send](api::Result<api::ItemPage> page) {
+        QStringList ids;
+        if (page)
+          for (const api::Item& episode : page->items) ids.append(episode.id);
+        const qsizetype at = ids.indexOf(itemId);
+        if (at < 0) {
+          send({itemId}, 0);
+          return;
+        }
+        send(ids.mid(at), 0);
+      });
+    });
   }
 
   void GroupModel::resolveNames() {
