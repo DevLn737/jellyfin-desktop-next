@@ -173,6 +173,45 @@ TEST_CASE("Remote control's Play in a group asks the group for a new queue or ad
   CHECK(f.model->errorText().isEmpty());
 }
 
+TEST_CASE("Watch together on an episode queues the rest of its series") {
+  Fixture f;
+  f.route = [](const test::HttpRequest& request) -> std::optional<test::HttpResponse> {
+    if (request.path == QLatin1String("/Items/e2"))
+      return test::HttpResponse{200, R"({"Id":"e2","Name":"Two","Type":"Episode","SeriesId":"s1"})"};
+    if (request.path == QLatin1String("/Items/m1"))
+      return test::HttpResponse{200, R"({"Id":"m1","Name":"Film","Type":"Movie"})"};
+    if (request.path == QLatin1String("/Shows/s1/Episodes"))
+      return test::HttpResponse{200, R"({"TotalRecordCount":3,"Items":[
+        {"Id":"e1","Type":"Episode"},{"Id":"e2","Type":"Episode"},{"Id":"e3","Type":"Episode"}]})"};
+    return std::nullopt;
+  };
+  f.joined();
+  const auto lastQueue = [&] {
+    QJsonObject body;
+    for (const auto& request : f.server.requests())
+      if (request.path == QLatin1String("/SyncPlay/SetNewQueue")) body = QJsonDocument::fromJson(request.body).object();
+    return body;
+  };
+
+  // From the episode on, so the room has a next one for Next and the end.
+  f.model->watchTogether(QStringLiteral("e2"), QString(), 70'000'000);
+  REQUIRE(waitUntil([&] { return f.count("/SyncPlay/SetNewQueue") == 1; }));
+  QJsonObject body = lastQueue();
+  const QJsonArray queue = body.value(QStringLiteral("PlayingQueue")).toArray();
+  REQUIRE(queue.size() == 2);
+  CHECK(queue.at(0).toString() == QStringLiteral("e2"));
+  CHECK(queue.at(1).toString() == QStringLiteral("e3"));
+  CHECK(body.value(QStringLiteral("PlayingItemPosition")).toInt() == 0);
+  CHECK(body.value(QStringLiteral("StartPositionTicks")).toDouble() == 70'000'000.0);
+
+  // A film plays alone.
+  f.model->watchTogether(QStringLiteral("m1"), QString(), 0);
+  REQUIRE(waitUntil([&] { return f.count("/SyncPlay/SetNewQueue") == 2; }));
+  body = lastQueue();
+  CHECK(body.value(QStringLiteral("PlayingQueue")).toArray().size() == 1);
+  CHECK(f.model->errorText().isEmpty());
+}
+
 TEST_CASE("A failed automatic rejoin shows no join error; a failed join the user asked for does") {
   Fixture f;
   // The rejoin after a lost connection uses the same request; the group

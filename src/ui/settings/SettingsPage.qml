@@ -29,6 +29,7 @@ RoutePage {
         ? Math.max(Theme.pageMargin, Math.round((width - sideWidth - Theme.spacingHuge - cardsMaxWidth) / 2))
         : Theme.pageMargin
     readonly property bool searching: searchField.text.trim().length > 0
+    readonly property string versionLabel: qsTr("Version %1").arg(Qt.application.version)
     // The section shown; while searching, the one whose card is at the top.
     property string currentSection: ""
     // The section chosen in the list, shown again when the search is cleared.
@@ -138,6 +139,23 @@ RoutePage {
             onAccepted: list.forceActiveFocus()
         }
 
+        // The running version, under the sections (on a narrow window
+        // under the cards).
+        Text {
+            id: versionText
+            objectName: "settingsVersion"
+            visible: page.wide
+            anchors.left: parent.left
+            anchors.leftMargin: Theme.spacing
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Theme.spacingLarge
+            width: parent.width - Theme.spacing
+            text: page.versionLabel
+            elide: Text.ElideRight
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontSizeSmall
+        }
+
         Flickable {
             id: sectionList
             objectName: "settingsSections"
@@ -145,8 +163,8 @@ RoutePage {
             visible: page.wide
             anchors.top: searchField.bottom
             anchors.topMargin: Theme.spacingLarge
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: Theme.spacingLarge
+            anchors.bottom: versionText.top
+            anchors.bottomMargin: Theme.spacing
             width: parent.width
             clip: true
             contentHeight: sectionColumn.implicitHeight
@@ -246,6 +264,16 @@ RoutePage {
         clip: true
         focus: true
         keyNavigationEnabled: true
+        footer: Text {
+            objectName: "settingsVersionFooter"
+            visible: !page.wide
+            height: visible ? implicitHeight + Theme.spacingLarge : 0
+            verticalAlignment: Text.AlignBottom
+            leftPadding: Theme.spacing
+            text: page.versionLabel
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontSizeSmall
+        }
         boundsBehavior: Flickable.StopAtBounds
         spacing: 0
         model: search

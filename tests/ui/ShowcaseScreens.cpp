@@ -27,6 +27,7 @@
 #include <jfd/ui/SettingsModel.h>
 #include <jfd/ui/ThemePalette.h>
 
+#include <QCoreApplication>
 #include <QBuffer>
 #include <QDir>
 #include <QWheelEvent>
@@ -1294,6 +1295,13 @@ TEST_CASE("Settings: the search leaves the matching rows and marks the words") {
   CHECK(sections.first().toMap().value(QStringLiteral("id")) == QStringLiteral("interface"));
   CHECK(sections.last().toMap().value(QStringLiteral("id")) == QStringLiteral("account"));
   CHECK(show.item("settingsSection_updates") != nullptr);
+  // The running version under the sections.
+  QCoreApplication::setApplicationVersion(QStringLiteral("0.0.1-beta.30"));
+  QQuickItem* version = show.item("settingsVersion");
+  REQUIRE(version != nullptr);
+  REQUIRE(waitFor([&] { return version->property("text").toString().endsWith(QStringLiteral("0.0.1-beta.30")); },
+                  Timeout));
+  CHECK(version->isVisible());
   show.screenshot(QStringLiteral("settings-1600"));
   // Every section the application registers has an icon file (light and
   // dark), and Interface and Appearance are told apart.

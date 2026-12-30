@@ -61,5 +61,9 @@
         <source>No settings match “%1”.</source>
         <translation>Нет настроек по запросу «%1».</translation>
     </message>
+    <message>
+        <source>Version %1</source>
+        <translation>Версия %1</translation>
+    </message>
 </context>
 </TS>

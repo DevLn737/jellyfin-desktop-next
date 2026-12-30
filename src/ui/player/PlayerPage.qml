@@ -433,6 +433,25 @@ RoutePage {
         return false
     }
 
+    // The series' episode after the one that plays ("" for none): in a room
+    // whose queue ends here (started elsewhere, or with one item) Next
+    // starts it there.
+    readonly property string nextEpisodeId: {
+        const list = player.episodes
+        for (let i = 0; i < list.length - 1; ++i)
+            if (list[i].current) return list[i + 1].id
+        return ""
+    }
+    readonly property bool canGoNext: !player.live && (player.inGroup ? roomHasNext || nextEpisodeId !== ""
+                                                                       : player.hasNext)
+    function goNext() {
+        if (player.inGroup && !roomHasNext) {
+            if (nextEpisodeId !== "") playEpisode(nextEpisodeId)
+        } else {
+            player.next()
+        }
+    }
+
     function playEpisode(itemId) {
         if (player.inGroup) GroupSession.watchTogether(itemId, "", 0)
         else player.playEpisode(itemId)
@@ -1437,11 +1456,11 @@ RoutePage {
                     OsdButton {
                         objectName: "next"
                         anchors.verticalCenter: parent.verticalCenter
-                        // A group's queue is the server's; alone, the series'.
-                        visible: !page.player.live && (page.player.inGroup ? page.roomHasNext : page.player.hasNext)
+                        // A group's queue is the server's, else the series'.
+                        visible: page.canGoNext
                         iconSource: PlayerIcons.next
                         toolTipText: qsTr("Next episode")
-                        onClicked: page.player.next()
+                        onClicked: page.goNext()
                     }
                     OsdButton {
                         objectName: "channelUp"
@@ -1763,7 +1782,7 @@ RoutePage {
             page.player.jumpToSegment(-1); break
         case Qt.Key_N:
             if (page.player.live) page.changeChannel(1)
-            else page.player.next()
+            else page.goNext()
             break
         case Qt.Key_PageUp:
         case Qt.Key_ChannelUp:
